@@ -14,6 +14,8 @@ export interface DatabaseConfig {
 }
 
 export interface FinixxConfig {
+  /** Ticketing product: "finixx" (default) or "vista" (Vista Projection Web Service). */
+  readonly provider?: "finixx" | "vista";
   readonly baseUrl: string;
   readonly serviceUsername?: string;
   readonly servicePassword?: string;
@@ -340,7 +342,18 @@ async function getDatabasePool(): Promise<mysql.Pool> {
 }
 
 async function ensureDefaultSetupSchemaReady(): Promise<void> {
-  defaultSetupSchemaReadyPromise ??= getDatabasePool().then((pool) => ensureSetupSchema(pool));
+  defaultSetupSchemaReadyPromise ??= getDatabasePool().then(async (pool) => {
+    await ensureSetupSchema(pool);
+    // database.json may have been written by the Ubuntu installer, without the setup wizard's
+    // database step: mark the database as a TMS database here too.
+    const [rows] = await pool.execute<mysql.RowDataPacket[]>(
+      "SELECT config_key FROM tms_config WHERE config_key = ?",
+      [systemIdentityConfigKey],
+    );
+    if (rows.length === 0) {
+      await ensureSystemIdentity(pool);
+    }
+  });
   return defaultSetupSchemaReadyPromise;
 }
 
@@ -777,6 +790,7 @@ export async function readFinixxConfig(): Promise<FinixxConfig | null> {
       const baseUrl = typeof record.baseUrl === "string" ? record.baseUrl : "";
       if (!baseUrl) return null;
       return {
+        provider: record.provider === "vista" ? "vista" : "finixx",
         baseUrl,
         serviceUsername: typeof record.serviceUsername === "string" ? record.serviceUsername : undefined,
         servicePassword: typeof record.servicePassword === "string" ? record.servicePassword : undefined,
@@ -795,11 +809,62 @@ export async function saveFinixxConfig(config: FinixxConfig): Promise<void> {
   try {
     await ensureSetupSchema(connection);
     await upsertConfig(connection, "finixx", {
+      provider: config.provider ?? "finixx",
       baseUrl: config.baseUrl,
       serviceUsername: config.serviceUsername,
       servicePassword: config.servicePassword,
       serviceApiKey: config.serviceApiKey,
       cinemaInfo: config.cinemaInfo,
+      updatedAt: new Date().toISOString(),
+    });
+  } finally {
+    await connection.end();
+  }
+}
+
+export interface ComplexConfig {
+  readonly name: string;
+  readonly timezone: string;
+  readonly audioLanguages: readonly string[];
+  readonly subtitleLanguages: readonly string[];
+  readonly country: string;
+  /** Cinema logo as a data: URL (PNG/JPEG/WebP), or null. */
+  readonly logo: string | null;
+}
+
+export const defaultComplexConfig: ComplexConfig = {
+  name: "",
+  timezone: "Asia/Ho_Chi_Minh",
+  audioLanguages: [],
+  subtitleLanguages: [],
+  country: "",
+  logo: null,
+};
+
+export async function readComplexConfig(): Promise<ComplexConfig> {
+  const value = await readConfigValue("complex.details");
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return defaultComplexConfig;
+  }
+  const record = value as Record<string, unknown>;
+  const text = (key: string, fallback: string) => (typeof record[key] === "string" ? record[key] as string : fallback);
+  const list = (key: string) => (Array.isArray(record[key]) ? (record[key] as unknown[]).filter((item): item is string => typeof item === "string") : []);
+  return {
+    name: text("name", defaultComplexConfig.name),
+    timezone: text("timezone", defaultComplexConfig.timezone),
+    audioLanguages: list("audioLanguages"),
+    subtitleLanguages: list("subtitleLanguages"),
+    country: text("country", ""),
+    logo: typeof record.logo === "string" && record.logo ? record.logo : null,
+  };
+}
+
+export async function saveComplexConfig(config: ComplexConfig): Promise<void> {
+  const connection = await createDatabaseConnection();
+  try {
+    await ensureSetupSchema(connection);
+    await upsertConfig(connection, "complex.details", {
+      ...config,
       updatedAt: new Date().toISOString(),
     });
   } finally {
@@ -1004,9 +1069,7 @@ export async function readConfiguredHalls(): Promise<HallConfig[]> {
           model: typeof row.gdc_server_model === "string" && row.gdc_server_model
             ? row.gdc_server_model
             : hall?.gdcDeviceInfo?.model,
-          serial: typeof row.gdc_server_serial === "string" && row.gdc_server_serial
-            ? row.gdc_server_serial
-            : hall?.gdcDeviceInfo?.serial,
+          serial: realSerial(row.gdc_server_serial) ?? realSerial(hall?.gdcDeviceInfo?.serial),
         },
       };
     });
@@ -1171,6 +1234,9 @@ async function upsertHall(
   status: "configured" | "pending",
 ): Promise<void> {
   const port = hall.port === undefined || hall.port === "" ? null : Number(hall.port);
+  // Halls are joined to their server row by serial. A hall saved before its server answered
+  // has no serial yet: give it a placeholder key so it is still stored and listed.
+  const serialKey = hall.gdcDeviceInfo?.serial || unverifiedSerialKey(hall);
   await connection.execute(
     `
       INSERT INTO tms_hall_config
@@ -1195,7 +1261,7 @@ async function upsertHall(
         raw_config = VALUES(raw_config)
     `,
     [
-      hall.gdcDeviceInfo?.serial || null,
+      serialKey,
       hall.name,
       hall.host || null,
       Number.isFinite(port) ? port : null,
@@ -1218,7 +1284,7 @@ async function upsertHall(
     `,
     [
       hall.finixxHallId || hall.id,
-      hall.gdcDeviceInfo?.serial || null,
+      serialKey,
       hall.name,
       status,
       JSON.stringify({
@@ -1228,6 +1294,25 @@ async function upsertHall(
       }),
     ],
   );
+
+  // Drop server rows no hall points to any more (placeholder replaced by the real serial,
+  // or the hall moved to another server).
+  await connection.execute(`
+    DELETE config
+    FROM tms_hall_config config
+    LEFT JOIN tms_hall_gdc_mapping mapping ON mapping.gdc_server_serial = config.gdc_server_serial
+    WHERE mapping.finixx_hall_id IS NULL
+  `);
+}
+
+const UNVERIFIED_SERIAL_PREFIX = "unverified:";
+
+function unverifiedSerialKey(hall: HallConfig): string {
+  return `${UNVERIFIED_SERIAL_PREFIX}${hall.finixxHallId || hall.id}`;
+}
+
+function realSerial(value: unknown): string | undefined {
+  return typeof value === "string" && value && !value.startsWith(UNVERIFIED_SERIAL_PREFIX) ? value : undefined;
 }
 
 async function deleteUnconfiguredHalls(

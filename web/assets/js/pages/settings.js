@@ -1,5 +1,6 @@
 import { apiGet, apiPost, getRuntimeHalls } from "../api.js";
 import { toast } from "../toast.js";
+import { refreshComplexBrand } from "../layout.js";
 
 export async function initSettingsPage() {
   const tasks = [];
@@ -22,6 +23,10 @@ export async function initSettingsPage() {
 
   if (document.getElementById("externalNotificationSettingsRoot")) {
     tasks.push(initExternalNotificationSettings());
+  }
+
+  if (document.getElementById("complexSettingsRoot")) {
+    tasks.push(initComplexSettings());
   }
 
   await Promise.all(tasks);
@@ -751,25 +756,7 @@ function renderMiscSettings() {
       `;
     }
     return "";
-  }).join("") + `
-    <form id="zyhxKdmAccountForm" class="misc-settings-item misc-settings-account">
-      <div class="misc-settings-copy">
-        <div class="item-label">China Film Huaxia key account</div>
-        <div class="item-desc">Used on the KDM page to fetch, search and download China Film Huaxia key packages. (Experimental)</div>
-      </div>
-      <div class="misc-settings-account-fields">
-        <input id="zyhxKdmUsername" class="input input-bordered input-sm" autocomplete="off" placeholder="Account">
-        <input id="zyhxKdmPassword" class="input input-bordered input-sm" type="password" autocomplete="new-password" placeholder="Password">
-        <div class="misc-settings-account-actions">
-          <span id="zyhxKdmAccountStatus" class="text-xs text-base-content/55">Not configured</span>
-          <button id="zyhxKdmAccountSave" type="submit" class="btn btn-primary btn-sm">
-            <i class="fas fa-floppy-disk"></i>
-            Save
-          </button>
-        </div>
-      </div>
-    </form>
-  `;
+  }).join("");
 
   container.querySelectorAll("[data-setting-key]").forEach((toggle) => {
     toggle.addEventListener("change", () => void saveMiscSetting(toggle.dataset.settingKey, toggle.checked));
@@ -1376,8 +1363,14 @@ function renderStorageDiagnosticItem(label, value) {
 
 // ── Ticketing Settings ──────────────────────────────────────────
 
+const ticketingProviders = [
+  ["vista", "Vista (Projection Web Service)"],
+  ["finixx", "Finixx"],
+];
+
 const ticketingState = {
   editing: false,
+  provider: "finixx",
   baseUrl: "",
   serviceUsername: "",
   hasPassword: false,
@@ -1388,6 +1381,7 @@ const ticketingState = {
 
 function createTicketingDraft(overrides = {}) {
   return {
+    provider: "vista",
     baseUrl: "",
     serviceUsername: "",
     servicePassword: "",
@@ -1404,6 +1398,7 @@ async function initTicketingSettings() {
   try {
     const response = await apiGet("/api/system/ticketing");
     if (response.finixx?.baseUrl) {
+      ticketingState.provider = response.finixx.provider === "vista" ? "vista" : "finixx";
       ticketingState.baseUrl = response.finixx.baseUrl;
       ticketingState.serviceUsername = response.finixx.serviceUsername || "";
       ticketingState.hasPassword = Boolean(response.finixx.hasPassword);
@@ -1460,12 +1455,17 @@ function renderTicketingReadonly() {
           ${info ? '<span class="badge badge-success badge-sm">Connected</span>' : '<span class="badge badge-ghost badge-sm">Not verified</span>'}
         </div>
         <div class="settings-connection-meta">
+          <span>System: ${escapeHtml(describeTicketingProvider(ticketingState.provider))}</span>
           <span>Address: ${escapeHtml(ticketingState.baseUrl)}</span>
-          <span>Service account: ${escapeHtml(ticketingState.serviceUsername || "-")}</span>
-          <span>Service password: ${ticketingState.hasPassword ? "Configured" : "Not configured"}</span>
-          <span>API Key: ${ticketingState.hasApiKey ? "Configured" : "Not configured"}</span>
-          <span>Cinema code: ${cinemaCode}</span>
-          <span>Workstation: ${wsName} (${wsId})</span>
+          ${ticketingState.provider === "vista" ? `
+            <span>Cinema code: ${cinemaCode}</span>
+          ` : `
+            <span>Service account: ${escapeHtml(ticketingState.serviceUsername || "-")}</span>
+            <span>Service password: ${ticketingState.hasPassword ? "Configured" : "Not configured"}</span>
+            <span>API Key: ${ticketingState.hasApiKey ? "Configured" : "Not configured"}</span>
+            <span>Cinema code: ${cinemaCode}</span>
+            <span>Workstation: ${wsName} (${wsId})</span>
+          `}
         </div>
       </div>
       <div class="flex gap-1 flex-shrink-0 self-start">
@@ -1487,10 +1487,19 @@ function renderTicketingEdit() {
       </div>
 
       <label class="setup-field">
-        <span>Ticketing system address</span>
-        <input class="input input-bordered w-full" id="ticketingDraftUrl" value="${escapeHtml(draft.baseUrl)}" placeholder="http://127.0.0.1:8080">
+        <span>Ticketing system</span>
+        <select class="select select-bordered w-full" id="ticketingDraftProvider">
+          ${ticketingProviders.map(([value, label]) => `<option value="${value}" ${draft.provider === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
+        </select>
       </label>
 
+      <label class="setup-field">
+        <span>${draft.provider === "vista" ? "Vista server address" : "Ticketing system address"}</span>
+        <input class="input input-bordered w-full" id="ticketingDraftUrl" value="${escapeHtml(draft.baseUrl)}" placeholder="${draft.provider === "vista" ? "http://10.20.30.116" : "http://127.0.0.1:8080"}">
+        ${draft.provider === "vista" ? '<small class="text-base-content/60">The Vista server AAM reads from. No login is needed: TMS reads the schedule from /WSVistaProjection/Service.svc.</small>' : ""}
+      </label>
+
+      ${draft.provider === "vista" ? "" : `
       <label class="setup-field">
         <span>Service username</span>
         <input class="input input-bordered w-full" id="ticketingDraftUsername" value="${escapeHtml(draft.serviceUsername)}" autocomplete="username" placeholder="Enter the vendor-provided service username">
@@ -1506,6 +1515,7 @@ function renderTicketingEdit() {
         <input class="input input-bordered w-full" id="ticketingDraftApiKey" type="password" value="${escapeHtml(draft.serviceApiKey)}" autocomplete="off" placeholder="${draft.hasApiKey ? "Saved; leave blank to keep unchanged" : "Enter the vendor-provided API Key"}">
         <small class="text-base-content/60">Enter the ticketing system credentials provided by the vendor.</small>
       </label>
+      `}
 
       <div class="setup-test-panel">
         <button type="button" class="btn btn-primary btn-sm" id="ticketingTestBtn">
@@ -1537,6 +1547,7 @@ function renderTicketingDeviceInfo(info) {
     { label: "Cinema code", value: info.locationCode },
     { label: "Workstation name", value: info.workstationName },
     { label: "Workstation ID", value: info.workstationId },
+    { label: "Schedule", value: info.sessionSummary },
   ].filter((f) => f.value);
   if (fields.length === 0) return "";
   return `
@@ -1555,6 +1566,7 @@ function bindTicketingCardEvents() {
     editBtn.addEventListener("click", () => {
       ticketingState.editing = true;
       ticketingState.draft = createTicketingDraft({
+        provider: ticketingState.provider,
         baseUrl: ticketingState.baseUrl,
         serviceUsername: ticketingState.serviceUsername,
         hasPassword: ticketingState.hasPassword,
@@ -1566,6 +1578,12 @@ function bindTicketingCardEvents() {
     });
   }
 
+  document.getElementById("ticketingDraftProvider")?.addEventListener("change", (event) => {
+    ticketingState.draft.provider = event.target.value === "vista" ? "vista" : "finixx";
+    ticketingState.draft.tested = false;
+    ticketingState.draft.cinemaInfo = null;
+    renderTicketingCard();
+  });
   bindTicketingDraftInput("ticketingDraftUrl", "baseUrl");
   bindTicketingDraftInput("ticketingDraftUsername", "serviceUsername");
   bindTicketingDraftInput("ticketingDraftPassword", "servicePassword");
@@ -1613,15 +1631,16 @@ async function testTicketingConnection() {
     setHallTestResult(document.getElementById("ticketingTestResult"), "error", "Enter the ticketing system address first.");
     return;
   }
-  if (!serviceUsername) {
+  const provider = ticketingState.draft.provider === "vista" ? "vista" : "finixx";
+  if (provider === "finixx" && !serviceUsername) {
     setHallTestResult(document.getElementById("ticketingTestResult"), "error", "Enter the service username.");
     return;
   }
-  if (!servicePassword && !ticketingState.draft.hasPassword) {
+  if (provider === "finixx" && !servicePassword && !ticketingState.draft.hasPassword) {
     setHallTestResult(document.getElementById("ticketingTestResult"), "error", "Enter the service password.");
     return;
   }
-  if (!serviceApiKey && !ticketingState.draft.hasApiKey) {
+  if (provider === "finixx" && !serviceApiKey && !ticketingState.draft.hasApiKey) {
     setHallTestResult(document.getElementById("ticketingTestResult"), "error", "Enter the API Key.");
     return;
   }
@@ -1632,6 +1651,7 @@ async function testTicketingConnection() {
 
   try {
     const result = await apiPost("/api/setup/finixx/test", {
+      provider,
       baseUrl,
       serviceUsername,
       servicePassword,
@@ -1658,18 +1678,21 @@ async function saveTicketingConfig() {
 
   try {
     const response = await apiPost("/api/system/ticketing", {
+      provider: ticketingState.draft.provider,
       baseUrl: ticketingState.draft.baseUrl.trim(),
       serviceUsername: ticketingState.draft.serviceUsername.trim(),
       servicePassword: ticketingState.draft.servicePassword,
       serviceApiKey: ticketingState.draft.serviceApiKey,
       cinemaInfo: ticketingState.draft.cinemaInfo,
     });
+    ticketingState.provider = response.finixx.provider === "vista" ? "vista" : "finixx";
     ticketingState.baseUrl = response.finixx.baseUrl;
     ticketingState.serviceUsername = response.finixx.serviceUsername || "";
     ticketingState.hasPassword = Boolean(response.finixx.hasPassword);
     ticketingState.hasApiKey = Boolean(response.finixx.hasApiKey);
     ticketingState.cinemaInfo = response.finixx.cinemaInfo || null;
     ticketingState.editing = false;
+    ticketingHallOptions = null;
     renderTicketingCard();
   } catch (error) {
     showError("ticketingSettingsStatus", errorMessage(error, "Save failed."));
@@ -1690,6 +1713,7 @@ const addHallState = {
   step: 0,
   ticketingHalls: [],
   selectedHall: null,
+  manualName: "",
   serverType: "gdc",
   host: "",
   port: "5000",
@@ -1850,10 +1874,16 @@ function renderHallCardEdit(hall, index) {
           <div class="icon-box"><i class="fas fa-clapperboard"></i></div>
           <div>
             <h4 class="font-bold">${escapeHtml(hall.name)}</h4>
-            <p class="text-sm text-base-content/60">Ticketing hall ID: ${escapeHtml(hall.finixxHallId || hall.id)}</p>
           </div>
         </div>
       </div>
+
+      <label class="setup-field">
+        <span>Ticketing hall code</span>
+        <input class="input input-bordered w-full" data-edit-ticketing="${index}" list="ticketingHallOptions" value="${escapeHtml(draft.finixxHallId || "")}" placeholder="e.g. 2 (Vista screen number)" autocomplete="off">
+        <small class="text-base-content/60">Links this hall to the hall/screen of the ticketing system, so its sessions land on this hall.</small>
+        <datalist id="ticketingHallOptions">${renderTicketingHallOptions()}</datalist>
+      </label>
 
       <label class="setup-field">
         <span>Model</span>
@@ -1893,7 +1923,7 @@ function renderHallCardEdit(hall, index) {
           ${draft.tested ? "Retest" : "Test connection"}
         </button>
         <div class="setup-test-result${draft.tested ? " success" : ""}" data-edit-result="${index}">
-          ${draft.tested ? '<i class="fas fa-check-circle"></i>Connected' : '<i class="fas fa-circle-info"></i>Test the connection before saving.'}
+          ${draft.tested ? '<i class="fas fa-check-circle"></i>Connected' : '<i class="fas fa-circle-info"></i>Not tested yet. You can save without testing.'}
         </div>
       </div>
 
@@ -1901,7 +1931,7 @@ function renderHallCardEdit(hall, index) {
 
       <div class="flex justify-end gap-2 border-t border-base-300 pt-3">
         <button type="button" class="btn btn-ghost btn-sm" data-edit-cancel="${index}">Cancel</button>
-        <button type="button" class="btn btn-primary btn-sm" data-edit-save="${index}" ${draft.tested ? "" : "disabled"}>
+        <button type="button" class="btn btn-primary btn-sm" data-edit-save="${index}">
           <i class="fas fa-floppy-disk"></i>
           Save
         </button>
@@ -1926,6 +1956,11 @@ function bindHallListEvents() {
       else if (input.dataset.editUsername !== undefined) draft.username = input.value;
       else draft.password = input.value;
       invalidateEditHallTest(Number(input.dataset.editHost ?? input.dataset.editPort ?? input.dataset.editUsername ?? input.dataset.editPassword));
+    });
+  });
+  document.querySelectorAll("[data-edit-ticketing]").forEach((input) => {
+    input.addEventListener("input", () => {
+      hallsState.editDraft.finixxHallId = input.value;
     });
   });
   document.querySelectorAll("[data-edit-type]").forEach((select) => {
@@ -1958,9 +1993,7 @@ function invalidateEditHallTest(index) {
   if (!draft) return;
   draft.tested = false;
   draft.gdcDeviceInfo = null;
-  setHallTestResult(document.querySelector(`[data-edit-result="${index}"]`), "", "Test the connection before saving.");
-  const saveBtn = document.querySelector(`[data-edit-save="${index}"]`);
-  if (saveBtn) saveBtn.disabled = true;
+  setHallTestResult(document.querySelector(`[data-edit-result="${index}"]`), "", "Not tested yet. You can save without testing.");
 }
 
 function startEditHall(index) {
@@ -1968,6 +2001,7 @@ function startEditHall(index) {
   if (!hall) return;
   hallsState.editingIndex = index;
   hallsState.editDraft = {
+    finixxHallId: hall.finixxHallId || hall.id,
     serverType: normalizeServerTypeValue(hall.serverType),
     host: hall.host || "",
     port: hall.port || defaultServerPort(hall.serverType),
@@ -1977,6 +2011,31 @@ function startEditHall(index) {
     gdcDeviceInfo: hall.gdcDeviceInfo || null,
   };
   renderHallList();
+  void loadTicketingHallOptions();
+}
+
+// Halls/screens known to the ticketing system, offered when linking a hall.
+let ticketingHallOptions = null;
+
+async function loadTicketingHallOptions() {
+  if (ticketingHallOptions) return;
+  try {
+    const config = await apiGet("/api/system/ticketing");
+    if (!config.finixx?.baseUrl) return;
+    const result = await apiPost("/api/setup/finixx/test", {});
+    ticketingHallOptions = Array.isArray(result.halls) ? result.halls : [];
+    const list = document.getElementById("ticketingHallOptions");
+    if (list) list.innerHTML = renderTicketingHallOptions();
+  } catch {
+    /* optional: the field still takes a typed code */
+  }
+}
+
+function renderTicketingHallOptions() {
+  return (ticketingHallOptions || []).map((hall) => {
+    const code = hall.finixxHallId || hall.id;
+    return `<option value="${escapeHtml(code)}">${escapeHtml(hall.name || code)}</option>`;
+  }).join("");
 }
 
 function cancelEditHall() {
@@ -2019,7 +2078,11 @@ async function testEditHall(index, btn) {
 async function saveEditHall(index, btn) {
   const hall = hallsState.halls[index];
   const draft = hallsState.editDraft;
-  if (!hall || !draft?.tested) return;
+  if (!hall || !draft) return;
+  if (!String(draft.host || "").trim()) {
+    setHallTestResult(document.querySelector(`[data-edit-result="${index}"]`), "error", "Enter the server address.");
+    return;
+  }
 
   btn.disabled = true;
   btn.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving';
@@ -2028,9 +2091,10 @@ async function saveEditHall(index, btn) {
     await apiPost("/api/system/halls/save", {
       id: hall.id,
       name: hall.name,
-      finixxHallId: hall.finixxHallId,
+      finixxHallId: String(draft.finixxHallId || "").trim() || hall.finixxHallId,
+      previousFinixxHallId: hall.finixxHallId,
       ...buildServerConnectionFields(draft),
-      tested: true,
+      tested: Boolean(draft.tested),
       gdcDeviceInfo: draft.gdcDeviceInfo,
     });
     await reloadHallList();
@@ -2068,6 +2132,21 @@ function bindAddHallModalEvents() {
   document.getElementById("addHallNextBtn").addEventListener("click", addHallGoNext);
   document.getElementById("addHallSaveBtn").addEventListener("click", () => void saveAddHall());
   document.getElementById("addHallTestBtn").addEventListener("click", () => void testAddHall());
+  const manualName = document.getElementById("addHallManualName");
+  manualName?.addEventListener("input", (event) => {
+    addHallState.manualName = event.target.value;
+    if (addHallState.manualName.trim()) {
+      addHallState.selectedHall = null;
+      renderAddHallList();
+    }
+    updateAddHallNextButton();
+  });
+  manualName?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addHallGoNext();
+    }
+  });
 
   const fieldMap = {
     addHallHost: "host",
@@ -2103,28 +2182,40 @@ async function openAddHallModal() {
   modal.showModal();
   showAddHallStep(0);
 
-  setStatusMessage("addHallListStatus", "info", "Fetching hall list from the ticketing system...");
+  const manualName = document.getElementById("addHallManualName");
+  if (manualName) {
+    manualName.value = "";
+    manualName.focus();
+  }
+  updateAddHallNextButton();
+  setStatusMessage("addHallListStatus", "info", "Checking the ticketing system...");
   document.getElementById("addHallList").innerHTML = "";
 
   try {
     const ticketingConfig = await apiGet("/api/system/ticketing");
     if (!ticketingConfig.finixx?.baseUrl) {
-      setStatusMessage("addHallListStatus", "error", 'Please first set the ticketing system address on the"Ticketing Connection"page.');
+      setStatusMessage("addHallListStatus", "info", "No ticketing connection: type the hall name above. Halls can be linked to the ticketing system later.");
       return;
     }
+    setStatusMessage("addHallListStatus", "info", "Fetching hall list from the ticketing system...");
     const result = await apiPost("/api/setup/finixx/test", { baseUrl: ticketingConfig.finixx.baseUrl });
     addHallState.ticketingHalls = Array.isArray(result.halls) ? result.halls : [];
 
     if (addHallState.ticketingHalls.length === 0) {
-      setStatusMessage("addHallListStatus", "warning", "No hall list was returned by the ticketing system.");
+      setStatusMessage("addHallListStatus", "warning", "No hall list was returned by the ticketing system; type the hall name above.");
       return;
     }
 
     setStatusMessage("addHallListStatus", "success", `Fetched ${addHallState.ticketingHalls.length} halls.`);
     renderAddHallList();
   } catch (error) {
-    setStatusMessage("addHallListStatus", "error", errorMessage(error, "Failed to fetch hall list."));
+    setStatusMessage("addHallListStatus", "warning", `${errorMessage(error, "Failed to fetch hall list.")} You can still type the hall name above.`);
   }
+}
+
+function updateAddHallNextButton() {
+  const button = document.getElementById("addHallNextBtn");
+  if (button) button.disabled = !addHallState.selectedHall && !addHallState.manualName.trim();
 }
 
 function closeAddHallModal() {
@@ -2136,6 +2227,7 @@ function resetAddHallState() {
   addHallState.step = 0;
   addHallState.ticketingHalls = [];
   addHallState.selectedHall = null;
+  addHallState.manualName = "";
   addHallState.serverType = "gdc";
   addHallState.host = "";
   addHallState.port = "5000";
@@ -2200,15 +2292,19 @@ function renderAddHallList() {
     if (idx === "") return;
     el.addEventListener("click", () => {
       addHallState.selectedHall = addHallState.ticketingHalls[Number(idx)];
+      addHallState.manualName = "";
+      const manualInput = document.getElementById("addHallManualName");
+      if (manualInput) manualInput.value = "";
       renderAddHallList();
-      document.getElementById("addHallNextBtn").disabled = false;
+      updateAddHallNextButton();
     });
   });
 
-  document.getElementById("addHallNextBtn").disabled = !addHallState.selectedHall;
+  updateAddHallNextButton();
 }
 
 function addHallGoBack() {
+  if (addHallState.selectedHall?.manual) addHallState.selectedHall = null;
   addHallState.tested = false;
   addHallState.gdcDeviceInfo = null;
   addHallState.host = "";
@@ -2217,6 +2313,16 @@ function addHallGoBack() {
 }
 
 function addHallGoNext() {
+  const manualName = addHallState.manualName.trim();
+  if (!addHallState.selectedHall && manualName) {
+    const duplicate = hallsState.halls.some((hall) => String(hall.name || "").trim().toLowerCase() === manualName.toLowerCase());
+    if (duplicate) {
+      setStatusMessage("addHallListStatus", "error", `A hall named "${manualName}" already exists.`);
+      return;
+    }
+    const id = `local-${Date.now().toString(36)}`;
+    addHallState.selectedHall = { id, finixxHallId: id, name: manualName, manual: true };
+  }
   if (!addHallState.selectedHall) return;
   showAddHallStep(1);
 }
@@ -2225,13 +2331,15 @@ function updateAddHallStep1UI() {
   const testResult = document.getElementById("addHallTestResult");
   const saveBtn = document.getElementById("addHallSaveBtn");
   document.getElementById("addHallCredentials")?.classList.toggle("hidden", addHallState.serverType === "gdc");
+  const hasAddress = Boolean(addHallState.host.trim() && addHallState.port.trim());
   if (addHallState.tested) {
     setHallTestResult(testResult, "success", "Connected.");
-    saveBtn.disabled = false;
   } else {
-    setHallTestResult(testResult, "", "Test the connection before saving.");
-    saveBtn.disabled = true;
+    setHallTestResult(testResult, "", hasAddress
+      ? "Not tested yet. You can save now and the hall connects when the server is reachable."
+      : "Enter the server address.");
   }
+  saveBtn.disabled = !hasAddress;
 }
 
 async function testAddHall() {
@@ -2268,7 +2376,7 @@ async function testAddHall() {
 }
 
 async function saveAddHall() {
-  if (!addHallState.selectedHall || !addHallState.tested) return;
+  if (!addHallState.selectedHall || !addHallState.host.trim() || !addHallState.port.trim()) return;
   const btn = document.getElementById("addHallSaveBtn");
   btn.disabled = true;
   btn.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving';
@@ -2280,7 +2388,7 @@ async function saveAddHall() {
       name: hall.name,
       finixxHallId: hall.finixxHallId || hall.id,
       ...buildServerConnectionFields(addHallState),
-      tested: true,
+      tested: addHallState.tested,
       gdcDeviceInfo: addHallState.gdcDeviceInfo,
     });
     closeAddHallModal();
@@ -2351,6 +2459,10 @@ function showError(id, message) {
   node.querySelector("span").textContent = message;
 }
 
+function hideError(id) {
+  document.getElementById(id)?.classList.add("hidden");
+}
+
 function setStatusMessage(id, type, message) {
   const node = document.getElementById(id);
   if (!node) return;
@@ -2377,4 +2489,184 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+// ── Complex Setup ───────────────────────────────────────────────
+
+const complexLanguageSuggestions = [
+  "Vietnamese", "English", "French", "German", "Spanish", "Italian", "Portuguese", "Russian",
+  "Chinese (Mandarin)", "Chinese (Cantonese)", "Japanese", "Korean", "Thai", "Indonesian",
+  "Malay", "Hindi", "Tagalog", "Khmer", "Lao", "Arabic",
+];
+
+const complexCountrySuggestions = [
+  "Vietnam", "United Kingdom", "United States", "Australia", "Singapore", "Thailand", "Malaysia",
+  "Indonesia", "Philippines", "Cambodia", "Laos", "South Korea", "Japan", "China", "Hong Kong",
+  "Taiwan", "India", "France", "Germany",
+];
+
+const complexState = {
+  audioLanguages: [],
+  subtitleLanguages: [],
+  logo: null,
+};
+
+async function initComplexSettings() {
+  fillDatalist("complexLanguageOptions", complexLanguageSuggestions);
+  fillDatalist("complexCountryOptions", complexCountrySuggestions);
+  fillTimezoneSelect("Asia/Ho_Chi_Minh");
+
+  document.querySelectorAll("[data-language-list]").forEach((field) => {
+    const key = field.dataset.languageList;
+    const input = field.querySelector("input");
+    const add = () => {
+      const value = input.value.trim();
+      if (!value) return;
+      const exists = complexState[key].some((item) => item.toLowerCase() === value.toLowerCase());
+      if (!exists) complexState[key].push(value);
+      input.value = "";
+      renderComplexLanguages();
+    };
+    field.querySelector("[data-language-add]")?.addEventListener("click", add);
+    input?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        add();
+      }
+    });
+    field.querySelector(".complex-language-items")?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-language-remove]");
+      if (!button) return;
+      complexState[key].splice(Number(button.dataset.languageRemove), 1);
+      renderComplexLanguages();
+    });
+  });
+
+  document.getElementById("complexLogoFile")?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      showError("complexSettingsStatus", "The logo must be a PNG, JPEG or WebP image.");
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      showError("complexSettingsStatus", "The logo is too large (max 500 KB).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      complexState.logo = String(reader.result || "");
+      hideError("complexSettingsStatus");
+      renderComplexLogo();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("complexLogoRemove")?.addEventListener("click", () => {
+    complexState.logo = null;
+    renderComplexLogo();
+  });
+
+  document.getElementById("complexForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void saveComplexSettings();
+  });
+
+  try {
+    const { complex } = await apiGet("/api/system/complex");
+    applyComplexSettings(complex);
+  } catch (error) {
+    showError("complexSettingsStatus", errorMessage(error, "Failed to load complex settings."));
+  }
+}
+
+function applyComplexSettings(complex) {
+  document.getElementById("complexName").value = complex?.name || "";
+  document.getElementById("complexCountry").value = complex?.country || "";
+  fillTimezoneSelect(complex?.timezone || "Asia/Ho_Chi_Minh");
+  complexState.audioLanguages = [...(complex?.audioLanguages || [])];
+  complexState.subtitleLanguages = [...(complex?.subtitleLanguages || [])];
+  complexState.logo = complex?.logo || null;
+  renderComplexLanguages();
+  renderComplexLogo();
+}
+
+async function saveComplexSettings() {
+  const button = document.getElementById("complexSave");
+  const original = button?.innerHTML || "";
+  hideError("complexSettingsStatus");
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving';
+  }
+
+  try {
+    const { complex } = await apiPost("/api/system/complex", {
+      name: document.getElementById("complexName").value,
+      timezone: document.getElementById("complexTimezone").value,
+      country: document.getElementById("complexCountry").value,
+      audioLanguages: complexState.audioLanguages,
+      subtitleLanguages: complexState.subtitleLanguages,
+      logo: complexState.logo,
+    });
+    applyComplexSettings(complex);
+    void refreshComplexBrand(complex);
+    toast.success("Complex details saved.");
+  } catch (error) {
+    showError("complexSettingsStatus", errorMessage(error, "Save failed."));
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = original;
+    }
+  }
+}
+
+function renderComplexLanguages() {
+  document.querySelectorAll("[data-language-list]").forEach((field) => {
+    const items = complexState[field.dataset.languageList];
+    const list = field.querySelector(".complex-language-items");
+    if (!list) return;
+    list.innerHTML = items.map((item, index) => `
+      <li class="complex-language-item">
+        <span>${escapeHtml(item)}</span>
+        <button type="button" class="btn btn-ghost btn-xs" data-language-remove="${index}" aria-label="Remove ${escapeHtml(item)}">
+          <i class="fas fa-trash"></i>
+        </button>
+      </li>
+    `).join("");
+  });
+}
+
+function renderComplexLogo() {
+  const preview = document.getElementById("complexLogoPreview");
+  if (!preview) return;
+  preview.innerHTML = complexState.logo
+    ? `<img src="${escapeHtml(complexState.logo)}" alt="Cinema logo">`
+    : '<span class="text-sm text-base-content/50">No logo</span>';
+  const remove = document.getElementById("complexLogoRemove");
+  if (remove) remove.disabled = !complexState.logo;
+}
+
+function fillDatalist(id, values) {
+  const list = document.getElementById(id);
+  if (list) list.innerHTML = values.map((value) => `<option value="${escapeHtml(value)}"></option>`).join("");
+}
+
+function fillTimezoneSelect(selected) {
+  const select = document.getElementById("complexTimezone");
+  if (!select) return;
+  let zones = [];
+  try {
+    zones = Intl.supportedValuesOf("timeZone");
+  } catch {
+    zones = ["Asia/Ho_Chi_Minh", "Asia/Bangkok", "Asia/Singapore", "UTC"];
+  }
+  if (selected && !zones.includes(selected)) zones = [selected, ...zones];
+  select.innerHTML = zones.map((zone) => `<option value="${escapeHtml(zone)}" ${zone === selected ? "selected" : ""}>${escapeHtml(zone)}</option>`).join("");
+}
+
+function describeTicketingProvider(provider) {
+  return provider === "vista" ? "Vista" : "Finixx";
 }

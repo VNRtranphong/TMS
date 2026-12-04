@@ -3,7 +3,7 @@ import { getActivityService } from "./activity-service";
 import { ApiError, readJsonBody, sendJson } from "./http";
 import { requireSession } from "./session";
 import { readFinixxConfig } from "./setup-store";
-import { getTicketingFinixxClient } from "./finixx-client-service";
+import { getTicketingClient } from "./ticketing-client-service";
 import { requireStoredFinixxConfig } from "./finixx-config";
 import { getRuntimeService } from "./runtime-service";
 import {
@@ -151,10 +151,7 @@ async function listRecentFinixxFilms(): Promise<FilmPlaybackFilmOption[]> {
     throw new ApiError(400, "Configure the ticketing system connection in System Settings first.");
   }
 
-  const client = await getTicketingFinixxClient({
-    ...requireStoredFinixxConfig(config),
-    requestTimeoutMs: 15_000,
-  });
+  const client = await getTicketingClient(requireStoredFinixxConfig(config), 15_000);
 
   const aggregate = new Map<string, {
     filmCd: string;

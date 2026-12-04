@@ -27,6 +27,7 @@ import {
   sendJson,
 } from "./http";
 import { clearTicketingFinixxClient } from "./finixx-client-service";
+import { VistaTicketingClient } from "./ticketing-client-service";
 import { resolveFinixxConfig } from "./finixx-config";
 import { getRuntimeService } from "./runtime-service";
 import { requireSession, setSessionCookie } from "./session";
@@ -134,6 +135,11 @@ export async function handleSetupApi(
     await assertSetupAccess(request, "authenticated");
     const body = await readJsonBody(request);
     const connectionConfig = resolveFinixxConfig(body, await readFinixxConfig());
+    if (connectionConfig.provider === "vista") {
+      const result = await testVistaConnection(connectionConfig.baseUrl);
+      sendJson(response, 200, { ok: true, ...result });
+      return true;
+    }
     let client: FinixxClient;
     try {
       client = await FinixxClient.create({
@@ -288,6 +294,42 @@ async function assertSetupAccess(
     throw new ApiError(403, "Connect the database and create a system account first.");
   }
   await requireSession(request);
+}
+
+/** Reads two weeks of Vista sessions: proves the address works and lists the screens that have shows. */
+async function testVistaConnection(baseUrl: string): Promise<Record<string, unknown>> {
+  const client = new VistaTicketingClient(baseUrl, 10_000);
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(from.getTime() + 14 * 24 * 60 * 60 * 1000);
+  let schedule;
+  try {
+    schedule = await client.fetchSchedule(from, to);
+  } catch (error) {
+    throw new ApiError(400, error instanceof Error ? error.message : String(error));
+  }
+  const halls = schedule.screens
+    .map((screen) => ({
+      id: screen.screenNumber,
+      finixxHallId: screen.screenNumber,
+      name: screen.screenName || `Screen ${screen.screenNumber}`,
+      seats: screen.totalSeats,
+      sessionCount: screen.sessions.length,
+    }))
+    .sort((left, right) => left.id.localeCompare(right.id, "en", { numeric: true }));
+  const sessionCount = schedule.screens.reduce((total, screen) => total + screen.sessions.length, 0);
+  return {
+    provider: "vista",
+    halls,
+    hallsWarning: halls.length === 0
+      ? "Vista answered but has no sessions in the next 14 days, so no screens were listed."
+      : undefined,
+    cinemaInfo: {
+      locationName: schedule.cinemaName,
+      locationCode: schedule.cinemaId,
+      sessionSummary: `${sessionCount} sessions in the next 14 days`,
+    },
+  };
 }
 
 function normalizeFinixxCinemaInfo(settings: Record<string, unknown>): Record<string, unknown> {

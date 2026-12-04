@@ -1,5 +1,5 @@
 import { getAuthStatus, getRuntimeHalls, getSetupStatus } from "./api.js";
-import { closeSidebar, renderHallNavigation, updateActiveNav } from "./layout.js";
+import { closeSidebar, refreshComplexBrand, renderHallNavigation, updateActiveNav } from "./layout.js";
 import { pageTitles, routes } from "./state.js";
 import { initAboutPage } from "./pages/about.js";
 import { disposeCinemaPage, initCinemaPage } from "./pages/cinema.js";
@@ -32,6 +32,7 @@ const pageInitializers = {
   kdm: initKdmPage,
   login: initLoginPage,
   settings: initSettingsPage,
+  "settings-complex": initSettingsPage,
   "settings-storage": initSettingsPage,
   "settings-halls": initSettingsPage,
   "settings-ticketing": initSettingsPage,
@@ -82,6 +83,9 @@ async function handleRoute() {
 
   const halls = await syncHallNavigation(route);
   await loadPage(route, halls);
+  if (route.page !== "login" && route.page !== "setup") {
+    void refreshComplexBrand();
+  }
 
   if (window.innerWidth < 768) {
     closeSidebar();

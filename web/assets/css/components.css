@@ -1330,3 +1330,42 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Complex Setup (System Settings) */
+.complex-settings-card { max-width: 56rem; }
+.complex-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+.complex-settings-label { padding-top: 0.7rem; font-weight: 600; font-size: 0.9rem; }
+.complex-language-items { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
+.complex-language-items:empty { display: none; }
+.complex-language-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.complex-logo-field { display: flex; flex-direction: column; gap: 0.6rem; }
+.complex-logo-preview {
+  display: flex; align-items: center; justify-content: center;
+  width: 10rem; height: 10rem; padding: 0.5rem;
+  border: 1px dashed color-mix(in oklab, var(--color-base-content) 25%, transparent);
+  border-radius: 0.75rem;
+  background-image: repeating-conic-gradient(color-mix(in oklab, var(--color-base-content) 6%, transparent) 0 25%, transparent 0 50%);
+  background-size: 16px 16px;
+}
+.complex-logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+@media (max-width: 640px) {
+  .complex-settings-grid { grid-template-columns: 1fr; }
+  .complex-settings-label { padding-top: 0; }
+}
+
+/* Cinema name + logo under the app banner */
+.complex-brand { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.75rem; min-width: 0; }
+.complex-brand.hidden { display: none; }
+.complex-brand-logo { width: 2.25rem; height: 2.25rem; object-fit: contain; border-radius: 0.4rem; flex-shrink: 0; }
+.complex-brand-name { font-weight: 600; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

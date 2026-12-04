@@ -682,3 +682,24 @@ function parseJson(value) {
     return null;
   }
 }
+
+// Cinema name and logo from System Settings -> Complex Setup, shown under the app banner.
+let complexBrandLoaded = false;
+
+export async function refreshComplexBrand(complex = null) {
+  const container = document.getElementById("complexBrand");
+  if (!container) return;
+  if (!complex) {
+    if (complexBrandLoaded) return;
+    try {
+      ({ complex } = await apiGet("/api/system/complex"));
+    } catch {
+      return;
+    }
+  }
+  complexBrandLoaded = true;
+  const name = complex?.name || "";
+  const logo = complex?.logo || "";
+  container.innerHTML = `${logo ? `<img src="${escapeHtml(logo)}" alt="" class="complex-brand-logo">` : ""}${name ? `<span class="complex-brand-name">${escapeHtml(name)}</span>` : ""}`;
+  container.classList.toggle("hidden", !name && !logo);
+}

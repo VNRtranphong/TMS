@@ -1,0 +1,80 @@
+<section id="complexSettingsRoot" class="view-stack">
+  <div class="section-head">
+    <div>
+      <h3>Complex Setup</h3>
+      <p>Cinema name, time zone, default languages and logo. Can be changed at any time.</p>
+    </div>
+  </div>
+
+  <div id="complexSettingsStatus" class="alert alert-error hidden">
+    <i class="fas fa-circle-xmark"></i>
+    <span></span>
+  </div>
+
+  <form id="complexForm" class="card bg-base-100 border border-base-300 complex-settings-card">
+    <div class="card-body gap-5">
+      <h4 class="flex items-center gap-2 font-semibold tracking-wide uppercase text-sm text-base-content/70">
+        <i class="fas fa-house"></i>
+        Complex details
+      </h4>
+
+      <div class="complex-settings-grid">
+        <label for="complexName" class="complex-settings-label">Name</label>
+        <input id="complexName" class="input input-bordered w-full" maxlength="80" autocomplete="off" placeholder="e.g. Nguyen Du">
+
+        <label for="complexTimezone" class="complex-settings-label">Timezone</label>
+        <select id="complexTimezone" class="select select-bordered w-full"></select>
+
+        <label for="complexAudioInput" class="complex-settings-label">Audio language</label>
+        <div class="complex-language-field" data-language-list="audioLanguages">
+          <div class="join w-full">
+            <input id="complexAudioInput" class="input input-bordered join-item w-full" list="complexLanguageOptions" maxlength="40" placeholder="Search or type a language, then Enter">
+            <button type="button" class="btn join-item" data-language-add aria-label="Add audio language"><i class="fas fa-plus"></i></button>
+          </div>
+          <ul class="complex-language-items"></ul>
+        </div>
+
+        <label for="complexSubtitleInput" class="complex-settings-label">Subtitle language</label>
+        <div class="complex-language-field" data-language-list="subtitleLanguages">
+          <div class="join w-full">
+            <input id="complexSubtitleInput" class="input input-bordered join-item w-full" list="complexLanguageOptions" maxlength="40" placeholder="Search or type a language, then Enter">
+            <button type="button" class="btn join-item" data-language-add aria-label="Add subtitle language"><i class="fas fa-plus"></i></button>
+          </div>
+          <ul class="complex-language-items"></ul>
+        </div>
+
+        <label for="complexCountry" class="complex-settings-label">Country (ratings)</label>
+        <input id="complexCountry" class="input input-bordered w-full" list="complexCountryOptions" maxlength="60" autocomplete="off" placeholder="e.g. Vietnam">
+
+        <span class="complex-settings-label">Cinema logo</span>
+        <div class="complex-logo-field">
+          <div id="complexLogoPreview" class="complex-logo-preview" aria-live="polite">
+            <span class="text-sm text-base-content/50">No logo</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="btn btn-sm">
+              <i class="fas fa-upload"></i>
+              Choose image
+              <input id="complexLogoFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+            </label>
+            <button id="complexLogoRemove" type="button" class="btn btn-sm btn-ghost">
+              <i class="fas fa-trash"></i>
+              Remove
+            </button>
+          </div>
+          <p class="text-xs text-base-content/55">PNG, JPEG or WebP, up to 500 KB. Shown in the side menu.</p>
+        </div>
+      </div>
+
+      <div class="card-actions justify-end">
+        <button id="complexSave" type="submit" class="btn btn-primary">
+          <i class="fas fa-floppy-disk"></i>
+          Save
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <datalist id="complexLanguageOptions"></datalist>
+  <datalist id="complexCountryOptions"></datalist>
+</section>

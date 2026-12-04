@@ -11,16 +11,19 @@ import { requireSession } from "./session";
 import { clearTicketingFinixxClient } from "./finixx-client-service";
 import { resolveFinixxConfig, sanitizeFinixxConfig } from "./finixx-config";
 import { normalizeHallConfigList } from "./setup-api";
+import type { ComplexConfig } from "./setup-store";
 import {
   deleteSingleHall,
   getDefaultRepositoryPath,
   readAutomationDangerousCommandFilterEnabled,
+  readComplexConfig,
   readConfiguredHalls,
   readFilmSchedulerRecoverySettings,
   readFinixxConfig,
   readRepositoryConfig,
   readZyhxKdmAccountConfig,
   saveAutomationDangerousCommandFilterEnabled,
+  saveComplexConfig,
   saveConfiguredHalls,
   saveFilmSchedulerRecoverySettings,
   saveFinixxConfig,
@@ -222,6 +225,28 @@ export async function handleSystemApi(
     return true;
   }
 
+  if (request.method === "GET" && pathname === "/api/system/complex") {
+    sendJson(response, 200, { ok: true, complex: await readComplexConfig() });
+    return true;
+  }
+
+  if (request.method === "POST" && pathname === "/api/system/complex") {
+    const body = await readJsonBody(request);
+    const complex = normalizeComplexConfig(body, await readComplexConfig());
+    await activityService.capture({
+      actorType: "user",
+      actorId: String(session.userId),
+      actorName: session.username,
+      action: "system.complex.update",
+      objectType: "complex",
+      payload: { ...complex, logo: complex.logo ? "set" : null },
+    }, async () => {
+      await saveComplexConfig(complex);
+    });
+    sendJson(response, 200, { ok: true, complex });
+    return true;
+  }
+
   if (request.method === "GET" && pathname === "/api/system/ticketing") {
     const finixx = await readFinixxConfig();
     sendJson(response, 200, { ok: true, finixx: sanitizeFinixxConfig(finixx) });
@@ -238,6 +263,7 @@ export async function handleSystemApi(
       action: "system.ticketing.update",
       objectType: "ticketing",
       payload: {
+        provider: config.provider,
         baseUrl: config.baseUrl,
         serviceUsername: config.serviceUsername,
         hasPassword: true,
@@ -282,6 +308,17 @@ export async function handleSystemApi(
       sendJson(response, 400, { ok: false, error: "Invalid hall data" });
       return true;
     }
+    // The hall was linked to another ticketing hall code: the old link goes.
+    const previousFinixxHallId = typeof body.previousFinixxHallId === "string" ? body.previousFinixxHallId.trim() : "";
+    const relinked = Boolean(previousFinixxHallId && previousFinixxHallId !== halls[0].finixxHallId);
+    if (relinked) {
+      const taken = (await readConfiguredHalls().catch(() => [] as HallConfig[]))
+        .find((item) => item.finixxHallId === halls[0].finixxHallId && item.id !== halls[0].id);
+      if (taken) {
+        sendJson(response, 400, { ok: false, error: `Ticketing hall ${halls[0].finixxHallId} is already linked to ${taken.name}.` });
+        return true;
+      }
+    }
     await activityService.capture({
       actorType: "user",
       actorId: String(session.userId),
@@ -298,6 +335,9 @@ export async function handleSystemApi(
         serverType: halls[0].serverType,
       },
     }, async () => {
+      if (relinked) {
+        await deleteSingleHall(previousFinixxHallId);
+      }
       await upsertSingleHall(halls[0]);
       await getRuntimeService().reloadConfiguredHalls().catch(() => undefined);
     });
@@ -342,7 +382,8 @@ async function keepStoredHallPasswords(halls: HallConfig[]): Promise<HallConfig[
   const stored = await readConfiguredHalls().catch(() => [] as HallConfig[]);
   return halls.map((hall) => {
     if (hall.password || !hall.serverType || hall.serverType === "gdc") return hall;
-    const previous = stored.find((item) => item.finixxHallId === hall.finixxHallId);
+    const previous = stored.find((item) => item.finixxHallId === hall.finixxHallId)
+      ?? stored.find((item) => item.id === hall.id);
     return previous?.password ? { ...hall, password: previous.password } : hall;
   });
 }
@@ -545,4 +586,57 @@ function sanitizeActivityPayload(value: Record<string, unknown>): Record<string,
     }
   }
   return copy;
+}
+
+const maxComplexLogoLength = 700_000; // data: URL of an image of about 500 KB
+
+function normalizeComplexConfig(body: Record<string, unknown>, current: ComplexConfig): ComplexConfig {
+  const text = (key: string, max: number, fallback: string): string => {
+    const value = body[key];
+    if (value === undefined) return fallback;
+    if (typeof value !== "string") throw new Error(`Invalid ${key}`);
+    const trimmed = value.trim();
+    if (trimmed.length > max) throw new Error(`${key} is too long (max ${max} characters)`);
+    return trimmed;
+  };
+  const list = (key: string, fallback: readonly string[]): readonly string[] => {
+    const value = body[key];
+    if (value === undefined) return fallback;
+    if (!Array.isArray(value)) throw new Error(`Invalid ${key}`);
+    const items = [...new Set(value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean))];
+    if (items.length > 20 || items.some((item) => item.length > 40)) throw new Error(`Invalid ${key}`);
+    return items;
+  };
+
+  const timezone = text("timezone", 64, current.timezone) || "Asia/Ho_Chi_Minh";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+  } catch {
+    throw new Error(`Unknown timezone: ${timezone}`);
+  }
+
+  let logo = current.logo;
+  if (body.logo === null || body.logo === "") {
+    logo = null;
+  } else if (body.logo !== undefined) {
+    if (typeof body.logo !== "string" || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(body.logo)) {
+      throw new Error("The logo must be a PNG, JPEG or WebP image.");
+    }
+    if (body.logo.length > maxComplexLogoLength) {
+      throw new Error("The logo is too large (max about 500 KB).");
+    }
+    logo = body.logo;
+  }
+
+  return {
+    name: text("name", 80, current.name),
+    timezone,
+    audioLanguages: list("audioLanguages", current.audioLanguages),
+    subtitleLanguages: list("subtitleLanguages", current.subtitleLanguages),
+    country: text("country", 60, current.country),
+    logo,
+  };
 }

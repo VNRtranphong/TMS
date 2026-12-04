@@ -5,7 +5,7 @@ import { requireSession } from "./session";
 import { readConfiguredHalls, readFinixxConfig, type HallConfig } from "./setup-store";
 import { getRuntimeService } from "./runtime-service";
 import { getFilmSchedulerEngine } from "./film-scheduler-engine";
-import { getTicketingFinixxClient } from "./finixx-client-service";
+import { getTicketingClient } from "./ticketing-client-service";
 import { requireStoredFinixxConfig } from "./finixx-config";
 import type { GdcScheduleSummary } from "../modules/gdc";
 import {
@@ -223,10 +223,7 @@ export async function listTicketingSchedule(showDate: string): Promise<{
 
   const [halls, client] = await Promise.all([
     readConfiguredHalls().catch(() => []),
-    getTicketingFinixxClient({
-      ...requireStoredFinixxConfig(config),
-      requestTimeoutMs: 15_000,
-    }),
+    getTicketingClient(requireStoredFinixxConfig(config), 15_000),
   ]);
 
   const schedule = await client.getScheduleWithFilms({ showDate });
@@ -416,7 +413,7 @@ function normalizeTicketingSession(
     startMinutes,
     endMinutes: startMinutes + durationMinutes,
     hallId: hall?.id ?? finixxHallId,
-    hallName: hall?.name ?? `Ticketing hall ${shortHallId(finixxHallId)}`,
+    hallName: hall?.name ?? (readFirstString(record, ["hallName"]) || `Ticketing hall ${shortHallId(finixxHallId)}`),
     finixxHallId,
     filmCd,
     filmName,

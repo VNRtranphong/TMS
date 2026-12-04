@@ -399,7 +399,7 @@ function buildConfigReminders() {
   if (!ticketing?.finixx?.baseUrl) {
     reminders.push({
       title: "Ticketing system not configured",
-      description: "Ticketing schedule sync, the film list and choosing halls from the ticketing system require a Finixx connection first.",
+      description: "Ticketing schedule sync, the film list and choosing halls from the ticketing system need a ticketing connection (Vista or Finixx). Halls and servers work without it.",
       href: "#/settings-ticketing",
       icon: "fa-ticket",
       tone: "is-warning",

@@ -368,7 +368,7 @@ fi
 
 info "Waiting for the web UI"
 for _ in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:${WEB_PORT}/"; then
+  if curl -fs -o /dev/null "http://127.0.0.1:${WEB_PORT}/"; then
     break
   fi
   sleep 1
@@ -399,4 +399,8 @@ echo "   set the projector access address there or run this script again."
 echo
 echo "   Manage:  sudo systemctl status|restart|stop ${APP_NAME}"
 echo "   Logs:    sudo journalctl -u ${APP_NAME} -f"
-echo "   Upgrade: copy the new source here and run this script again."
+if [[ -x "$APP_DIR/installTMS.sh" && -d "$APP_DIR/.git" ]]; then
+  echo "   Upgrade: cd ${APP_DIR} && sudo ./installTMS.sh"
+else
+  echo "   Upgrade: copy the new source here and run this script again."
+fi
