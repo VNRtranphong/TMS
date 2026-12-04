@@ -1,0 +1,152 @@
+<section id="contentPageRoot" class="content-page view-stack">
+  <div class="content-head">
+    <div>
+      <h3>Content</h3>
+      <p>Every CPL in the repository and on each hall server: transfer, KDMs and shows in one place.</p>
+    </div>
+    <div class="content-head-tabs" role="tablist">
+      <button type="button" class="content-view-tab is-active" data-content-view="content" role="tab">
+        <i class="fas fa-film"></i> Content
+      </button>
+      <button type="button" class="content-view-tab" data-content-view="transfers" role="tab">
+        <i class="fas fa-right-left"></i> Transfer Status
+        <span id="contentActiveTransfers" class="badge badge-sm badge-primary hidden">0</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="contentStatus" class="alert alert-error hidden">
+    <i class="fas fa-circle-xmark"></i>
+    <span></span>
+  </div>
+
+  <!-- Content view -->
+  <div id="contentView" class="content-layout">
+    <div class="content-main">
+      <div id="contentLocationTabs" class="content-location-tabs" role="tablist"></div>
+
+      <div class="content-toolbar">
+        <label class="input input-bordered input-sm content-search">
+          <i class="fas fa-magnifying-glass opacity-60"></i>
+          <input id="contentSearch" type="search" placeholder="Search title or UUID" autocomplete="off">
+        </label>
+        <select id="contentTypeFilter" class="select select-bordered select-sm">
+          <option value="">All types</option>
+        </select>
+        <select id="contentKeyFilter" class="select select-bordered select-sm">
+          <option value="">All content</option>
+          <option value="encrypted">With KDM only</option>
+          <option value="missing-key">KDM missing on a hall</option>
+          <option value="repository-only">Repository only (not on any hall)</option>
+        </select>
+        <button type="button" id="contentClearFilters" class="btn btn-ghost btn-sm">
+          <i class="fas fa-filter-circle-xmark"></i> Clear filters
+        </button>
+        <span class="flex-1"></span>
+        <button type="button" id="contentRefresh" class="btn btn-ghost btn-sm" title="Refresh">
+          <i class="fas fa-rotate"></i>
+        </button>
+      </div>
+
+      <div class="content-actions">
+        <button type="button" class="btn btn-sm btn-primary" data-content-action="transfer" disabled>
+          <i class="fas fa-truck-fast"></i> Transfer to halls
+        </button>
+        <button type="button" class="btn btn-sm" data-content-action="import-kdm" disabled>
+          <i class="fas fa-key"></i> Send KDMs to halls
+        </button>
+        <label class="btn btn-sm">
+          <i class="fas fa-upload"></i> Upload KDM
+          <input id="contentKdmFile" type="file" accept=".xml,.zip" multiple class="hidden">
+        </label>
+        <button type="button" class="btn btn-sm" data-content-action="create-show" disabled>
+          <i class="fas fa-list-check"></i> Create show
+        </button>
+        <button type="button" class="btn btn-sm btn-error btn-outline" data-content-action="delete" disabled>
+          <i class="fas fa-trash"></i> Delete from hall
+        </button>
+        <span id="contentSelectionInfo" class="content-selection-info"></span>
+      </div>
+
+      <div class="content-grid-wrap">
+        <table class="content-grid">
+          <thead>
+            <tr>
+              <th class="w-8"><input id="contentSelectAll" type="checkbox" class="checkbox checkbox-xs" aria-label="Select all on this page"></th>
+              <th data-sort="kind">Type</th>
+              <th data-sort="title">Title</th>
+              <th>Format</th>
+              <th data-sort="duration">Duration</th>
+              <th data-sort="ingest">Ingest date</th>
+              <th>Location</th>
+              <th>KDM</th>
+            </tr>
+          </thead>
+          <tbody id="contentGridBody">
+            <tr><td colspan="8" class="content-empty"><span class="loading loading-spinner loading-sm"></span> Loading content...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="content-pager">
+        <span id="contentPageInfo">-</span>
+        <div class="join">
+          <button type="button" class="btn btn-xs join-item" data-content-page="first" aria-label="First page"><i class="fas fa-angles-left"></i></button>
+          <button type="button" class="btn btn-xs join-item" data-content-page="prev" aria-label="Previous page"><i class="fas fa-angle-left"></i></button>
+          <button type="button" class="btn btn-xs join-item" data-content-page="next" aria-label="Next page"><i class="fas fa-angle-right"></i></button>
+          <button type="button" class="btn btn-xs join-item" data-content-page="last" aria-label="Last page"><i class="fas fa-angles-right"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <aside id="contentDetail" class="content-detail">
+      <div class="content-detail-empty">
+        <i class="fas fa-circle-info"></i>
+        <p>Select a CPL to see its details.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Transfer status view -->
+  <div id="transferView" class="content-transfers hidden">
+    <div class="content-toolbar">
+      <select id="transferFilter" class="select select-bordered select-sm">
+        <option value="active">Active</option>
+        <option value="all">All</option>
+        <option value="failed">Failed</option>
+        <option value="complete">Complete</option>
+      </select>
+      <span class="flex-1"></span>
+      <span class="text-xs text-base-content/60">Refreshes every 5 seconds</span>
+    </div>
+    <div class="content-grid-wrap">
+      <table class="content-grid">
+        <thead>
+          <tr>
+            <th>Content</th>
+            <th>Kind</th>
+            <th>Hall</th>
+            <th>Status</th>
+            <th class="w-64">Progress</th>
+            <th>Started</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="transferGridBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<dialog id="contentTransferModal" class="modal">
+  <div class="modal-box max-w-lg">
+    <h3 class="text-lg font-bold" id="contentModalTitle">Transfer to halls</h3>
+    <p class="text-sm text-base-content/60 mt-1" id="contentModalSummary"></p>
+    <div id="contentModalHalls" class="content-modal-halls"></div>
+    <div class="modal-action">
+      <button type="button" class="btn" data-content-modal="cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" data-content-modal="confirm">Start</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>

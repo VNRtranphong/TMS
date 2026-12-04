@@ -742,7 +742,7 @@ async function saveCurrentPlaylist() {
     invalidateFilmPlaybackPlaylistCache();
     await loadPlaylistData(true);
     renderPlaylistPage();
-    toast.success("Playlist saved to GDC.");
+    toast.success("Playlist saved to the server.");
   } catch (error) {
     renderError(error instanceof Error ? error.message : "Failed to save playlist.");
   } finally {

@@ -24,7 +24,7 @@ export function initLayout() {
 
 export function updateActiveNav(page, options = {}) {
   const activeHallId = options.hallId || null;
-  const isAssetsPage = page === "kdm" || page === "dcp";
+  const isAssetsPage = page === "kdm" || page === "dcp" || page === "content";
   const isAutoPlaybackPage = page === "film-playback";
   const isSettingsPage = page.startsWith("settings");
 
@@ -139,7 +139,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-file-lines"></i>
-                <span>GDC Logs</span>
+                <span>Server Logs</span>
               </a>
             </li>
           </ul>

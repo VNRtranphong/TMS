@@ -408,7 +408,7 @@ function buildConfigReminders() {
 
   if (homeState.halls.length === 0) {
     reminders.push({
-      title: "Halls and GDC not connected yet",
+      title: "Halls and servers not connected yet",
       description: "Hall control, playlists, DCP/KDM import and automated shows require hall connections to be configured.",
       href: "#/settings-halls",
       icon: "fa-video",
@@ -794,7 +794,7 @@ function getHallStatus(hall) {
     if (!connectivityState || connectivityState === "unknown") {
       return {
         label: "Checking",
-        detail: "Waiting for GDC heartbeat",
+        detail: "Waiting for server heartbeat",
         badgeClass: "badge-warning",
         progressClass: "progress-warning",
       };
@@ -803,7 +803,7 @@ function getHallStatus(hall) {
     return {
       label: "Offline",
       detail: hall.snapshot.connectivity?.probePhase === "slowRetry"
-        ? "GDC Heartbeat lost"
+        ? "Server heartbeat lost"
         : "Auto-detecting in the background",
       badgeClass: "badge-error",
       progressClass: "progress-error",
@@ -923,13 +923,14 @@ function resolveServerLabel(hall) {
 
 function getConnectivityLabel(hall) {
   const state = hall.snapshot.connectivity?.state;
+  const type = serverTypeLabel(hall.registration?.profile);
   if (state === "online") {
-    return "GDC Online";
+    return `${type} Online`;
   }
   if (!state || state === "unknown") {
-    return "GDC Unknown";
+    return `${type} Unknown`;
   }
-  return "GDC Offline";
+  return `${type} Offline`;
 }
 
 function getConnectivityBadgeClass(hall) {
@@ -1242,4 +1243,10 @@ function escapeHtml(value) {
 
 function escapeHtmlPreservingSpaces(value) {
   return escapeHtml(value).replace(/ {2,}/g, (spaces) => "&nbsp;".repeat(spaces.length));
+}
+
+function serverTypeLabel(profile) {
+  if (profile === "barco") return "Barco";
+  if (profile === "dolby") return "Dolby IMS";
+  return "GDC";
 }

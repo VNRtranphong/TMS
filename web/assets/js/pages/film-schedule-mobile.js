@@ -249,7 +249,7 @@ async function loadMobileData(force = false) {
       apiGet(`/api/film-schedule/entries${query}`),
       apiGet(`/api/film-schedule/gdc${query}`).catch((error) => ({
         schedules: [],
-        warnings: [{ message: formatFetchWarning("GDC Schedule", error) }],
+        warnings: [{ message: formatFetchWarning("Server schedule", error) }],
       })),
       getRuntimeHalls(force).catch(() => []),
       apiGet("/api/film-scheduler/managed-halls").catch(() => ({ managedHalls: [] })),
@@ -355,7 +355,7 @@ function renderHallFilterButton(hall) {
 function renderNotice() {
   const warnings = state.activeSource === "ticketing"
     ? state.ticketingWarnings.map((item) => item.message || String(item))
-    : state.gdcWarnings.map((item) => `${item.hallName || "GDC"}: ${item.message}`);
+    : state.gdcWarnings.map((item) => `${item.hallName || "Server"}: ${item.message}`);
   const visibleWarnings = warnings.filter(Boolean);
   if (!visibleWarnings.length) {
     dom.notice.classList.add("hidden");
@@ -1460,7 +1460,7 @@ function getOverlapWarning(hallId, startTime, endTime, ignoreEntryId = "") {
     return "";
   }
   if (conflict.source === "gdc") {
-    return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with GDC built-in schedule ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
+    return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with the server's own schedule ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
   }
   return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
 }

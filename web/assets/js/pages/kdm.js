@@ -1405,7 +1405,7 @@ async function importKdmToGdc(assetId, button) {
     syncTaskPolling();
     await refreshKdmAssets();
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "Failed to import to GDC.", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to import to the server.", { toast: true });
   } finally {
     if (!accepted) {
       button.disabled = false;
@@ -2370,7 +2370,7 @@ function formatTaskProgress(task) {
     `;
   }
 
-  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for server update</span>';
 }
 
 function formatTaskError(task) {
@@ -2409,7 +2409,7 @@ function getAssetStatus(asset) {
   if (isExpired(asset.validAfter)) {
     return { label: "Expired", className: "badge-error", importDisabled: true, actionLabel: "Not importable" };
   }
-  return { label: "Importable", className: "badge-success", importDisabled: false, actionLabel: "Import to GDC" };
+  return { label: "Importable", className: "badge-success", importDisabled: false, actionLabel: "Import to server" };
 }
 
 function getAssetStatusKey(asset) {

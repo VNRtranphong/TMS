@@ -709,7 +709,7 @@ const miscSettingsItems = [
   {
     key: "autoCorrectShowUuid",
     label: "Try to auto-fix show playlists",
-    desc: "When a schedule fails to load its playlist, first look on the GDC for a playlist matching the snapshot’s CPLs and commands and use it instead.",
+    desc: "When a schedule fails to load its playlist, first look on the server for a playlist matching the snapshot’s CPLs and commands and use it instead.",
     type: "toggle",
   },
   {

@@ -173,6 +173,15 @@
                     <i class="fas fa-forward-step"></i>
                   </button>
                 </div>
+
+                <div id="cinemaSchedulerRow" class="cinema-scheduler-row" data-state="unknown">
+                  <div class="cinema-scheduler-copy">
+                    <span class="cinema-scheduler-title"><i class="fas fa-clock"></i> Server scheduler</span>
+                    <span id="cinemaSchedulerDetail" class="cinema-scheduler-detail">Checking...</span>
+                  </div>
+                  <span id="cinemaSchedulerBadge" class="badge badge-ghost">-</span>
+                  <input id="cinemaSchedulerToggle" type="checkbox" class="toggle toggle-success" aria-label="Server scheduler on/off" disabled>
+                </div>
               </div>
             </section>
 
@@ -292,7 +301,7 @@
           <p class="mt-2 text-base font-medium" data-dialog="exit-schedule-title">-</p>
           <p class="text-sm text-base-content/70 mt-1" data-dialog="exit-schedule-meta"></p>
           <p class="cinema-dialog-helper">
-            After exiting, the scheduling engine stops monitoring the current schedule and no further automation actions run; current GDC playback is not stopped.
+            After exiting, the scheduling engine stops monitoring the current schedule and no further automation actions run; current playback on the server is not stopped.
           </p>
           <div class="modal-action">
             <button type="button" class="btn" data-dialog-close="1">Cancel</button>

@@ -21,7 +21,7 @@ const HALL_OFFLINE_MESSAGES = {
   playlist: "The hall device is offline; playlists, CPLs and automation commands cannot be read.",
   cpl: "The hall device is offline; CPLs on the device cannot be read.",
   kdm: "The hall device is offline; KDMs on the device cannot be read.",
-  log: "The hall device is offline; GDC logs cannot be read.",
+  log: "The hall device is offline; server logs cannot be read.",
 };
 
 const HALL_NOT_FOUND_MESSAGE = "Current hall not found; select a hall again from the left.";

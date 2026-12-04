@@ -255,7 +255,7 @@ async function loadPageData(force = false, options = {}) {
       apiGet(`/api/film-schedule/entries${query}`),
       apiGet(`/api/film-schedule/gdc${query}`).catch((error) => ({
         schedules: [],
-        warnings: [{ message: error.message || "GDC Failed to fetch schedule." }],
+        warnings: [{ message: error.message || "Failed to fetch the server schedule." }],
       })),
       getRuntimeHalls(force).catch(() => []),
       apiGet("/api/film-scheduler/managed-halls").catch(() => ({ managedHalls: [] })),
@@ -311,7 +311,7 @@ async function refreshScheduleDataSilently() {
       apiGet(`/api/film-schedule/entries${query}`),
       apiGet(`/api/film-schedule/gdc${query}`).catch((error) => ({
         schedules: [],
-        warnings: [{ message: error.message || "GDC Failed to fetch schedule." }],
+        warnings: [{ message: error.message || "Failed to fetch the server schedule." }],
       })),
     ]);
 
@@ -417,10 +417,10 @@ function renderTicketingTimeline(range) {
 function renderPreviewTimeline(range) {
   dom.previewMeta.textContent = [
     `${state.entries.length} saved schedules`,
-    `${state.gdcSchedules.length} GDC occupied`,
+    `${state.gdcSchedules.length} server schedules`,
     state.gdcWarnings.length ? `${state.gdcWarnings.length} halls failed to fetch` : "",
   ].filter(Boolean).join(" · ");
-  dom.previewMeta.title = state.gdcWarnings.map((item) => `${item.hallName || "GDC"}: ${item.message}`).join("\n");
+  dom.previewMeta.title = state.gdcWarnings.map((item) => `${item.hallName || "Server"}: ${item.message}`).join("\n");
   dom.previewTimeline.innerHTML = renderTimeline({
     kind: "preview",
     emptyText: "No schedule preview",
@@ -1457,7 +1457,7 @@ function getOverlapWarning(hallId, startTime, endTime, ignoreEntryId = "") {
     return "";
   }
   if (conflict.source === "gdc") {
-    return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with GDC built-in schedule ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
+    return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with the server's own schedule ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
   }
   return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
 }

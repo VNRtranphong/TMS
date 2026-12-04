@@ -92,6 +92,7 @@ export async function initCinemaPage() {
 
   connectHallStream(cinemaState.selectedHallId);
   startScheduleStatusPolling();
+  startServerSchedulerWidget(cinemaState.selectedHallId);
   void hydrateCinemaSecondaryData(cinemaState.selectedHallId);
   void loadScheduleStatus();
 }
@@ -115,6 +116,7 @@ export function disposeCinemaPage() {
   cinemaState.scheduleStatus = createEmptyScheduleStatus();
   stopInterpolationTicker();
   stopScheduleStatusPolling();
+  stopServerSchedulerWidget();
   if (cinemaListeners.documentPointerDown) {
     document.removeEventListener("pointerdown", cinemaListeners.documentPointerDown);
     cinemaListeners.documentPointerDown = null;
@@ -1241,7 +1243,7 @@ function renderVisibility() {
 
 function renderAutomationPanel() {
   const reason = getAutomationUnavailableReason();
-  setText("automation-unavailable-reason", reason || "Automation commands are sent directly to the current GDC.");
+  setText("automation-unavailable-reason", reason || "Automation commands are sent directly to this hall's server.");
 
   if (cinemaDom.automationSelect) {
     cinemaDom.automationSelect.replaceChildren();
@@ -1301,7 +1303,7 @@ function renderHallInfo() {
 
   setText("hall-name", hall.registration.hallName || hall.registration.hallId);
   setText("hall-id", hall.registration.hallId);
-  setStatusText("gdc-state", `GDC${describeConnectivityState(connectivityState)}`, isGdcOnline);
+  setStatusText("gdc-state", `${serverTypeLabel(hall.registration.profile)} ${describeConnectivityState(connectivityState)}`, isGdcOnline);
   setStatusText("projector-state", `Projector ${describeProjectorConnectionState(projectorStatus?.connectionState)}`, projectorConnected);
   setText("server-model", info.model || "-");
   setText("server-serial", info.serial || "-");
@@ -2483,4 +2485,112 @@ function preserveVisibleSpaces(value) {
 
 function escapeAttr(value) {
   return escapeHtml(value);
+}
+
+// ── Server scheduler (the projection server's own schedule: GDC / IMS / Barco "Scheduler" mode) ──
+
+const SERVER_SCHEDULER_REFRESH_MS = 30_000;
+const serverScheduler = { hallId: null, timer: null, busy: false, enabled: null };
+
+function startServerSchedulerWidget(hallId) {
+  stopServerSchedulerWidget();
+  serverScheduler.hallId = hallId;
+  const toggle = document.getElementById("cinemaSchedulerToggle");
+  if (toggle && toggle.dataset.bound !== "true") {
+    toggle.dataset.bound = "true";
+    toggle.addEventListener("change", () => void setServerScheduler(toggle.checked));
+  }
+  void refreshServerScheduler();
+  serverScheduler.timer = window.setInterval(() => void refreshServerScheduler(), SERVER_SCHEDULER_REFRESH_MS);
+}
+
+function stopServerSchedulerWidget() {
+  if (serverScheduler.timer) window.clearInterval(serverScheduler.timer);
+  serverScheduler.timer = null;
+  serverScheduler.hallId = null;
+  serverScheduler.enabled = null;
+}
+
+async function refreshServerScheduler() {
+  const hallId = serverScheduler.hallId;
+  if (!hallId || serverScheduler.busy) return;
+  try {
+    const { scheduler } = await apiPost(`/api/runtime/halls/${encodeURIComponent(hallId)}/scheduler`, {});
+    if (serverScheduler.hallId !== hallId) return;
+    serverScheduler.enabled = Boolean(scheduler?.enabled);
+    renderServerScheduler(scheduler);
+  } catch (error) {
+    if (serverScheduler.hallId !== hallId) return;
+    renderServerScheduler(null, error instanceof Error ? error.message : "Server not reachable");
+  }
+}
+
+async function setServerScheduler(enabled) {
+  const hallId = serverScheduler.hallId;
+  const toggle = document.getElementById("cinemaSchedulerToggle");
+  if (!hallId || serverScheduler.busy) return;
+  serverScheduler.busy = true;
+  if (toggle) toggle.disabled = true;
+  setServerSchedulerDetail(enabled ? "Turning scheduler on..." : "Turning scheduler off...");
+  try {
+    await apiPost(`/api/runtime/halls/${encodeURIComponent(hallId)}/control/${enabled ? "scheduler-on" : "scheduler-off"}`, {});
+    toast.success(enabled ? "Server scheduler is ON." : "Server scheduler is OFF.");
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "Failed to change the server scheduler.");
+  } finally {
+    serverScheduler.busy = false;
+    await refreshServerScheduler();
+  }
+}
+
+function renderServerScheduler(scheduler, errorText = "") {
+  const row = document.getElementById("cinemaSchedulerRow");
+  const badge = document.getElementById("cinemaSchedulerBadge");
+  const toggle = document.getElementById("cinemaSchedulerToggle");
+  if (!row || !badge || !toggle) return;
+
+  if (!scheduler) {
+    row.dataset.state = "unknown";
+    badge.className = "badge badge-ghost";
+    badge.textContent = "-";
+    toggle.checked = false;
+    toggle.disabled = true;
+    setServerSchedulerDetail(errorText || "Unknown");
+    return;
+  }
+
+  const enabled = Boolean(scheduler.enabled);
+  row.dataset.state = enabled ? "on" : "off";
+  badge.className = enabled ? "badge badge-success" : "badge badge-warning";
+  badge.textContent = enabled ? "ON" : "OFF";
+  toggle.checked = enabled;
+  toggle.disabled = serverScheduler.busy;
+
+  const next = formatSchedulerTime(scheduler.nextSchedule?.isoDateTime);
+  if (enabled) {
+    setServerSchedulerDetail(next ? `Next show: ${next}` : "Running; no upcoming show on the server.");
+  } else {
+    setServerSchedulerDetail(next
+      ? `Off: the show at ${next} will NOT start by itself.`
+      : "Off: the server will not start shows by itself.");
+  }
+}
+
+function setServerSchedulerDetail(text) {
+  const detail = document.getElementById("cinemaSchedulerDetail");
+  if (detail) detail.textContent = text;
+}
+
+function formatSchedulerTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function serverTypeLabel(profile) {
+  if (profile === "barco") return "Barco";
+  if (profile === "dolby") return "Dolby IMS";
+  return "GDC";
 }

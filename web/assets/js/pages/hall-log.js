@@ -65,7 +65,7 @@ async function refreshHallLogData() {
 
     await fetchHallLogs();
   } catch (error) {
-    setStatus("error", getHallStatusErrorMessage(error, "Failed to load GDC logs."), { toast: true });
+    setStatus("error", getHallStatusErrorMessage(error, "Failed to load server logs."), { toast: true });
   } finally {
     hallLogState.loading = false;
     renderAll();
@@ -82,7 +82,7 @@ async function fetchHallLogs() {
   hallLogState.loading = true;
   hallLogState.loaded = false;
   renderAll();
-  setStatus("info", `Reading ${hallLogState.date} GDC logs...`);
+  setStatus("info", `Reading ${hallLogState.date} server logs...`);
 
   try {
     const payload = await apiPost(`/api/runtime/halls/${encodeURIComponent(hallLogState.hallId)}/logs`, {
@@ -92,12 +92,12 @@ async function fetchHallLogs() {
     hallLogState.entries = Array.isArray(logs.entries) ? logs.entries : [];
     hallLogState.rawXml = logs.rawXml || "";
     hallLogState.loaded = true;
-    setStatus("success", `Read ${hallLogState.entries.length} GDC event log entries.`);
+    setStatus("success", `Read ${hallLogState.entries.length} server event log entries.`);
   } catch (error) {
     hallLogState.entries = [];
     hallLogState.rawXml = "";
     hallLogState.loaded = false;
-    setStatus("error", error instanceof Error ? error.message : "Failed to read GDC logs.", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to read server logs.", { toast: true });
   } finally {
     hallLogState.loading = false;
     renderAll();

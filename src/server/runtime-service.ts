@@ -84,6 +84,26 @@ export interface RuntimeCplCatalogItem extends GdcCplDetail {
   readonly ingestDateTime?: string;
 }
 
+export interface RuntimeCplSummaryItem {
+  readonly cplUuid: string;
+  readonly annotationText?: string;
+  readonly contentTitleText?: string;
+  readonly contentKind?: string;
+  readonly issueDate?: string;
+  readonly issuer?: string;
+  readonly durationSeconds?: number;
+  readonly editRate?: string;
+  readonly isStereoscopic?: boolean;
+  readonly resolutionLabel?: string;
+  readonly aspectRatioLabel?: string;
+  readonly formatTags?: readonly string[];
+  readonly ingestDateTime?: string;
+}
+
+function normalizeCacheUuid(value: string): string {
+  return value.trim().toLowerCase().replace(/^urn:uuid:/, "");
+}
+
 export interface RuntimeShowEditorDetail extends GdcShowDetail {
   readonly segmentDetails: RuntimeShowCplRecord[];
 }
@@ -131,6 +151,7 @@ export class TmsRuntimeService {
 
   private readonly poller = new HallRuntimePoller(this.registry, this.clientManager);
   private readonly showInspectionCache = new Map<string, { inspection: RuntimeShowInspection; expiresAt: number }>();
+  private readonly cplSummaryCache = new Map<string, Omit<RuntimeCplSummaryItem, "ingestDateTime">>();
   private readonly hallSchedulers = new Map<string, HallSchedulerTask>();
   private started = false;
   private persistedStateHydrated = false;
@@ -300,6 +321,42 @@ export class TmsRuntimeService {
         };
       }),
     );
+  }
+
+  /**
+   * CPL list of a hall for overview pages: summary fields only (no CPL XML), and the CPL
+   * details are cached by uuid because a CPL never changes once ingested.
+   */
+  async listCplSummaries(hallId: string): Promise<RuntimeCplSummaryItem[]> {
+    this.assertHallDeviceReachable(hallId, "Unable to read CPL list");
+    const client = this.resolveClient(hallId);
+    const cpls = await client.getCplList({ listAll: false, storage: "all" });
+    const missing = cpls.filter((cpl) => !this.cplSummaryCache.has(normalizeCacheUuid(cpl.cplUuid)));
+    // A few requests at a time: some servers answer slowly when flooded.
+    for (let index = 0; index < missing.length; index += 8) {
+      await Promise.all(missing.slice(index, index + 8).map(async (cpl) => {
+        const detail = await client.getCpl(cpl.cplUuid).catch(() => undefined);
+        if (!detail) return;
+        this.cplSummaryCache.set(normalizeCacheUuid(cpl.cplUuid), {
+          cplUuid: detail.cplUuid ?? cpl.cplUuid,
+          annotationText: detail.annotationText,
+          contentTitleText: detail.contentTitleText,
+          contentKind: detail.contentKind,
+          issueDate: detail.issueDate,
+          issuer: detail.issuer,
+          durationSeconds: detail.durationSeconds,
+          editRate: detail.editRate,
+          isStereoscopic: detail.isStereoscopic,
+          resolutionLabel: detail.resolutionLabel,
+          aspectRatioLabel: detail.aspectRatioLabel,
+          formatTags: detail.formatTags,
+        });
+      }));
+    }
+    return cpls.map((cpl) => ({
+      ...(this.cplSummaryCache.get(normalizeCacheUuid(cpl.cplUuid)) ?? { cplUuid: cpl.cplUuid }),
+      ingestDateTime: cpl.ingestDateTime,
+    }));
   }
 
   /** Show playlist ids only (no per-show detail requests). */

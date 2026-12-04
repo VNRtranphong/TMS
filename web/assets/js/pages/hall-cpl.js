@@ -1511,7 +1511,7 @@ function formatTaskProgress(task) {
       </div>
     `;
   }
-  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for server update</span>';
 }
 
 function formatTaskError(task) {

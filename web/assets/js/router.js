@@ -12,6 +12,7 @@ import { disposeHallCplPage, initHallCplPage } from "./pages/hall-cpl.js";
 import { disposeHallKdmPage, initHallKdmPage } from "./pages/hall-kdm.js";
 import { disposeHallLogPage, initHallLogPage } from "./pages/hall-log.js";
 import { initKdmPage } from "./pages/kdm.js";
+import { disposeContentPage, initContentPage } from "./pages/content.js";
 import { initLoginPage } from "./pages/login.js";
 import { disposePlaylistEditorPage, initPlaylistEditorPage } from "./pages/playlist-editor.js";
 import { initSettingsPage } from "./pages/settings.js";
@@ -29,6 +30,7 @@ const pageInitializers = {
   "film-schedule-mobile": initFilmScheduleMobilePage,
   home: initHomePage,
   dcp: initDcpPage,
+  content: initContentPage,
   kdm: initKdmPage,
   login: initLoginPage,
   settings: initSettingsPage,
@@ -52,6 +54,7 @@ const pageDisposers = {
   "film-schedule": disposeFilmSchedulePage,
   "film-schedule-mobile": disposeFilmScheduleMobilePage,
   dcp: disposeDcpPage,
+  content: disposeContentPage,
   home: disposeHomePage,
 };
 

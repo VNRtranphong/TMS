@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { handleAuthApi } from "./auth-api";
+import { handleContentApi } from "./content-api";
 import { handleDcpApi } from "./dcp-api";
 import { handleExternalNotificationApi } from "./external-notification-api";
 import { handleFilmPlaybackApi } from "./film-playback-api";
@@ -77,6 +78,7 @@ async function handleApi(request: IncomingMessage, response: ServerResponse): Pr
     || await handleExternalNotificationApi(request, response, url.pathname)
     || await handleNotificationApi(request, response, url.pathname, url.searchParams)
     || await handleReadinessApi(request, response, url.pathname)
+    || await handleContentApi(request, response, url.pathname)
     || await handleDcpApi(request, response, url.pathname, url.searchParams)
     || await handleKdmApi(request, response, url.pathname)
     || await handleSetupApi(request, response, url.pathname)
