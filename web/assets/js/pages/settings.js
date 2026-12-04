@@ -758,6 +758,23 @@ function renderMiscSettings() {
     return "";
   }).join("");
 
+  container.insertAdjacentHTML("afterbegin", `
+    <div class="misc-settings-item">
+      <div class="misc-settings-copy">
+        <div class="item-label">Switch the server scheduler back ON automatically</div>
+        <div class="item-desc">If a hall's projection server is left in manual mode (scheduler OFF), turn its scheduler back ON after this many minutes, once nothing is playing. Halls managed by P.TMS are skipped.</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="number" id="schedulerGuardMinutes" class="input input-bordered input-sm w-20" min="1" max="240" value="10" aria-label="Minutes">
+        <span class="text-xs text-base-content/60">min</span>
+        <input type="checkbox" id="schedulerGuardEnabled" class="toggle toggle-primary" checked aria-label="Enabled">
+      </div>
+    </div>
+  `);
+  void loadSchedulerGuardSettings();
+  document.getElementById("schedulerGuardEnabled")?.addEventListener("change", () => void saveSchedulerGuardSettings());
+  document.getElementById("schedulerGuardMinutes")?.addEventListener("change", () => void saveSchedulerGuardSettings());
+
   container.querySelectorAll("[data-setting-key]").forEach((toggle) => {
     toggle.addEventListener("change", () => void saveMiscSetting(toggle.dataset.settingKey, toggle.checked));
   });
@@ -2669,4 +2686,32 @@ function fillTimezoneSelect(selected) {
 
 function describeTicketingProvider(provider) {
   return provider === "vista" ? "Vista" : "Finixx";
+}
+
+async function loadSchedulerGuardSettings() {
+  try {
+    const { settings } = await apiGet("/api/system/scheduler-guard");
+    const enabled = document.getElementById("schedulerGuardEnabled");
+    const minutes = document.getElementById("schedulerGuardMinutes");
+    if (enabled) enabled.checked = Boolean(settings?.enabled);
+    if (minutes) minutes.value = String(settings?.minutes ?? 10);
+  } catch (error) {
+    showError("miscSettingsStatus", errorMessage(error, "Failed to load the scheduler setting."));
+  }
+}
+
+async function saveSchedulerGuardSettings() {
+  const enabled = document.getElementById("schedulerGuardEnabled");
+  const minutes = document.getElementById("schedulerGuardMinutes");
+  try {
+    const { settings } = await apiPost("/api/system/scheduler-guard", {
+      enabled: Boolean(enabled?.checked),
+      minutes: Number(minutes?.value || 10),
+    });
+    if (minutes) minutes.value = String(settings.minutes);
+    toast.success(settings.enabled ? `Scheduler goes back ON after ${settings.minutes} min in manual mode.` : "Automatic scheduler restore is off.");
+  } catch (error) {
+    showError("miscSettingsStatus", errorMessage(error, "Save failed."));
+    await loadSchedulerGuardSettings();
+  }
 }

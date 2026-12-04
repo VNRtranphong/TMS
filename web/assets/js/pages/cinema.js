@@ -299,6 +299,11 @@ function bindCinemaEvents() {
       return;
     }
 
+    if ((target.dataset.showItem || target.dataset.offsetSeconds !== undefined || target.dataset.cinemaAction) && isServerSchedulerLocked()) {
+      toast.warning("Server scheduler is ON: the server runs its own schedule. Turn it OFF to control playback by hand.");
+      return;
+    }
+
     if (target.dataset.showItem) {
       setShowPickerOpen(false);
       await openLoadShowDialog(target.dataset.showItem);
@@ -334,7 +339,7 @@ function bindCinemaEvents() {
   });
 
   root.addEventListener("pointerdown", (event) => {
-    if (cinemaState.controlPanelBusy) {
+    if (cinemaState.controlPanelBusy || isServerSchedulerLocked()) {
       return;
     }
 
@@ -1950,11 +1955,14 @@ function stopInterpolationTicker() {
 }
 
 function syncControlButtons(playbackState, loadedShowUuid) {
+  const schedulerLocked = isServerSchedulerLocked();
+  cinemaDom.root?.classList.toggle("is-scheduler-locked", schedulerLocked);
+  if (cinemaDom.playbackSlider) cinemaDom.playbackSlider.disabled = schedulerLocked;
   const playButton = cinemaDom.root?.querySelector('[data-role="play-toggle"]');
   const playLabel = cinemaDom.root?.querySelector("[data-play-toggle-label]");
   const playIcon = playButton?.querySelector("i");
   const isPlaying = isPlaybackAdvancing(playbackState);
-  const controlsLocked = cinemaState.controlPanelBusy;
+  const controlsLocked = cinemaState.controlPanelBusy || schedulerLocked;
 
   if (playButton) {
     if (isPlaying) {
@@ -2519,9 +2527,12 @@ async function refreshServerScheduler() {
     if (serverScheduler.hallId !== hallId) return;
     serverScheduler.enabled = Boolean(scheduler?.enabled);
     renderServerScheduler(scheduler);
+    renderPlaybackInfo();
   } catch (error) {
     if (serverScheduler.hallId !== hallId) return;
+    serverScheduler.enabled = null;
     renderServerScheduler(null, error instanceof Error ? error.message : "Server not reachable");
+    renderPlaybackInfo();
   }
 }
 
@@ -2568,11 +2579,13 @@ function renderServerScheduler(scheduler, errorText = "") {
 
   const next = formatSchedulerTime(scheduler.nextSchedule?.isoDateTime);
   if (enabled) {
-    setServerSchedulerDetail(next ? `Next show: ${next}` : "Running; no upcoming show on the server.");
+    setServerSchedulerDetail(`${next ? `Next show: ${next}` : "Running; no upcoming show on the server."} · Manual controls locked.`);
   } else {
-    setServerSchedulerDetail(next
+    const restoreAt = formatSchedulerClock(scheduler.autoRestoreAt);
+    const base = next
       ? `Off: the show at ${next} will NOT start by itself.`
-      : "Off: the server will not start shows by itself.");
+      : "Off: the server will not start shows by itself.";
+    setServerSchedulerDetail(restoreAt ? `${base} Back ON automatically at ${restoreAt} (once nothing is playing).` : base);
   }
 }
 
@@ -2593,4 +2606,16 @@ function serverTypeLabel(profile) {
   if (profile === "barco") return "Barco";
   if (profile === "dolby") return "Dolby IMS";
   return "GDC";
+}
+
+/** While the server's own scheduler is ON, manual playback controls are locked (as on Barco/AAM). */
+function isServerSchedulerLocked() {
+  return serverScheduler.enabled === true;
+}
+
+function formatSchedulerClock(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }

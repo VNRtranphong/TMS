@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { handleAuthApi } from "./auth-api";
 import { handleContentApi } from "./content-api";
+import { getSchedulerGuard } from "./scheduler-guard";
 import { handleDcpApi } from "./dcp-api";
 import { handleExternalNotificationApi } from "./external-notification-api";
 import { handleFilmPlaybackApi } from "./film-playback-api";
@@ -144,6 +145,7 @@ function listen(port: number, attemptsLeft = maxPortAttempts): void {
       getFilmSchedulerEngine().start();
       getFilmScheduleAutoScheduler().start();
       getReadinessService().start();
+      getSchedulerGuard().start();
       console.log("TMS film scheduler engine started");
       console.log("TMS film schedule auto scheduler started");
     }).catch((error) => {
@@ -174,6 +176,7 @@ function registerShutdownSignals(): void {
     });
     getRealtimeHub().close();
     getFilmSchedulerEngine().stop();
+    getSchedulerGuard().stop();
     getFilmScheduleAutoScheduler().stop();
     getReadinessService().stop();
     void Promise.allSettled([

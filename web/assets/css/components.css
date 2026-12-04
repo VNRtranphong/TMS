@@ -1528,3 +1528,13 @@ a.brand-banner { text-decoration: none; }
 .content-layout { grid-template-columns: minmax(0, 1fr) 19rem; }
 @media (max-width: 1100px) { .content-layout { grid-template-columns: 1fr; } }
 .content-transfers.hidden, .content-layout.hidden { display: none; }
+/* Manual playback controls locked while the server scheduler is ON */
+.is-scheduler-locked .cinema-player-primary-controls button,
+.is-scheduler-locked [data-playback-slider] { opacity: 0.4; cursor: not-allowed; }
+.content-storage.hidden { display: none; }
+.content-storage-usage { margin-top: 0.15rem; font-size: 0.78rem; font-weight: 600; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
+.content-storage-usage i { margin-right: 0.25rem; color: #f59e0b; }
+/* The former DCP Management page inside Content -> TMS Storage: the Content header is enough */
+#contentStorageView .kdm-page-title,
+#contentStorageView .kdm-page-head > div:first-child > p { display: none; }
+#contentStorageView .kdm-page-head { justify-content: flex-end; }

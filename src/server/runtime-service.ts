@@ -1,3 +1,4 @@
+import { getSchedulerGuard } from "./scheduler-guard";
 import {
   type GdcIngestFileInput,
   type GdcIngestContentInput,
@@ -782,6 +783,7 @@ export class TmsRuntimeService {
   async getSchedulerState(hallId: string): Promise<{
     readonly enabled: boolean;
     readonly nextSchedule?: { readonly isoDateTime?: string; readonly scheduleUuid: string };
+    readonly autoRestoreAt?: string;
   }> {
     const client = this.resolveClient(hallId);
     const status = await client.getSchedulerStatus();
@@ -789,7 +791,12 @@ export class TmsRuntimeService {
     return {
       enabled: Boolean(status.enabled),
       nextSchedule: next ? { isoDateTime: next.isoDateTime, scheduleUuid: next.scheduleUuid } : undefined,
+      autoRestoreAt: status.enabled ? undefined : getSchedulerGuard().autoRestoreAt(hallId),
     };
+  }
+
+  async getSchedulerEnabled(hallId: string): Promise<boolean> {
+    return Boolean((await this.resolveClient(hallId).getSchedulerStatus()).enabled);
   }
 
   async setSchedulerEnabled(hallId: string, enabled: boolean): Promise<void> {

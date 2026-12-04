@@ -1,5 +1,6 @@
 import { apiGet, apiPost } from "../api.js";
 import { toast } from "../toast.js";
+import { disposeDcpPage, initDcpPage } from "./dcp.js";
 
 /**
  * Content page (Screenwriter-style): repository + every hall server in one CPL grid.
@@ -47,6 +48,8 @@ const state = {
   loading: false,
   modal: null,
   transferTimer: null,
+  storageLoaded: false,
+  storageDirty: false,
 };
 
 export async function initContentPage() {
@@ -58,6 +61,9 @@ export async function initContentPage() {
 export function disposeContentPage() {
   if (state.transferTimer) window.clearInterval(state.transferTimer);
   state.transferTimer = null;
+  if (state.storageLoaded) disposeDcpPage();
+  state.storageLoaded = false;
+  state.storageDirty = false;
 }
 
 // ── Data ──
@@ -69,9 +75,10 @@ async function loadAll() {
     apiGet("/api/dcp/assets").catch((error) => ({ error })),
     apiGet("/api/kdm/assets").catch((error) => ({ error })),
   ]);
-  if (dcp.error) showStatus(errorText(dcp.error, "Failed to read the repository."));
+  if (dcp.error) showStatus(errorText(dcp.error, "Failed to read TMS storage."));
   state.packages = Array.isArray(dcp.packages) ? dcp.packages : [];
   state.repositoryCapacity = dcp.repositoryCapacity || null;
+  renderStorageUsage();
   state.dcpTasks = Array.isArray(dcp.tasks) ? dcp.tasks : [];
   state.halls = Array.isArray(dcp.halls) ? dcp.halls.map((hall) => ({ ...hall, cpls: [], loading: true })) : [];
   state.kdms = Array.isArray(kdm.assets) ? kdm.assets : [];
@@ -249,7 +256,7 @@ function renderLocationTabs() {
   const count = (predicate) => state.items.filter(predicate).length;
   const tabs = [
     { id: "all", label: "All", count: state.items.length },
-    { id: "repository", label: "Repository", count: count((item) => item.repository), icon: "fa-server" },
+    { id: "repository", label: "TMS", count: count((item) => item.repository), icon: "fa-server" },
     ...state.halls.map((hall) => ({
       id: hall.hallId,
       label: hall.hallName || hall.hallId,
@@ -303,7 +310,7 @@ function renderGrid() {
 function renderRow(item) {
   const kind = normalizeKind(item.kind);
   const locations = [
-    item.repository ? '<span class="content-loc is-repo" title="Repository">R</span>' : "",
+    item.repository ? '<span class="content-loc is-repo" title="TMS storage">T</span>' : "",
     ...state.halls.map((hall, index) => item.halls.has(hall.hallId)
       ? `<span class="content-loc is-hall" title="${escapeHtml(hall.hallName)}">${escapeHtml(shortHallLabel(hall, index))}</span>`
       : ""),
@@ -347,7 +354,7 @@ function renderDetail() {
     ["Format", escapeHtml(formatLabel(item) || "-")],
     ["Frame rate", escapeHtml(formatEditRate(item.editRate))],
     ["Aspect ratio", escapeHtml(item.aspectRatio || "-")],
-    ["Encrypted", item.kdms.length ? "Yes (KDM)" : "No KDM in repository"],
+    ["Encrypted", item.kdms.length ? "Yes (KDM)" : "No KDM on TMS"],
     ["Size", item.repository?.size ? formatBytes(item.repository.size) : "-"],
     ["Issue date", escapeHtml(formatDate(item.issueDate))],
     ["Issuer", escapeHtml(item.issuer || "-")],
@@ -355,7 +362,7 @@ function renderDetail() {
     ["UUID", `<span class="content-uuid">${escapeHtml(item.uuid)}</span>`],
   ];
   const locations = [
-    { label: "Repository", present: Boolean(item.repository) },
+    { label: "TMS", present: Boolean(item.repository) },
     ...state.halls.map((hall) => ({ label: hall.hallName, present: item.halls.has(hall.hallId), offline: !hall.online })),
   ];
   panel.innerHTML = `
@@ -374,7 +381,7 @@ function renderDetail() {
     </div>
     <div class="content-detail-section">
       <h5>KDMs (${item.kdms.length})</h5>
-      ${item.kdms.length === 0 ? '<p class="text-xs text-base-content/60">No KDM for this CPL in the repository.</p>' : `
+      ${item.kdms.length === 0 ? '<p class="text-xs text-base-content/60">No KDM for this CPL on TMS.</p>' : `
         <ul class="content-detail-kdms">
           ${item.kdms.map((kdm) => `
             <li>
@@ -466,7 +473,7 @@ function bindEvents() {
   root.addEventListener("click", (event) => {
     const target = event.target.closest("[data-content-view], [data-content-location], [data-content-action], [data-content-page], [data-sort], [data-detail-action], [data-cancel-task], [data-content-row]");
     if (!target) return;
-    if (target.dataset.contentView) return switchView(target.dataset.contentView);
+    if (target.dataset.contentView) return void switchView(target.dataset.contentView);
     if (target.dataset.contentLocation) {
       state.location = target.dataset.contentLocation;
       state.page = 0;
@@ -543,12 +550,54 @@ function bindEvents() {
   });
 }
 
-function switchView(view) {
+async function switchView(view) {
+  const previous = state.view;
   state.view = view;
   document.querySelectorAll("[data-content-view]").forEach((tab) => tab.classList.toggle("is-active", tab.dataset.contentView === view));
   document.getElementById("contentView")?.classList.toggle("hidden", view !== "content");
+  document.getElementById("storageView")?.classList.toggle("hidden", true);
+  document.getElementById("contentStorageView")?.classList.toggle("hidden", view !== "storage");
   document.getElementById("transferView")?.classList.toggle("hidden", view !== "transfers");
   if (view === "transfers") void refreshTasks();
+  if (view === "storage") {
+    await ensureStorageView();
+    state.storageDirty = true;
+  }
+  // Packages may have been uploaded or sent to halls from TMS Storage: reload the grid.
+  if (view === "content" && previous === "storage" && state.storageDirty) {
+    state.storageDirty = false;
+    void loadAll();
+  }
+}
+
+async function ensureStorageView() {
+  const container = document.getElementById("contentStorageView");
+  if (!container || state.storageLoaded) return;
+  container.innerHTML = '<div class="content-empty"><span class="loading loading-spinner loading-sm"></span> Loading TMS storage...</div>';
+  try {
+    const response = await fetch("./pages/dcp.html", { cache: "no-cache" });
+    if (!response.ok) throw new Error("Failed to load TMS storage view");
+    container.innerHTML = await response.text();
+    state.storageLoaded = true;
+    await initDcpPage();
+  } catch (error) {
+    container.innerHTML = `<div class="alert alert-error"><i class="fas fa-circle-xmark"></i><span>${escapeHtml(errorText(error, "Failed to load TMS storage."))}</span></div>`;
+  }
+}
+
+function renderStorageUsage() {
+  const node = document.getElementById("contentStorageUsage");
+  const capacity = state.repositoryCapacity;
+  if (!node) return;
+  const used = Number(capacity?.usedSpace);
+  const total = Number(capacity?.totalSpace);
+  if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) {
+    node.textContent = "";
+    return;
+  }
+  const percent = Math.round((used / total) * 100);
+  const free = Number(capacity?.availableSpace ?? capacity?.freeSpace ?? total - used);
+  node.innerHTML = `<i class="fas fa-hard-drive"></i> TMS storage: ${formatBytes(used)} / ${formatBytes(total)} used (${percent}%) · ${formatBytes(free)} free`;
 }
 
 function changePage(direction) {
@@ -571,6 +620,11 @@ async function runAction(action) {
   if (action === "transfer") return openHallModal("transfer", items.filter((item) => item.repository));
   if (action === "import-kdm") return sendKdms(items);
   if (action === "delete") return openHallModal("delete", items.filter((item) => item.halls.has(state.location)));
+  if (action === "upload-dcp") {
+    await switchView("storage");
+    document.getElementById("dcpUploadTrigger")?.click();
+    return;
+  }
   if (action === "create-show") {
     window.location.hash = `#/hall-playlists/${encodeURIComponent(state.location)}`;
   }
@@ -586,7 +640,7 @@ function openHallModal(kind, items) {
   const confirm = modal.querySelector('[data-content-modal="confirm"]');
   if (kind === "transfer") {
     title.textContent = "Transfer to halls";
-    summary.textContent = `${items.length} CPL from the repository. Halls that already have a CPL skip it.`;
+    summary.textContent = `${items.length} CPL from TMS. Halls that already have a CPL skip it.`;
     halls.innerHTML = state.halls.map((hall) => {
       const missing = items.filter((item) => !item.halls.has(hall.hallId)).length;
       return `
@@ -601,7 +655,7 @@ function openHallModal(kind, items) {
   } else {
     const hall = state.halls.find((entry) => entry.hallId === state.location);
     title.textContent = `Delete from ${hall?.hallName || "hall"}`;
-    summary.textContent = "These CPLs will be deleted from the server's storage. The repository copy is kept.";
+    summary.textContent = "These CPLs will be deleted from the server's storage. The copy on TMS is kept.";
     halls.innerHTML = `<ul class="content-modal-list">${items.map((item) => `<li>${escapeHtml(item.title || item.uuid)}</li>`).join("")}</ul>`;
     confirm.className = "btn btn-error";
     confirm.textContent = `Delete ${items.length}`;
@@ -635,7 +689,7 @@ async function confirmModal(button) {
       else toast.success(`Started ${imported.length} transfers.`);
       modal.close();
       state.selected.clear();
-      switchView("transfers");
+      void switchView("transfers");
       renderAll();
     } else {
       let done = 0;
@@ -694,7 +748,7 @@ async function uploadKdms(input) {
       toast.error(`${file.name}: ${errorText(error, "upload failed")}`);
     }
   }
-  if (uploaded) toast.success(`Uploaded ${uploaded} KDM to the repository.`);
+  if (uploaded) toast.success(`Uploaded ${uploaded} KDM to TMS.`);
   await loadKdms();
   renderAll();
 }

@@ -1,3 +1,4 @@
+import { getSchedulerGuard } from "./scheduler-guard";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { HallDeviceEvent, HallRuntimeRecord } from "../runtime";
 import { readJsonBody, sendJson } from "./http";
@@ -303,6 +304,7 @@ export async function handleRuntimeApi(
           );
         } else if (action === "scheduler-on" || action === "scheduler-off") {
           await runtimeService.setSchedulerEnabled(hallId, action === "scheduler-on");
+          getSchedulerGuard().noteChange(hallId, action === "scheduler-on");
         } else if (action === "trigger-automation") {
           const eventLabel = typeof body.eventLabel === "string" ? body.eventLabel.trim() : "";
           if (!eventLabel) {
@@ -311,6 +313,9 @@ export async function handleRuntimeApi(
           await runtimeService.triggerAutomation(hallId, eventLabel);
         } else {
           throw new Error("Unknown control action");
+        }
+        if (action !== "scheduler-on" && action !== "scheduler-off") {
+          getSchedulerGuard().touch(hallId);
         }
       });
 

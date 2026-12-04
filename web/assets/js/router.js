@@ -3,7 +3,6 @@ import { closeSidebar, refreshComplexBrand, renderHallNavigation, updateActiveNa
 import { pageTitles, routes } from "./state.js";
 import { initAboutPage } from "./pages/about.js";
 import { disposeCinemaPage, initCinemaPage } from "./pages/cinema.js";
-import { disposeDcpPage, initDcpPage } from "./pages/dcp.js";
 import { disposeFilmPlaybackPage, initFilmPlaybackPage } from "./pages/film-playback.js";
 import { disposeFilmSchedulePage, initFilmSchedulePage } from "./pages/film-schedule.js";
 import { disposeFilmScheduleMobilePage, initFilmScheduleMobilePage } from "./pages/film-schedule-mobile.js";
@@ -29,7 +28,6 @@ const pageInitializers = {
   "film-schedule": initFilmSchedulePage,
   "film-schedule-mobile": initFilmScheduleMobilePage,
   home: initHomePage,
-  dcp: initDcpPage,
   content: initContentPage,
   kdm: initKdmPage,
   login: initLoginPage,
@@ -53,7 +51,6 @@ const pageDisposers = {
   "film-playback": disposeFilmPlaybackPage,
   "film-schedule": disposeFilmSchedulePage,
   "film-schedule-mobile": disposeFilmScheduleMobilePage,
-  dcp: disposeDcpPage,
   content: disposeContentPage,
   home: disposeHomePage,
 };
@@ -145,7 +142,9 @@ async function resolveRoute() {
 
 function parseRoute() {
   const hash = window.location.hash.slice(2) || "home";
-  const [rawPage, rawHallId] = hash.split("/");
+  const [hashPage, rawHallId] = hash.split("/");
+  // DCP Management is now the "TMS Storage" tab of the Content page.
+  const rawPage = hashPage === "dcp" ? "content" : hashPage;
   const page = routes[rawPage] ? rawPage : "home";
 
   return {

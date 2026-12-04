@@ -12,6 +12,7 @@ import { clearTicketingFinixxClient } from "./finixx-client-service";
 import { resolveFinixxConfig, sanitizeFinixxConfig } from "./finixx-config";
 import { normalizeHallConfigList } from "./setup-api";
 import type { ComplexConfig } from "./setup-store";
+import { getSchedulerGuard } from "./scheduler-guard";
 import {
   deleteSingleHall,
   getDefaultRepositoryPath,
@@ -24,6 +25,7 @@ import {
   readZyhxKdmAccountConfig,
   saveAutomationDangerousCommandFilterEnabled,
   saveComplexConfig,
+  saveSchedulerAutoRestoreSettings,
   saveConfiguredHalls,
   saveFilmSchedulerRecoverySettings,
   saveFinixxConfig,
@@ -222,6 +224,35 @@ export async function handleSystemApi(
         hasPassword: Boolean(settingsResult.zyhxKdmAccount?.password),
       },
     });
+    return true;
+  }
+
+  if (request.method === "GET" && pathname === "/api/system/scheduler-guard") {
+    sendJson(response, 200, { ok: true, settings: await getSchedulerGuard().reloadSettings() });
+    return true;
+  }
+
+  if (request.method === "POST" && pathname === "/api/system/scheduler-guard") {
+    const body = await readJsonBody(request);
+    const current = await getSchedulerGuard().reloadSettings();
+    const minutes = body.minutes === undefined ? current.minutes : Number(body.minutes);
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 240) {
+      sendJson(response, 400, { ok: false, error: "Minutes must be between 1 and 240." });
+      return true;
+    }
+    const settings = {
+      enabled: typeof body.enabled === "boolean" ? body.enabled : current.enabled,
+      minutes: Math.round(minutes),
+    };
+    await activityService.capture({
+      actorType: "user",
+      actorId: String(session.userId),
+      actorName: session.username,
+      action: "system.scheduler-guard.update",
+      objectType: "settings",
+      payload: settings,
+    }, async () => saveSchedulerAutoRestoreSettings(settings));
+    sendJson(response, 200, { ok: true, settings: await getSchedulerGuard().reloadSettings() });
     return true;
   }
 

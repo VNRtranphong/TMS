@@ -872,6 +872,31 @@ export async function saveComplexConfig(config: ComplexConfig): Promise<void> {
   }
 }
 
+export interface SchedulerAutoRestoreSettings {
+  readonly enabled: boolean;
+  readonly minutes: number;
+}
+
+export async function readSchedulerAutoRestoreSettings(): Promise<SchedulerAutoRestoreSettings> {
+  const value = await readConfigValue("serverScheduler.autoRestore").catch(() => undefined);
+  const record = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const minutes = Number(record.minutes);
+  return {
+    enabled: record.enabled !== false,
+    minutes: Number.isFinite(minutes) && minutes >= 1 && minutes <= 240 ? Math.round(minutes) : 10,
+  };
+}
+
+export async function saveSchedulerAutoRestoreSettings(settings: SchedulerAutoRestoreSettings): Promise<void> {
+  const connection = await createDatabaseConnection();
+  try {
+    await ensureSetupSchema(connection);
+    await upsertConfig(connection, "serverScheduler.autoRestore", { ...settings, updatedAt: new Date().toISOString() });
+  } finally {
+    await connection.end();
+  }
+}
+
 export async function saveConfiguredHalls(halls: readonly HallConfig[]): Promise<void> {
   const connection = await createDatabaseConnection();
   try {
