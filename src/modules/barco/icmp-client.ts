@@ -167,6 +167,23 @@ interface IcmpShow {
   }>;
 }
 
+interface ParsingReport {
+  parsingState?: number;
+  error?: number;
+  cpllist?: Array<{ id: string; title?: string; annotationText?: string }>;
+  kdmlist?: Array<{ id: string; title?: string; annotationText?: string } & Record<string, unknown>>;
+}
+
+/** Parsing report: 1 running, 3 finished, 4 stopped. */
+const PARSING_DONE = 3;
+const PARSING_STOPPED = 4;
+const PARSE_TIMEOUT_MS = 10 * 60_000;
+/** addIngestJob itemType: 2 = CPL (seen). 3 for KDM is a guess, not yet captured. */
+const ITEM_TYPE_CPL = 2;
+const ITEM_TYPE_KDM = 3;
+/** Ingest job error code seen when a job is aborted by the user. */
+const INGEST_ERROR_ABORTED = 10656;
+
 /** clipType 2 = composition (CPL) clip in a show. */
 const CLIP_TYPE_CPL = 2;
 const DEFAULT_FPS = 24;
@@ -460,8 +477,9 @@ export class BarcoIcmpClient extends EventEmitter {
     };
   }
 
-  async deleteContent(_assetUuid: string): Promise<GdcXmlResponse> {
-    throw new BarcoUnsupportedError("deleting CPLs");
+  async deleteContent(assetUuid: string): Promise<GdcXmlResponse> {
+    await this.deleteItems("Cpl", assetUuid);
+    return ok("deleteCplList");
   }
 
   // ---------------------------------------------------------------- KDM
@@ -486,18 +504,41 @@ export class BarcoIcmpClient extends EventEmitter {
     };
   }
 
-  async deleteFile(_assetUuid: string): Promise<GdcXmlResponse> {
-    throw new BarcoUnsupportedError("deleting KDMs");
+  async deleteFile(assetUuid: string): Promise<GdcXmlResponse> {
+    await this.deleteItems("Kdm", assetUuid);
+    return ok("deleteKdmList");
   }
 
   // ---------------------------------------------------------------- ingest
 
-  async ingestFile(_input: GdcIngestFileInput): Promise<GdcIngestFileResult> {
-    throw new BarcoUnsupportedError("starting an ingest");
+  /** KDM (or single file) ingest: parse the file's folder, pick the matching KDM, queue it. */
+  async ingestFile(input: GdcIngestFileInput): Promise<GdcIngestFileResult> {
+    const { folderUrl, fileName } = splitFtpTarget(input.source, input.path, input.username, input.password);
+    const report = await this.parseExternalStorage(folderUrl);
+    const kdms = report.kdmlist ?? [];
+    const match = kdms.find((item) => Object.values(item).some(
+      (value) => typeof value === "string" && fileName && decodeURIComponent(value).endsWith(decodeURIComponent(fileName)),
+    )) ?? (kdms.length === 1 ? kdms[0] : undefined);
+    if (!match) {
+      throw new Error(
+        kdms.length
+          ? `Barco ICMP: ${kdms.length} KDMs found in ${stripCredentials(folderUrl)}, cannot tell which one is ${fileName}`
+          : `Barco ICMP: no KDM found in ${stripCredentials(folderUrl)}`,
+      );
+    }
+    return this.queueIngest(folderUrl, [{ item: match, itemType: ITEM_TYPE_KDM }]);
   }
 
-  async ingestContent(_input: GdcIngestContentInput): Promise<GdcIngestFileResult> {
-    throw new BarcoUnsupportedError("starting an ingest");
+  /**
+   * DCP ingest from the CineTMS FTP: parse the package folder that holds the ASSETMAP
+   * and queue every CPL found there (the ICMP works per CPL, not per PKL).
+   */
+  async ingestContent(input: GdcIngestContentInput): Promise<GdcIngestFileResult> {
+    const { folderUrl } = splitFtpTarget(input.source, input.path, input.username, input.password);
+    const report = await this.parseExternalStorage(folderUrl);
+    const cpls = report.cpllist ?? [];
+    if (!cpls.length) throw new Error(`Barco ICMP: no CPL found in ${stripCredentials(folderUrl)}`);
+    return this.queueIngest(folderUrl, cpls.map((item) => ({ item, itemType: ITEM_TYPE_CPL })));
   }
 
   async getIngestList(): Promise<GdcIngestListItem[]> {
@@ -617,8 +658,9 @@ export class BarcoIcmpClient extends EventEmitter {
     return { showUuid, contentVersionId: showUuid, showXml: JSON.stringify(result) };
   }
 
-  async deleteShow(_showUuid: string): Promise<GdcXmlResponse> {
-    throw new BarcoUnsupportedError("deleting shows");
+  async deleteShow(showUuid: string): Promise<GdcXmlResponse> {
+    await this.deleteItems("Show", showUuid);
+    return ok("deleteShowList");
   }
 
   // ---------------------------------------------------------------- ICMP schedule (read only)
@@ -714,6 +756,64 @@ export class BarcoIcmpClient extends EventEmitter {
     return result.ingestJobList?.ingestJoblist ?? [];
   }
 
+  private async deleteItems(kind: "Cpl" | "Kdm" | "Show", uuid: string): Promise<void> {
+    const id = normalizeUuid(uuid) ?? uuid;
+    const check = await this.transport.send<{
+      deleteErrorLists?: Array<{ id?: string; deleteErrorList?: unknown[] }>;
+    }>(`getDelete${kind}Errors`, { ids: [id] });
+    const errors = (check.deleteErrorLists ?? []).flatMap((entry) => entry.deleteErrorList ?? []);
+    if (errors.length) {
+      throw new Error(`Barco ICMP refused to delete ${kind} ${id}: ${JSON.stringify(errors).slice(0, 300)}`);
+    }
+    await this.transport.send(`delete${kind}List`, { ids: [id] });
+  }
+
+  private async parseExternalStorage(url: string): Promise<ParsingReport> {
+    await this.transport.send("parseExternalStorage", {
+      url,
+      parsingOption: { areMxfFilesParsed: false, areAssetmapSubFoldersParsed: false, maximumFolderDepth: 2 },
+    });
+    const deadline = Date.now() + PARSE_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await delay(1_000);
+      const result = await this.transport.send<{ externalStorageParsingReport?: ParsingReport }>(
+        "getExternalStorageParsingReport",
+        { url },
+      );
+      const report = result.externalStorageParsingReport ?? {};
+      if (report.error) throw new Error(`Barco ICMP: parsing ${stripCredentials(url)} failed (error ${report.error})`);
+      if (report.parsingState === PARSING_DONE) return report;
+      if (report.parsingState === PARSING_STOPPED) throw new Error(`Barco ICMP: parsing ${stripCredentials(url)} was stopped`);
+    }
+    await this.transport.send("stopExternalStorageParsing", { url }).catch(() => undefined);
+    throw new Error(`Barco ICMP: parsing ${stripCredentials(url)} timed out`);
+  }
+
+  /** addIngestJob does not return job ids, so look them up in the job list afterwards. */
+  private async queueIngest(
+    url: string,
+    items: Array<{ item: { id: string; title?: string; annotationText?: string }; itemType: number }>,
+  ): Promise<GdcIngestFileResult> {
+    const before = new Set((await this.ingestJobs()).map((job) => job.id));
+    await this.transport.send("addIngestJob", {
+      addIngestJoblist: items.map(({ item, itemType }) => ({
+        externalStorageUrl: url,
+        itemId: item.id,
+        itemType,
+        title: item.title ?? item.annotationText ?? item.id,
+      })),
+    });
+    const wanted = new Set(items.map(({ item }) => normalizeUuid(item.id)));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const created = (await this.ingestJobs()).find(
+        (job) => !before.has(job.id) && wanted.has(normalizeUuid(job.itemId)),
+      );
+      if (created) return { ingestUuid: created.id, rawXml: JSON.stringify({ queued: items.length }) };
+      await delay(1_000);
+    }
+    throw new Error("Barco ICMP: ingest was queued but the job did not appear in the job list");
+  }
+
   private setState(state: BarcoConnectionState): void {
     if (this.connectionState === state) return;
     this.connectionState = state;
@@ -760,10 +860,32 @@ function stripCredentials(url: string | undefined): string | undefined {
   return url?.replace(/^(\w+:\/\/)[^/@]*@/, "$1");
 }
 
-/** Only state 2 (finished) was observed; other values are a best guess until captured. */
+/** Job states seen: 0 queued, 1 running, 2 finished, 4 ended with an error (10656 = aborted). */
 function mapIngestState(job: IngestJob): string {
-  if (job.error) return "failed";
-  if (job.state === 2 || (job.endDate && job.ingestRemainingSizeInBytes === 0)) return "completed";
-  if ((job.ingestRemainingSizeInBytes ?? 0) > 0 && job.startDate) return "running";
+  if (job.error === INGEST_ERROR_ABORTED) return "cancelled";
+  if (job.error || job.state === 4) return "failed";
+  if (job.state === 2) return "completed";
+  if (job.state === 1) return "running";
   return "pending";
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Turns CineTMS's FTP source + path into the folder URL the ICMP should parse.
+ * The ICMP expects credentials in the URL; the CineTMS FTP is anonymous.
+ */
+function splitFtpTarget(source: string, path: string | undefined, username?: string, password?: string) {
+  const url = new URL(source);
+  if (!url.username) {
+    url.username = encodeURIComponent(username ?? "anonymous");
+    url.password = encodeURIComponent(password ?? "anonymous");
+  }
+  const fullPath = `${url.pathname.replace(/\/+$/, "")}/${String(path ?? "").replace(/^\/+/, "")}`;
+  const slash = fullPath.lastIndexOf("/");
+  const folder = fullPath.slice(0, slash + 1) || "/";
+  const fileName = fullPath.slice(slash + 1);
+  return { folderUrl: `${url.protocol}//${url.username}:${url.password}@${url.host}${folder}`, fileName };
 }

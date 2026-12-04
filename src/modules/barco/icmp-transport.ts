@@ -2,15 +2,17 @@ import https from "node:https";
 import http from "node:http";
 
 export const DEFAULT_BARCO_ICMP_PORT = 43744;
+const SESSION_COOKIE = "SESSIONID_SMS";
 
 export interface BarcoIcmpTransportOptions {
   readonly host: string;
   readonly port?: number;
+  /** Web Commander login (same account as in the browser). */
+  readonly username?: string;
+  readonly password?: string;
   /** ICMP Web Commander uses HTTPS with a self-signed certificate. */
   readonly useHttps?: boolean;
   readonly requestTimeoutMs?: number;
-  /** Extra cookie string, e.g. copied from a logged-in Web Commander session, if the unit requires one. */
-  readonly cookie?: string;
 }
 
 export interface BarcoIcmpResponse<TParameters = Record<string, unknown>> {
@@ -24,8 +26,12 @@ export class BarcoIcmpCommandError extends Error {
     readonly commandName: string,
     readonly errorCode: number | undefined,
     readonly rawBody: string,
+    readonly detailCode?: number,
   ) {
-    super(`Barco ICMP ${commandName} failed${errorCode === undefined ? "" : ` (error ${errorCode})`}`);
+    super(
+      `Barco ICMP ${commandName} failed`
+      + (errorCode === undefined ? "" : ` (error ${errorCode}${detailCode ? `/${detailCode}` : ""})`),
+    );
     this.name = "BarcoIcmpCommandError";
   }
 }
@@ -39,54 +45,97 @@ export class BarcoIcmpConnectionError extends Error {
 
 /**
  * Sends Web Commander style commands:
- *   POST /smscontrol?reqtype=smscommand&format=json
+ *   POST /smscontrol?reqtype=sessioncommand&format=json   login / logout
+ *   POST /smscontrol?reqtype=smscommand&format=json       everything else
  *   body: {"command":{"name":"<name>","parameters":<object|null>}}
+ * The session id returned by login travels in the SESSIONID_SMS cookie.
  */
 export class BarcoIcmpTransport {
-  private readonly cookies = new Map<string, string>();
+  private sessionId: string | null = null;
+  private loginPromise: Promise<void> | null = null;
 
-  constructor(readonly options: BarcoIcmpTransportOptions) {
-    for (const part of String(options.cookie ?? "").split(";")) {
-      const [name, ...rest] = part.trim().split("=");
-      if (name && rest.length) this.cookies.set(name, rest.join("="));
-    }
-  }
+  constructor(readonly options: BarcoIcmpTransportOptions) {}
 
   get baseUrl(): string {
     const scheme = this.options.useHttps === false ? "http" : "https";
     return `${scheme}://${this.options.host}:${this.options.port ?? DEFAULT_BARCO_ICMP_PORT}`;
   }
 
+  get hasCredentials(): boolean {
+    return Boolean(this.options.username);
+  }
+
+  async login(): Promise<void> {
+    this.loginPromise ??= (async () => {
+      try {
+        const result = await this.request<{ authenticated?: boolean; sessionid?: string; error?: number }>(
+          "sessioncommand",
+          "login",
+          { username: this.options.username ?? "", password: this.options.password ?? "", location: "" },
+          false,
+        );
+        if (!result.authenticated || !result.sessionid) {
+          throw new BarcoIcmpCommandError("login", 1, "", result.error);
+        }
+        this.sessionId = result.sessionid;
+      } finally {
+        this.loginPromise = null;
+      }
+    })();
+    return this.loginPromise;
+  }
+
+  async logout(): Promise<void> {
+    if (!this.sessionId) return;
+    try {
+      await this.request("sessioncommand", "logout", null, false);
+    } finally {
+      this.sessionId = null;
+    }
+  }
+
+  /**
+   * Sends a command, logging in first when credentials are set. If a command fails
+   * while logged in, the session may have expired: log in again and retry once.
+   */
   async send<TParameters = Record<string, unknown>>(
     name: string,
     parameters: Record<string, unknown> | null = null,
   ): Promise<TParameters> {
-    const body = JSON.stringify({ command: { name, parameters } });
-    const { status, text, setCookies } = await this.post("/smscontrol?reqtype=smscommand&format=json", body);
-    for (const cookie of setCookies) {
-      const [pair] = cookie.split(";");
-      const [cookieName, ...rest] = pair.split("=");
-      if (cookieName) this.cookies.set(cookieName.trim(), rest.join("="));
+    if (this.hasCredentials && !this.sessionId) await this.login();
+    try {
+      return await this.request<TParameters>("smscommand", name, parameters, true);
+    } catch (error) {
+      if (!(error instanceof BarcoIcmpCommandError) || !this.hasCredentials) throw error;
+      this.sessionId = null;
+      await this.login();
+      return this.request<TParameters>("smscommand", name, parameters, true);
     }
-    if (status === 401 || status === 403) {
-      throw new BarcoIcmpCommandError(name, status, text);
-    }
+  }
 
+  private async request<TParameters>(
+    reqtype: "smscommand" | "sessioncommand",
+    name: string,
+    parameters: Record<string, unknown> | null,
+    requireSuccess: boolean,
+  ): Promise<TParameters> {
+    const body = JSON.stringify({ command: { name, parameters } });
+    const { status, text } = await this.post(`/smscontrol?reqtype=${reqtype}&format=json`, body);
     let parsed: BarcoIcmpResponse<TParameters>;
     try {
       parsed = JSON.parse(text) as BarcoIcmpResponse<TParameters>;
     } catch {
       throw new BarcoIcmpCommandError(name, status, text);
     }
-    if (!parsed.success || (parsed.errorcode ?? 0) !== 0) {
-      throw new BarcoIcmpCommandError(name, parsed.errorcode, text);
+    if (requireSuccess && (!parsed.success || (parsed.errorcode ?? 0) !== 0)) {
+      const detail = (parsed.command?.parameters as { error?: number } | undefined)?.error;
+      throw new BarcoIcmpCommandError(name, parsed.errorcode, text, detail);
     }
     return parsed.command?.parameters ?? ({} as TParameters);
   }
 
-  private post(path: string, body: string): Promise<{ status: number; text: string; setCookies: string[] }> {
+  private post(path: string, body: string): Promise<{ status: number; text: string }> {
     const useHttps = this.options.useHttps !== false;
-    const cookieHeader = [...this.cookies.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
     const requestOptions: https.RequestOptions = {
       host: this.options.host,
       port: this.options.port ?? DEFAULT_BARCO_ICMP_PORT,
@@ -97,7 +146,7 @@ export class BarcoIcmpTransport {
         "Content-Length": Buffer.byteLength(body),
         "X-Requested-With": "XMLHttpRequest",
         Accept: "*/*",
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        ...(this.sessionId ? { Cookie: `${SESSION_COOKIE}=${this.sessionId}` } : {}),
       },
       timeout: this.options.requestTimeoutMs ?? 10_000,
       // The ICMP ships a self-signed certificate; this is a LAN device.
@@ -109,12 +158,7 @@ export class BarcoIcmpTransport {
         const chunks: Buffer[] = [];
         response.on("data", (chunk: Buffer) => chunks.push(chunk));
         response.on("end", () => {
-          const setCookie = response.headers["set-cookie"];
-          resolve({
-            status: response.statusCode ?? 0,
-            text: Buffer.concat(chunks).toString("utf8"),
-            setCookies: Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [],
-          });
+          resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") });
         });
       });
       request.on("timeout", () => request.destroy(new Error("request timed out")));
