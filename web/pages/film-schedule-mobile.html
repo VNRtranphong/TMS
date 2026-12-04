@@ -1,21 +1,21 @@
 <div class="film-schedule-mobile-page" id="filmScheduleMobileRoot">
-  <section class="film-schedule-mobile-controls" aria-label="排期筛选">
+  <section class="film-schedule-mobile-controls" aria-label="Schedule filter">
     <label class="film-schedule-mobile-date">
-      <span>日期</span>
+      <span>Date</span>
       <div>
         <input id="filmScheduleMobileDateInput" type="date" class="input input-bordered input-sm">
-        <button id="filmScheduleMobileRefreshBtn" class="btn btn-ghost btn-sm btn-circle" aria-label="刷新">
+        <button id="filmScheduleMobileRefreshBtn" class="btn btn-ghost btn-sm btn-circle" aria-label="Refresh">
           <i class="fas fa-rotate"></i>
         </button>
       </div>
     </label>
 
-    <div class="film-schedule-mobile-source" role="tablist" aria-label="排期来源">
-      <button type="button" class="is-active" data-schedule-mobile-source="ticketing">售票系统排期</button>
-      <button type="button" data-schedule-mobile-source="preview">排期预览</button>
+    <div class="film-schedule-mobile-source" role="tablist" aria-label="Schedule source">
+      <button type="button" class="is-active" data-schedule-mobile-source="ticketing">Ticketing schedule</button>
+      <button type="button" data-schedule-mobile-source="preview">Schedule preview</button>
     </div>
 
-    <div id="filmScheduleMobileHallFilter" class="film-schedule-mobile-hall-filter" aria-label="影厅筛选"></div>
+    <div id="filmScheduleMobileHallFilter" class="film-schedule-mobile-hall-filter" aria-label="Hall filter"></div>
   </section>
 
   <section id="filmScheduleMobileNotice" class="film-schedule-mobile-notice hidden" aria-live="polite"></section>
@@ -23,7 +23,7 @@
   <main class="film-schedule-mobile-results">
     <div class="film-schedule-mobile-results-head">
       <div>
-        <h2 id="filmScheduleMobileTitle">售票系统排期</h2>
+        <h2 id="filmScheduleMobileTitle">Ticketing schedule</h2>
         <p id="filmScheduleMobileSubtitle">--</p>
       </div>
       <span id="filmScheduleMobileCount" class="film-schedule-mobile-count">--</span>
@@ -38,42 +38,42 @@
     <div class="modal-box film-schedule-mobile-managed-dialog">
       <div class="film-schedule-mobile-managed-dialog-head">
         <div>
-          <h3>开启自动托管</h3>
-          <p><span id="filmScheduleMobileManagedHallName">--</span> · 自动同步售票系统有人场次</p>
+          <h3>Enable auto-management</h3>
+          <p><span id="filmScheduleMobileManagedHallName">--</span> · Auto-sync sessions with ticket sales</p>
         </div>
-        <button id="filmScheduleMobileManagedCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="关闭">
+        <button id="filmScheduleMobileManagedCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <form id="filmScheduleMobileManagedForm" class="film-schedule-mobile-managed-form">
         <div class="film-schedule-mobile-managed-notice">
           <i class="fas fa-robot"></i>
-          <span>开启托管后，将自动添加已售票的场次（已添加过的场次如果变为空场则会被移除）。</span>
+          <span>With auto-management on, sessions with ticket sales are added automatically (added sessions are removed if they end up with no audience).</span>
         </div>
         <label class="film-schedule-mobile-managed-check">
           <input id="filmScheduleMobileManagedAlignFeatureInput" type="checkbox" class="checkbox checkbox-sm" checked>
           <span>
-            <strong>对齐正片时间</strong>
-            <small>启用后，会提前放映贴片广告，使正片能对齐到开场时间</small>
+            <strong>Align to feature start</strong>
+            <small>When enabled, pre-show ads start earlier so the feature lines up with the showtime</small>
           </span>
         </label>
         <div class="film-schedule-mobile-managed-check is-time-limit">
           <input id="filmScheduleMobileManagedAutoDisableEnabledInput" type="checkbox" class="checkbox checkbox-sm" checked>
           <div>
             <label for="filmScheduleMobileManagedAutoDisableEnabledInput">
-              <strong>托管时限</strong>
+              <strong>Management time limit</strong>
             </label>
-            <small>启用后会在指定时间关闭托管</small>
+            <small>When enabled, auto-management turns off at the set time</small>
             <label class="film-schedule-mobile-managed-time">
-              <span>关闭时间</span>
+              <span>Off time</span>
               <input id="filmScheduleMobileManagedAutoDisableInput" type="datetime-local" class="input input-bordered input-sm">
             </label>
           </div>
         </div>
         <div id="filmScheduleMobileManagedError" class="text-error text-xs hidden"></div>
         <div class="modal-action">
-          <button id="filmScheduleMobileManagedCancelBtn" type="button" class="btn btn-ghost btn-sm">取消</button>
-          <button id="filmScheduleMobileManagedSaveBtn" type="submit" class="btn btn-primary btn-sm">开启托管</button>
+          <button id="filmScheduleMobileManagedCancelBtn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+          <button id="filmScheduleMobileManagedSaveBtn" type="submit" class="btn btn-primary btn-sm">Enable auto-management</button>
         </div>
       </form>
     </div>
@@ -83,48 +83,48 @@
     <div class="modal-box film-schedule-mobile-add-dialog">
       <div class="film-schedule-mobile-add-dialog-head">
         <div>
-          <h3 id="filmScheduleMobileAddTitle">添加排期</h3>
+          <h3 id="filmScheduleMobileAddTitle">Add schedule</h3>
           <p id="filmScheduleMobileAddSubtitle">--</p>
         </div>
-        <button id="filmScheduleMobileAddCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="关闭">
+        <button id="filmScheduleMobileAddCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <form id="filmScheduleMobileAddForm" class="film-schedule-mobile-add-form">
         <div id="filmScheduleMobileAddSessionSummary" class="film-schedule-mobile-add-summary"></div>
         <label class="film-schedule-mobile-add-field">
-          <span>影片放映模板</span>
+          <span>Film Show Templates</span>
           <select id="filmScheduleMobileAddRuleSelect" class="select select-bordered select-sm" required></select>
         </label>
         <label class="film-schedule-mobile-add-field">
-          <span>影厅</span>
+          <span>Hall</span>
           <select id="filmScheduleMobileAddHallSelect" class="select select-bordered select-sm" required></select>
         </label>
         <label class="film-schedule-mobile-add-field">
-          <span>开始时间</span>
+          <span>Start time</span>
           <input id="filmScheduleMobileAddStartInput" type="datetime-local" step="1" class="input input-bordered input-sm" required>
         </label>
         <div id="filmScheduleMobileAddHallWarning" class="film-schedule-mobile-add-warning hidden"></div>
         <div class="film-schedule-mobile-add-estimate">
-          <span>预计时长</span>
+          <span>Estimated duration</span>
           <strong id="filmScheduleMobileAddEstimate">--</strong>
         </div>
         <div id="filmScheduleMobileAddRulePreview"></div>
         <label class="film-schedule-mobile-managed-check">
           <input id="filmScheduleMobileAddAlignFeatureInput" type="checkbox" class="checkbox checkbox-sm" checked>
           <span>
-            <strong>对齐正片时间</strong>
-            <small id="filmScheduleMobileAddAlignFeatureText">启用后，会提前放映贴片广告，使正片能对齐到开场时间</small>
+            <strong>Align to feature start</strong>
+            <small id="filmScheduleMobileAddAlignFeatureText">When enabled, pre-show ads start earlier so the feature lines up with the showtime</small>
           </span>
         </label>
         <label class="film-schedule-mobile-add-field">
-          <span>备注</span>
+          <span>Note</span>
           <input id="filmScheduleMobileAddNotesInput" type="text" class="input input-bordered input-sm" maxlength="500">
         </label>
         <div id="filmScheduleMobileAddError" class="text-error text-xs hidden"></div>
         <div class="modal-action">
-          <button id="filmScheduleMobileAddCancelBtn" type="button" class="btn btn-ghost btn-sm">取消</button>
-          <button id="filmScheduleMobileAddSaveBtn" type="submit" class="btn btn-primary btn-sm">保存排期</button>
+          <button id="filmScheduleMobileAddCancelBtn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+          <button id="filmScheduleMobileAddSaveBtn" type="submit" class="btn btn-primary btn-sm">Save schedule</button>
         </div>
       </form>
     </div>
@@ -134,52 +134,52 @@
     <div class="modal-box film-schedule-mobile-add-dialog">
       <div class="film-schedule-mobile-add-dialog-head">
         <div>
-          <h3>调整排期</h3>
+          <h3>Adjust schedule</h3>
           <p id="filmScheduleMobileEditSubtitle">--</p>
         </div>
-        <button id="filmScheduleMobileEditCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="关闭">
+        <button id="filmScheduleMobileEditCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <form id="filmScheduleMobileEditForm" class="film-schedule-mobile-add-form">
         <label class="film-schedule-mobile-add-field">
-          <span>影片放映模板</span>
+          <span>Film Show Templates</span>
           <select id="filmScheduleMobileEditRuleSelect" class="select select-bordered select-sm" required></select>
         </label>
         <label class="film-schedule-mobile-add-field">
-          <span>影厅</span>
+          <span>Hall</span>
           <select id="filmScheduleMobileEditHallSelect" class="select select-bordered select-sm" required></select>
         </label>
         <label class="film-schedule-mobile-add-field">
-          <span>开始时间</span>
+          <span>Start time</span>
           <input id="filmScheduleMobileEditStartInput" type="datetime-local" step="1" class="input input-bordered input-sm" required>
         </label>
         <div id="filmScheduleMobileEditHallWarning" class="film-schedule-mobile-add-warning hidden"></div>
         <div class="film-schedule-mobile-add-estimate">
-          <span>预计时长</span>
+          <span>Estimated duration</span>
           <strong id="filmScheduleMobileEditEstimate">--</strong>
         </div>
         <div id="filmScheduleMobileEditRulePreview"></div>
         <label class="film-schedule-mobile-add-field">
-          <span>备注</span>
+          <span>Note</span>
           <input id="filmScheduleMobileEditNotesInput" type="text" class="input input-bordered input-sm" maxlength="500">
         </label>
         <div id="filmScheduleMobileEditError" class="text-error text-xs hidden"></div>
         <div id="filmScheduleMobileEditDeleteWarning" class="film-schedule-mobile-delete-warning hidden">
           <div class="film-schedule-mobile-add-warning is-danger">
-            删除排期会退出当前排程的播放监控，后续自动化动作将不会执行；当前播放仍会继续。
+            Deleting the schedule stops playback monitoring for it and no further automation actions run; current playback continues.
           </div>
           <p id="filmScheduleMobileEditDeleteMeta"></p>
           <div>
-            <button id="filmScheduleMobileEditDeleteCancelBtn" type="button" class="btn btn-ghost btn-sm">取消</button>
-            <button id="filmScheduleMobileEditDeleteConfirmBtn" type="button" class="btn btn-error btn-sm">确认删除</button>
+            <button id="filmScheduleMobileEditDeleteCancelBtn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+            <button id="filmScheduleMobileEditDeleteConfirmBtn" type="button" class="btn btn-error btn-sm">Confirm delete</button>
           </div>
         </div>
         <div class="modal-action film-schedule-mobile-edit-actions">
-          <button id="filmScheduleMobileEditDeleteBtn" type="button" class="btn btn-ghost btn-sm text-error">删除</button>
+          <button id="filmScheduleMobileEditDeleteBtn" type="button" class="btn btn-ghost btn-sm text-error">Delete</button>
           <span></span>
-          <button id="filmScheduleMobileEditCancelBtn" type="button" class="btn btn-ghost btn-sm">取消</button>
-          <button id="filmScheduleMobileEditSaveBtn" type="submit" class="btn btn-primary btn-sm">保存调整</button>
+          <button id="filmScheduleMobileEditCancelBtn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+          <button id="filmScheduleMobileEditSaveBtn" type="submit" class="btn btn-primary btn-sm">Save changes</button>
         </div>
       </form>
     </div>

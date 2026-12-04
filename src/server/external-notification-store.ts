@@ -106,17 +106,17 @@ function normalizeSettings(value: unknown): ExternalNotificationSettings {
 }
 
 function normalizeChannel(value: unknown, fallbackTime: string): ExternalNotificationChannel {
-  const record = requireRecord(value, "通知渠道配置无效。");
+  const record = requireRecord(value, "Invalid notification channel configuration.");
   const id = readCleanString(record.id) || `channel-${Date.now()}`;
-  const config = requireRecord(record.config, "通知渠道参数无效。");
+  const config = requireRecord(record.config, "Invalid notification channel parameters.");
   const type = readCleanString(record.type) as ExternalNotificationChannel["type"];
   if (!channelTypes.has(type)) {
-    throw new Error("暂不支持该外部通知渠道类型。");
+    throw new Error("This external notification channel type is not supported yet.");
   }
 
   const sendKey = readCleanString(config.sendKey);
   if (!sendKey) {
-    throw new Error("ServerChan SendKey 不能为空。");
+    throw new Error("ServerChan SendKey cannot be empty.");
   }
 
   return {
@@ -131,21 +131,21 @@ function normalizeChannel(value: unknown, fallbackTime: string): ExternalNotific
 }
 
 function normalizePolicy(value: unknown, fallbackTime: string): ExternalNotificationPolicy {
-  const record = requireRecord(value, "通知策略配置无效。");
+  const record = requireRecord(value, "Invalid notification policy configuration.");
   const id = readCleanString(record.id) || `policy-${Date.now()}`;
   const channelIds = readStringList(record.channelIds);
   if (channelIds.length === 0) {
-    throw new Error("通知策略至少需要选择一个通知渠道。");
+    throw new Error("A notification policy needs at least one channel.");
   }
   const minSeverity = readCleanString(record.minSeverity);
   const selectedEventKeys = readStringList(record.eventKeys).filter((item) => eventKeys.has(item));
   if (selectedEventKeys.length === 0) {
-    throw new Error("通知策略至少需要选择一个事件。");
+    throw new Error("A notification policy needs at least one event.");
   }
 
   return {
     id,
-    name: readCleanString(record.name) || "未命名策略",
+    name: readCleanString(record.name) || "Unnamed policy",
     enabled: typeof record.enabled === "boolean" ? record.enabled : true,
     channelIds,
     eventKeys: selectedEventKeys as ExternalNotificationPolicy["eventKeys"],
@@ -185,7 +185,7 @@ function describeChannelType(type: string): string {
   if (type === "serverchan-turbo") {
     return "ServerChan Turbo";
   }
-  return "通知渠道";
+  return "Notification channel";
 }
 
 function requireRecord(value: unknown, message: string): Record<string, unknown> {

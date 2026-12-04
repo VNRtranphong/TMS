@@ -39,7 +39,7 @@ export async function readRepositoryCapacity(): Promise<RepositoryCapacityInfo> 
     return {
       path: repositoryPath,
       updatedAt: new Date().toISOString(),
-      error: error instanceof Error ? error.message : "无法读取存储库容量。",
+      error: error instanceof Error ? error.message : "Unable to read repository capacity.",
     };
   }
 }

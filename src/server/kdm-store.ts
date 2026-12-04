@@ -165,7 +165,7 @@ export async function saveUploadedKdms(files: readonly KdmUploadInput[]): Promis
     } catch (error) {
       rejected.push({
         name: file.name,
-        error: error instanceof Error ? error.message : "KDM 校验失败。",
+        error: error instanceof Error ? error.message : "KDM Validation failed.",
       });
     }
   }
@@ -185,27 +185,27 @@ async function expandKdmUploadInput(file: KdmUploadInput): Promise<KdmUploadInpu
     return expandKdmZipUpload(file);
   }
 
-  throw new Error("只允许上传 XML 文件或 ZIP 密钥包。");
+  throw new Error("Only XML files or ZIP key packages can be uploaded.");
 }
 
 async function expandKdmZipUpload(file: KdmUploadInput): Promise<KdmUploadInput[]> {
   const zipBuffer = decodeUploadBuffer(file);
   if (zipBuffer.byteLength <= 0) {
-    throw new Error("ZIP 密钥包为空。");
+    throw new Error("ZIP Key package is empty.");
   }
   if (zipBuffer.byteLength >= maxUploadZipBytes) {
-    throw new Error("ZIP 密钥包大小必须小于 5MB。");
+    throw new Error("ZIP Key package must be smaller than 5MB.");
   }
 
   const zip = await JSZip.loadAsync(zipBuffer).catch(() => {
-    throw new Error("ZIP 密钥包无法解压。");
+    throw new Error("ZIP Key package cannot be extracted.");
   });
   const entries = Object.values(zip.files).filter((entry) => !entry.dir);
   if (entries.length === 0) {
-    throw new Error("ZIP 密钥包内没有文件。");
+    throw new Error("ZIP Key package has no files.");
   }
   if (entries.length > maxZipXmlFiles) {
-    throw new Error(`ZIP 密钥包内 XML 文件不能超过 ${maxZipXmlFiles} 个。`);
+    throw new Error(`ZIP Key package cannot contain more XML files than ${maxZipXmlFiles} .`);
   }
 
   const invalidEntry = entries.find((entry) => {
@@ -213,7 +213,7 @@ async function expandKdmZipUpload(file: KdmUploadInput): Promise<KdmUploadInput[
     return !name || extname(name).toLowerCase() !== ".xml";
   });
   if (invalidEntry) {
-    throw new Error(`ZIP 密钥包内包含非 XML 文件：${invalidEntry.name}`);
+    throw new Error(`ZIP Key package contains a non-XML file: ${invalidEntry.name}`);
   }
 
   const expanded: KdmUploadInput[] = [];
@@ -221,21 +221,21 @@ async function expandKdmZipUpload(file: KdmUploadInput): Promise<KdmUploadInput[
   for (const entry of entries) {
     const entryName = normalizeZipEntryName(entry.name);
     if (!entryName) {
-      throw new Error(`ZIP 密钥包内存在非法路径：${entry.name}`);
+      throw new Error(`ZIP Key package contains an illegal path: ${entry.name}`);
     }
 
     const metadataSize = getZipEntryUncompressedSize(entry);
     if (typeof metadataSize === "number" && metadataSize >= maxUploadFileBytes) {
-      throw new Error(`ZIP 密钥包内文件超过 1MB：${entry.name}`);
+      throw new Error(`ZIP File in key package exceeds 1MB: ${entry.name}`);
     }
 
     const contentBuffer = await entry.async("nodebuffer");
     totalUncompressedBytes += contentBuffer.byteLength;
     if (contentBuffer.byteLength >= maxUploadFileBytes) {
-      throw new Error(`ZIP 密钥包内文件超过 1MB：${entry.name}`);
+      throw new Error(`ZIP File in key package exceeds 1MB: ${entry.name}`);
     }
     if (totalUncompressedBytes >= maxZipTotalXmlBytes) {
-      throw new Error("ZIP 密钥包解压后总大小超过 20MB。");
+      throw new Error("ZIP Extracted key package exceeds 20MB.");
     }
 
     const content = contentBuffer.toString("utf8");
@@ -248,15 +248,15 @@ async function expandKdmZipUpload(file: KdmUploadInput): Promise<KdmUploadInput[
 
 function validateKdmXmlUploadFile(fileName: string, content: string): void {
   if (extname(fileName).toLowerCase() !== ".xml") {
-    throw new Error("只允许上传 XML 文件。");
+    throw new Error("Only XML files can be uploaded.");
   }
 
   const size = Buffer.byteLength(content, "utf8");
   if (size <= 0) {
-    throw new Error("文件内容为空。");
+    throw new Error("File content is empty.");
   }
   if (size >= maxUploadFileBytes) {
-    throw new Error("文件大小必须小于 1MB。");
+    throw new Error("File must be smaller than 1MB.");
   }
 }
 
@@ -363,7 +363,7 @@ function parseKdmXml(xml: string, fileName: string) {
   const messageId = readRequiredTag(xml, "MessageId");
   const messageType = readOptionalTag(xml, "MessageType");
   if (!messageType || !messageType.toLowerCase().includes("kdm")) {
-    throw new Error(`文件 ${fileName} 不是有效的 KDM 密钥。`);
+    throw new Error(`File ${fileName} is not a valid KDM key.`);
   }
 
   const contentTitleText = readRequiredTag(xml, "ContentTitleText");
@@ -376,7 +376,7 @@ function parseKdmXml(xml: string, fileName: string) {
   const targetDeviceCode = extractDeviceCode(recipientSubjectName);
 
   if (!targetDeviceCode) {
-    throw new Error(`文件 ${fileName} 无法识别目标设备码。`);
+    throw new Error(`File ${fileName} Unable to identify the target device code.`);
   }
 
   return {
@@ -398,13 +398,13 @@ function parseKdmXml(xml: string, fileName: string) {
 function normalizeKdmXml(xml: string): string {
   const normalized = xml.replace(/^\uFEFF/, "").trim();
   if (!normalized.startsWith("<?xml") && !normalized.includes("<DCinemaSecurityMessage")) {
-    throw new Error("文件内容不是有效的 XML。");
+    throw new Error("File content is not valid XML.");
   }
   if (!normalized.includes("<DCinemaSecurityMessage")) {
-    throw new Error("XML 缺少 DCinemaSecurityMessage 根节点。");
+    throw new Error("XML Missing DCinemaSecurityMessage root node.");
   }
   if (!normalized.includes("<AuthenticatedPublic")) {
-    throw new Error("XML 缺少 AuthenticatedPublic 段。");
+    throw new Error("XML Missing AuthenticatedPublic section.");
   }
   return `${normalized}\n`;
 }
@@ -412,7 +412,7 @@ function normalizeKdmXml(xml: string): string {
 function readRequiredTag(xml: string, tagName: string): string {
   const value = readOptionalTag(xml, tagName);
   if (!value) {
-    throw new Error(`XML 缺少必填字段 ${tagName}。`);
+    throw new Error(`XML Missing required field ${tagName}.`);
   }
   return value;
 }

@@ -72,12 +72,12 @@ export async function handleExternalNotificationApi(
 function readChannelFromBody(body: Record<string, unknown>): ExternalNotificationChannel {
   const raw = body.channel;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new Error("缺少测试渠道配置。");
+    throw new Error("Missing test channel configuration.");
   }
 
   const channel = raw as ExternalNotificationChannel;
   if (!isSupportedChannelType(channel.type) || !channel.config?.sendKey) {
-    throw new Error("请先填写 ServerChan SendKey。");
+    throw new Error("Enter the ServerChan SendKey first.");
   }
   return {
     id: typeof channel.id === "string" && channel.id.trim() ? channel.id.trim() : "test-channel",

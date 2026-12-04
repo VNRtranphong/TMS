@@ -121,7 +121,7 @@ export class KdmBrowser {
 export function saveCookies(page: Page): Promise<void> {
   return page.context().cookies().then((cookies) => {
     fs.writeFileSync(COOKIE_FILE, JSON.stringify(cookies, null, 2), "utf8");
-    console.log(`    Cookies已保存 (${cookies.length}条)`);
+    console.log(`    Cookies saved (${cookies.length})`);
   });
 }
 
@@ -171,7 +171,7 @@ export async function checkCookiesValid(page: Page): Promise<boolean> {
   const cookies = loadCookies();
   if (!cookies) return false;
 
-  console.log("  尝试使用已保存的Cookies...");
+  console.log("  Trying saved Cookies...");
   await page.goto("https://www.zyhxjh.com/console/fe_login/#/", {
     waitUntil: "domcontentloaded",
     timeout: 30000
@@ -199,25 +199,25 @@ export async function checkCookiesValid(page: Page): Promise<boolean> {
   });
   await sleep(3000);
   if (!page.url().includes("fe_login")) {
-    console.log("  Cookies有效，跳过登录");
+    console.log("  Cookies valid, skipping login");
     return true;
   }
-  console.log("  Cookies已过期，需要重新登录");
+  console.log("  Cookies expired, need to log in again");
   return false;
 }
 
 export function getBrowserDependencyHint(error: unknown): string {
   const message = String(error);
   if (message.includes("Executable doesn't exist") && message.includes("playwright install")) {
-    return "Playwright 浏览器内核未安装。请执行:\nnpx playwright install chromium";
+    return "Playwright browser engine is not installed. Run:\nnpx playwright install chromium";
   }
   if (message.includes("error while loading shared libraries")) {
     const marker = "error while loading shared libraries:";
-    const missingLib = message.includes(marker) ? message.split(marker, 2)[1].split(":", 1)[0].trim() : "未知";
+    const missingLib = message.includes(marker) ? message.split(marker, 2)[1].split(":", 1)[0].trim() : "Unknown";
     return (
-      `Chromium 缺少系统运行库: ${missingLib}\n` +
-      "优先执行: npx playwright install-deps chromium\n" +
-      "如果系统不支持 install-deps，请用系统包管理器安装 Chromium 依赖。"
+      `Chromium is missing system libraries: ${missingLib}\n` +
+      "Run first: npx playwright install-deps chromium\n" +
+      "If install-deps is not supported on this system, install Chromium dependencies with the system package manager."
     );
   }
   return "";
@@ -238,7 +238,7 @@ export async function createBrowser(): Promise<KdmBrowser> {
     ]
   };
   if (browserPath && fs.existsSync(browserPath)) launchOptions.executablePath = browserPath;
-  else if (browserPath) console.log(`    忽略不存在的浏览器路径: ${browserPath}`);
+  else if (browserPath) console.log(`    Ignoring non-existent browser path: ${browserPath}`);
 
   let browser: Browser;
   try {
@@ -251,7 +251,7 @@ export async function createBrowser(): Promise<KdmBrowser> {
 
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
-    locale: "zh-CN",
+    locale: "en",
     timezoneId: "Asia/Shanghai",
     userAgent:
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 " +
@@ -382,7 +382,7 @@ export async function waitForGrantReady(
 
 export async function loadYoloSession(): Promise<ort.InferenceSession> {
   if (yoloSession) return yoloSession;
-  if (!fs.existsSync(YOLO_MODEL_FILE)) throw new Error(`YOLO模型不存在: ${YOLO_MODEL_FILE}`);
+  if (!fs.existsSync(YOLO_MODEL_FILE)) throw new Error(`YOLO model does not exist: ${YOLO_MODEL_FILE}`);
   yoloSession = await ort.InferenceSession.create(YOLO_MODEL_FILE, {
     executionProviders: ["cpu"]
   });
@@ -397,11 +397,11 @@ export async function prepareYoloInput(imgBuffer: Buffer, inputShape: readonly a
   padX: number;
   padY: number;
 }> {
-  if (inputShape.length !== 4) throw new Error(`不支持的YOLO输入形状: ${inputShape}`);
+  if (inputShape.length !== 4) throw new Error(`Unsupported YOLO input shape: ${inputShape}`);
   const channels = Number(inputShape[1]);
   const height = Number(inputShape[2]);
   const width = Number(inputShape[3]);
-  if (channels !== 3 || !height || !width) throw new Error(`不支持的YOLO输入形状: ${inputShape}`);
+  if (channels !== 3 || !height || !width) throw new Error(`Unsupported YOLO input shape: ${inputShape}`);
 
   const image = sharp(imgBuffer);
   const metadata = await image.metadata();
@@ -462,12 +462,12 @@ export function yoloOutputToBoxes(
     rows = dims[0];
     cols = dims[1];
   } else {
-    throw new Error(`不支持的YOLO输出维度: ${dims}`);
+    throw new Error(`Unsupported YOLO output dimensions: ${dims}`);
   }
 
   const transposed = rows < cols;
   if (transposed) [rows, cols] = [cols, rows];
-  if (cols < 5) throw new Error(`不支持的YOLO输出形状: ${dims}`);
+  if (cols < 5) throw new Error(`Unsupported YOLO output shape: ${dims}`);
 
   const valueAt = (row: number, col: number): number => {
     if (!transposed) return Number(raw[row * cols + col]);
@@ -522,7 +522,7 @@ export async function findGapXYolo(bgBytes: Buffer, attempt = 0): Promise<[numbe
     prepared.padX,
     prepared.padY
   );
-  if (!boxes.length) throw new Error("YOLO未检测到缺口");
+  if (!boxes.length) throw new Error("YOLO no gap detected");
 
   const bestBox = boxes.reduce((best, box) => (box.conf > best.conf ? box : best), boxes[0]);
   const [x1, y1, x2, y2] = bestBox.xyxy;
@@ -610,7 +610,7 @@ export function generateTrack(distance: number): Array<[number, number, number]>
 export async function humanDrag(page: Page, slider: Locator, distance: number): Promise<void> {
   const started = performance.now();
   const box = await slider.boundingBox();
-  if (!box) throw new Error("滑块元素不可见或无位置");
+  if (!box) throw new Error("Slider element is not visible or has no position");
   let currentX = box.x + box.width / 2;
   let currentY = box.y + box.height / 2;
   await page.mouse.move(currentX, currentY, { steps: randint(8, 12) });
@@ -630,7 +630,7 @@ export async function humanDrag(page: Page, slider: Locator, distance: number): 
   await sleep(rand(10, 25));
   await page.mouse.up();
   console.log(
-    `    拖动完成: ${distance}px (贝塞尔 ${track.length}点, sleep=${(plannedSleep / 1000).toFixed(2)}s, 实耗=${((performance.now() - started) / 1000).toFixed(2)}s)`
+    `    Drag finished: ${distance}px (Bezier ${track.length} points, sleep=${(plannedSleep / 1000).toFixed(2)}s, actual=${((performance.now() - started) / 1000).toFixed(2)}s)`
   );
 }
 
@@ -707,7 +707,7 @@ export async function saveCaptchaSample(
     ),
     "utf8"
   );
-  console.log(`    验证码样本已保存: ${prefix}`);
+  console.log(`    Captcha sample saved: ${prefix}`);
   return { bgPath, fgPath, metaPath, prefix };
 }
 
@@ -728,13 +728,13 @@ export function updateCaptchaSampleMeta(metaPath: string, patch: Record<string, 
       "utf8"
     );
   } catch (error) {
-    console.log(`    更新验证码样本元数据失败: ${error}`);
+    console.log(`    Failed to update captcha sample metadata: ${error}`);
   }
 }
 
 export async function fetchBuffer(url: string): Promise<Buffer> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`下载验证码图片失败: HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Failed to download captcha image: HTTP ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -769,11 +769,11 @@ export async function login(options: {
 }): Promise<KdmBrowser | null> {
   const { username, password } = options;
   const maxAttempts = options.maxAttempts || 3;
-  if (!username || !password) throw new Error("登录需要传入 username 和 password");
+  if (!username || !password) throw new Error("Login requires username and password");
 
   if (!options.quiet) {
     console.log("=".repeat(50));
-    console.log("KDM密钥自动下载 - 登录模块 (YOLO/TS)");
+    console.log("KDM key auto-download - login module (YOLO/TS)");
     console.log("=".repeat(50));
   }
 
@@ -783,19 +783,19 @@ export async function login(options: {
   try {
     const yoloWarmup = loadYoloSession().catch((error) => error);
     if (options.useSavedCookies ?? true) {
-      console.log("\n[0] 检查已保存的Cookies...");
+      console.log("\n[0] Checking saved Cookies...");
       if (await checkCookiesValid(page)) return browser;
     } else {
-      console.log("\n[0] 忽略本地Cookies，使用账号密码重新登录...");
+      console.log("\n[0] Ignoring local cookies, logging in again with account and password...");
     }
 
-    console.log("\n[1] 打开登录页...");
+    console.log("\n[1] Open login page...");
     await page.goto("https://www.zyhxjh.com/console/fe_login/#/", {
       waitUntil: "domcontentloaded",
       timeout: 30000
     });
 
-    console.log("[2] 填写账号密码...");
+    console.log("[2] Fill in account and password...");
     const usernameInput = page.locator("#basic_account");
     const passwordInput = page.locator("#basic_password");
     await usernameInput.waitFor({ state: "visible", timeout: 15000 });
@@ -805,18 +805,18 @@ export async function login(options: {
     await sleep(rand(300, 500));
     await passwordInput.fill("");
     await passwordInput.fill(password);
-    console.log(`    账号: ${username}`);
+    console.log(`    Account: ${username}`);
     await waitForGrantReady(networkMonitor);
 
-    console.log("[3] 点击登录...");
+    console.log("[3] Click login...");
     await clickLoginButton(page);
-    console.log("    已点击");
+    console.log("    Clicked");
 
-    console.log("[4] 处理滑块验证码...");
+    console.log("[4] Handle slider captcha...");
     const initialState = await waitAfterLoginClick(page, null, 8, networkMonitor);
-    console.log(`    当前URL: ${page.url()}`);
+    console.log(`    Current URL: ${page.url()}`);
     if (initialState === "success") {
-      console.log("    直接登录成功，无需验证码！");
+      console.log("    Logged in directly, no captcha needed!");
       await saveCookiesAfterLogin(page);
       return browser;
     }
@@ -825,14 +825,14 @@ export async function login(options: {
     if (firstError) throw new LoginPageError(firstError);
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      console.log(`\n    --- 尝试 ${attempt}/${maxAttempts} ---`);
+      console.log(`\n    --- Attempt ${attempt}/${maxAttempts} ---`);
       if (await waitLoginCompleted(page, 0.1, networkMonitor)) {
-        console.log("\n[5] 登录成功!");
+        console.log("\n[5] Login succeeded!");
         await saveCookiesAfterLogin(page);
         return browser;
       }
       if (networkMonitor.signal.error) throw new LoginPageError(networkMonitor.signal.error);
-      if (networkMonitor.signal.needs) throw new LoginPageError(`登录需要额外验证: ${networkMonitor.signal.needs}`);
+      if (networkMonitor.signal.needs) throw new LoginPageError(`Login requires additional verification: ${networkMonitor.signal.needs}`);
       const loginError = await readLoginErrorMessage(page, 0.5);
       if (loginError) throw new LoginPageError(loginError);
 
@@ -844,40 +844,40 @@ export async function login(options: {
           networkMonitor.signal.module === "captcha" ? 18000 : 8000
         );
         if (!captchaSources) {
-          console.log("    未找到背景图元素");
+          console.log("    Background image element not found");
           const state = await waitAfterLoginClick(page, null, 2, networkMonitor);
           if (state === "success" || await waitLoginCompleted(page, 0.1, networkMonitor)) {
-            console.log("\n[5] 登录成功!");
+            console.log("\n[5] Login succeeded!");
             await saveCookiesAfterLogin(page);
             return browser;
           }
           if (networkMonitor.signal.error) throw new LoginPageError(networkMonitor.signal.error);
-          if (networkMonitor.signal.needs) throw new LoginPageError(`登录需要额外验证: ${networkMonitor.signal.needs}`);
+          if (networkMonitor.signal.needs) throw new LoginPageError(`Login requires additional verification: ${networkMonitor.signal.needs}`);
           const error = await readLoginErrorMessage(page, 0.5);
           if (error) throw new LoginPageError(error);
           if (networkMonitor.signal.module === "captcha") {
-            console.log("    验证码模块已触发，但图片尚未渲染，继续等待...");
+            console.log("    Captcha triggered but the image has not rendered yet, waiting...");
             continue;
           }
           if (state === "timeout" && page.url().includes("fe_login")) {
             try {
               await clickLoginButton(page);
-              console.log("    已重新点击登录按钮");
+              console.log("    Clicked the login button again");
               const retryState = await waitAfterLoginClick(page, null, 4, networkMonitor);
               if (retryState === "error") {
                 if (networkMonitor.signal.error) throw new LoginPageError(networkMonitor.signal.error);
-                if (networkMonitor.signal.needs) throw new LoginPageError(`登录需要额外验证: ${networkMonitor.signal.needs}`);
+                if (networkMonitor.signal.needs) throw new LoginPageError(`Login requires additional verification: ${networkMonitor.signal.needs}`);
                 const retryError = await readLoginErrorMessage(page, 0.5);
                 if (retryError) throw new LoginPageError(retryError);
               }
               if (retryState === "success" || await waitLoginCompleted(page, 0.1, networkMonitor)) {
-                console.log("\n[5] 登录成功!");
+                console.log("\n[5] Login succeeded!");
                 await saveCookiesAfterLogin(page);
                 return browser;
               }
             } catch (error) {
               if (error instanceof LoginPageError) throw error;
-              console.log(`    重新点击登录失败: ${error}`);
+              console.log(`    Failed to click login again: ${error}`);
             }
           }
           continue;
@@ -887,7 +887,7 @@ export async function login(options: {
         jigsawSrc = captchaSources.jigsawSrc;
       } catch (error) {
         if (error instanceof LoginPageError) throw error;
-        console.log(`    获取验证码失败: ${error}`);
+        console.log(`    Failed to get captcha: ${error}`);
         continue;
       }
 
@@ -902,7 +902,7 @@ export async function login(options: {
         gapX = detectedGapX;
         sampleResult = { gap_x: gapX, ...detectInfo };
       } catch (error) {
-        console.log(`    识别失败: ${error}`);
+        console.log(`    Recognition failed: ${error}`);
         const sample = await saveCaptchaSample(bgBytes, jigsawBytes, attempt, {
           bgSrc,
           jigsawSrc,
@@ -918,7 +918,7 @@ export async function login(options: {
       }
 
       if (gapX < 10) {
-        console.log(`    识别结果异常: ${gapX}`);
+        console.log(`    Unexpected recognition result: ${gapX}`);
         const sample = await saveCaptchaSample(bgBytes, jigsawBytes, attempt, {
           bgSrc,
           jigsawSrc,
@@ -932,12 +932,12 @@ export async function login(options: {
       const metadata = await sharp(bgBytes).metadata();
       const bgBox = await page.locator(".yidun_bg-img").first().boundingBox();
       if (!bgBox || !metadata.width) {
-        console.log("    背景图位置不可用，重试...");
+        console.log("    Background image position unavailable, retrying...");
         continue;
       }
       const scale = bgBox.width / metadata.width;
       const distance = Math.round(gapX * scale) + randint(-2, 2);
-      console.log(`    缺口=${gapX}px, 缩放=${scale.toFixed(2)}, 拖动=${distance}px`);
+      console.log(`    gap=${gapX}px, scale=${scale.toFixed(2)}, Drag=${distance}px`);
       sampleResult = {
         ...sampleResult,
         image_width: metadata.width,
@@ -958,7 +958,7 @@ export async function login(options: {
       await humanDrag(page, slider.first(), distance);
 
       const result = await checkResult(page, bgSrc, 3);
-      console.log(`    结果: ${result}`);
+      console.log(`    Result: ${result}`);
       if (sampleMetaPath) {
         updateCaptchaSampleMeta(sampleMetaPath, {
           outcome: {
@@ -989,13 +989,13 @@ export async function login(options: {
             });
           }
           if (networkMonitor.signal.error) throw new LoginPageError(networkMonitor.signal.error);
-          if (networkMonitor.signal.needs) throw new LoginPageError(`登录需要额外验证: ${networkMonitor.signal.needs}`);
+          if (networkMonitor.signal.needs) throw new LoginPageError(`Login requires additional verification: ${networkMonitor.signal.needs}`);
           const error = await readLoginErrorMessage(page, 1);
           if (error) throw new LoginPageError(error);
-          console.log("    验证码已通过，但页面仍停留在登录页，继续重试...");
+          console.log("    Captcha passed but the page is still on the login page, retrying...");
           try {
             await clickLoginButton(page);
-            console.log("    已重新点击登录按钮");
+            console.log("    Clicked the login button again");
             if (await waitLoginCompleted(page, 8, networkMonitor)) {
               if (sampleMetaPath) {
                 updateCaptchaSampleMeta(sampleMetaPath, {
@@ -1009,13 +1009,13 @@ export async function login(options: {
                   }
                 });
               }
-              console.log("\n[5] 登录成功!");
+              console.log("\n[5] Login succeeded!");
               await saveCookiesAfterLogin(page);
               return browser;
             }
           } catch (error) {
             if (error instanceof LoginPageError) throw error;
-            console.log(`    重新点击登录失败: ${error}`);
+            console.log(`    Failed to click login again: ${error}`);
           }
           continue;
         }
@@ -1031,7 +1031,7 @@ export async function login(options: {
             }
           });
         }
-        console.log("\n[5] 登录成功!");
+        console.log("\n[5] Login succeeded!");
         await saveCookiesAfterLogin(page);
         return browser;
       }
@@ -1048,7 +1048,7 @@ export async function login(options: {
             }
           });
         }
-        console.log("    验证失败，重试...");
+        console.log("    Verification failed, retrying...");
         await sleep(rand(300, 700));
       } else {
         if (sampleMetaPath) {
@@ -1063,7 +1063,7 @@ export async function login(options: {
             }
           });
         }
-        console.log("    超时，刷新验证码...");
+        console.log("    Timed out, refreshing captcha...");
         const refresh = page.locator(".yidun_refresh");
         if ((await refresh.count()) > 0 && (await refresh.first().isVisible({ timeout: 2000 }).catch(() => false))) {
           await refresh.first().click();
@@ -1072,7 +1072,7 @@ export async function login(options: {
       }
     }
 
-    console.log(`\n[5] ${maxAttempts}次尝试均失败`);
+    console.log(`\n[5] ${maxAttempts} attempts all failed`);
     await browser.quit();
     return null;
   } catch (error) {

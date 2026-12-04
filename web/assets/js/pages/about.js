@@ -14,7 +14,7 @@ export async function initAboutPage() {
     setText("aboutVersionChannel", formatValue(version.channel));
     setText("aboutVersionBuild", formatBuild(version));
   } catch {
-    setText("aboutVersionValue", "读取失败");
+    setText("aboutVersionValue", "Read failed");
     setText("aboutVersionChannel", "--");
     setText("aboutVersionBuild", "--");
   }

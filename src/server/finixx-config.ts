@@ -18,10 +18,10 @@ export function resolveFinixxConfig(
   const servicePassword = readOptionalString(input, "servicePassword") ?? current?.servicePassword;
   const serviceApiKey = readOptionalString(input, "serviceApiKey") ?? current?.serviceApiKey;
 
-  if (!baseUrl) throw new ApiError(400, "请填写售票系统地址。");
-  if (!serviceUsername) throw new ApiError(400, "请填写售票系统服务用户名。");
-  if (!servicePassword) throw new ApiError(400, "请填写售票系统服务密码。");
-  if (!serviceApiKey) throw new ApiError(400, "请填写售票系统 API Key。");
+  if (!baseUrl) throw new ApiError(400, "Enter the ticketing system address.");
+  if (!serviceUsername) throw new ApiError(400, "Enter the ticketing system service username.");
+  if (!servicePassword) throw new ApiError(400, "Enter the ticketing system service password.");
+  if (!serviceApiKey) throw new ApiError(400, "Enter the ticketing system API Key.");
 
   return {
     baseUrl,

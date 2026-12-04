@@ -17,7 +17,7 @@ export function initLoginPage() {
 
     errorBox?.classList.add("hidden");
     submit.disabled = true;
-    submit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 登录中';
+    submit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Logging in';
 
     try {
       const result = await apiPost("/api/auth/login", { username, password });
@@ -30,10 +30,10 @@ export function initLoginPage() {
         errorBox.classList.remove("hidden");
         errorBox.querySelector("span").textContent = error instanceof Error
           ? error.message
-          : "登录失败，请检查用户名和密码。";
+          : "Login failed; check your username and password.";
       }
       submit.disabled = false;
-      submit.innerHTML = '<i class="fas fa-right-to-bracket"></i> 登录';
+      submit.innerHTML = '<i class="fas fa-right-to-bracket"></i> Log in';
     }
   });
 }

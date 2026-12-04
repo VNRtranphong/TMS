@@ -35,7 +35,7 @@ const cinemaState = {
   },
   isSeeking: false,
   controlPanelBusy: false,
-  controlPanelBusyText: "正在处理...",
+  controlPanelBusyText: "Processing...",
   selectedTimepointId: "",
 };
 
@@ -86,7 +86,7 @@ export async function initCinemaPage() {
   }
 
   if (!cinemaState.selectedHall) {
-    renderCinemaError(`影厅 "${cinemaState.selectedHallId}" 已失效或不存在，请重新选择影厅。`);
+    renderCinemaError(`Hall "${cinemaState.selectedHallId}" is invalid or does not exist; select a hall again.`);
     return;
   }
 
@@ -110,7 +110,7 @@ export function disposeCinemaPage() {
   cinemaState.scheduleMonitorExitBusy = false;
   cinemaState.isSeeking = false;
   cinemaState.controlPanelBusy = false;
-  cinemaState.controlPanelBusyText = "正在处理...";
+  cinemaState.controlPanelBusyText = "Processing...";
   cinemaState.selectedTimepointId = "";
   cinemaState.scheduleStatus = createEmptyScheduleStatus();
   stopInterpolationTicker();
@@ -265,7 +265,7 @@ function bindCinemaEvents() {
         await hydrateLoadedShowInspection(true);
         clearCinemaError();
         renderAll();
-      }, "刷新影厅信息失败。");
+      }, "Failed to refresh hall info.");
       return;
     }
 
@@ -283,7 +283,7 @@ function bindCinemaEvents() {
         await loadAutomationLabels(cinemaState.selectedHallId, true);
         clearCinemaError();
         renderAll();
-      }, "刷新自动化指令失败。");
+      }, "Failed to refresh automation commands.");
       return;
     }
 
@@ -693,7 +693,7 @@ function isControlPanelBusyAction(action) {
   return action === "previous-cpl" || action === "next-cpl";
 }
 
-function setControlPanelBusy(busy, text = "正在处理...") {
+function setControlPanelBusy(busy, text = "Processing...") {
   cinemaState.controlPanelBusy = busy;
   cinemaState.controlPanelBusyText = text;
   if (busy) {
@@ -761,7 +761,7 @@ function isSeekDialogActive() {
 
 async function runControlAction(action, button) {
   if (!canControl()) {
-    renderCinemaError(getControlUnavailableReason() || "当前不可控制。");
+    renderCinemaError(getControlUnavailableReason() || "Control is unavailable right now.");
     return;
   }
 
@@ -770,7 +770,7 @@ async function runControlAction(action, button) {
       await apiPost(`/api/runtime/halls/${encodeURIComponent(cinemaState.selectedHallId)}/control/${action}`, {});
       await refreshSelectedHall();
       await hydrateLoadedShowInspection(true);
-    }, "正在切换 CPL...", "播放控制执行失败。");
+    }, "Switching CPL...", "Playback control failed.");
     return;
   }
 
@@ -796,7 +796,7 @@ async function runControlAction(action, button) {
     } catch (error) {
       cinemaState.playbackUiOverride = null;
       renderAll();
-      renderCinemaError(error instanceof Error ? error.message : "播放控制执行失败。");
+      renderCinemaError(error instanceof Error ? error.message : "Playback control failed.");
     } finally {
       button.disabled = wasDisabled;
     }
@@ -809,30 +809,30 @@ async function runControlAction(action, button) {
     await hydrateLoadedShowInspection(true);
     clearCinemaError();
     renderAll();
-  }, "播放控制执行失败。");
+  }, "Playback control failed.");
 }
 
 async function runMovePlayback(payload, button) {
   if (!canControl()) {
-    renderCinemaError(getControlUnavailableReason() || "当前不可控制。");
+    renderCinemaError(getControlUnavailableReason() || "Control is unavailable right now.");
     return;
   }
 
   await withControlPanelBusy(async () => {
     await apiPost(`/api/runtime/halls/${encodeURIComponent(cinemaState.selectedHallId)}/control/move-playback`, payload);
     await refreshSelectedHall();
-  }, "正在调整播放进度...", "调整播放位置失败。");
+  }, "Adjusting playback position...", "Failed to adjust playback position.");
 }
 
 async function runAutomation(button) {
   if (!canTriggerAutomation()) {
-    renderCinemaError(getAutomationUnavailableReason() || "当前不可执行自动化指令。");
+    renderCinemaError(getAutomationUnavailableReason() || "Automation commands cannot be run right now.");
     return;
   }
 
   const eventLabel = cinemaState.selectedAutomationLabel || cinemaDom.automationSelect?.value || "";
   if (!eventLabel) {
-    renderCinemaError("请先选择自动化指令。");
+    renderCinemaError("Select an automation command first.");
     return;
   }
 
@@ -844,14 +844,14 @@ async function runAutomation(button) {
     await hydrateLoadedShowInspection(true);
     clearCinemaError();
     renderAll();
-    toast.success(`已执行命令“${eventLabel}”`, { title: "命令已执行" });
-  }, "执行自动化指令失败。");
+    toast.success(`Executed command “${eventLabel}”`, { title: "Command executed" });
+  }, "Failed to run automation command.");
 }
 
 function openExitScheduleDialog(scheduleId) {
   const runtime = cinemaState.scheduleStatus.runtimes.find((item) => item.scheduleId === scheduleId);
   if (!runtime || !ACTIVE_SCHEDULE_STATUSES.has(runtime.status)) {
-    renderCinemaError("当前没有可退出监控的排程。");
+    renderCinemaError("No schedule is being monitored.");
     return;
   }
 
@@ -875,7 +875,7 @@ async function confirmExitScheduleMonitoring(button) {
       `/api/film-scheduler/schedules/${encodeURIComponent(runtime.scheduleId)}/exit-monitoring`,
       {
         hallId: cinemaState.selectedHallId,
-        reason: "已人工退出排程监控，后续自动化动作将不会执行。",
+        reason: "Monitoring was stopped manually; no further automation actions will run.",
       },
     );
 
@@ -886,12 +886,12 @@ async function confirmExitScheduleMonitoring(button) {
     }
 
     clearCinemaError();
-    toast.success("已退出当前排程监控，后续自动化动作将不会执行。", { title: "排程已退出" });
+    toast.success("Stopped monitoring the current schedule; no further automation actions will run.", { title: "Schedule exited" });
     closeDialogs();
     renderScheduleStatusPanel();
     await loadScheduleStatus();
   } catch (error) {
-    renderCinemaError(error instanceof Error ? error.message : "退出排程监控失败。");
+    renderCinemaError(error instanceof Error ? error.message : "Failed to stop schedule monitoring.");
     renderExitScheduleDialog();
   } finally {
     cinemaState.scheduleMonitorExitBusy = false;
@@ -958,7 +958,7 @@ async function openLoadShowDialog(showUuid) {
     cinemaState.pendingLoadInspection = await loadShowInspection(cinemaState.selectedHallId, show.showUuid);
     clearCinemaError();
   } catch (error) {
-    renderCinemaError(error instanceof Error ? error.message : "加载放映表校验信息失败。");
+    renderCinemaError(error instanceof Error ? error.message : "Failed to load show playlist validation info.");
   }
 
   renderLoadDialog();
@@ -966,7 +966,7 @@ async function openLoadShowDialog(showUuid) {
 
 async function confirmLoadShow(button) {
   if (!cinemaState.pendingLoadShow || !canControl()) {
-    renderCinemaError("当前条件不允许载入放映表。");
+    renderCinemaError("A show playlist cannot be loaded right now.");
     return;
   }
 
@@ -981,7 +981,7 @@ async function confirmLoadShow(button) {
     }
 
     if (!cinemaState.pendingLoadInspection?.allValid) {
-      throw new Error("所选放映表存在未通过校验的 CPL，无法载入。");
+      throw new Error("The selected show playlist has CPLs that failed validation; cannot load.");
     }
 
     await apiPost(`/api/runtime/halls/${encodeURIComponent(cinemaState.selectedHallId)}/control/load-show`, {
@@ -993,7 +993,7 @@ async function confirmLoadShow(button) {
     closeDialogs();
     renderAll();
   } catch (error) {
-    renderCinemaError(error instanceof Error ? error.message : "载入放映表失败。");
+    renderCinemaError(error instanceof Error ? error.message : "Failed to load show playlist.");
     renderLoadDialog();
   } finally {
     button.disabled = false;
@@ -1095,19 +1095,19 @@ function canGoNextCpl() {
 function getControlUnavailableReason() {
   const hall = cinemaState.selectedHall;
   if (!hall) {
-    return "请先选择影厅。";
+    return "Select a hall first.";
   }
 
   if (hall.snapshot.connectivity?.state !== "online") {
-    return describeConnectivityUnavailableReason(hall.snapshot.connectivity?.state, "播放控制");
+    return describeConnectivityUnavailableReason(hall.snapshot.connectivity?.state, "Playback control");
   }
 
   if (hall.snapshot.serverInfo?.projectorStatus?.connectionState !== "Connected") {
-    return "放映机未连接，播放控制已禁用。";
+    return "Projector not connected; playback control disabled.";
   }
 
   if (!getLoadedShowUuid()) {
-    return "未载入放映表，播放控制已禁用。";
+    return "No show playlist loaded; playback control disabled.";
   }
 
   return "";
@@ -1116,15 +1116,15 @@ function getControlUnavailableReason() {
 function getAutomationUnavailableReason() {
   const hall = cinemaState.selectedHall;
   if (!hall) {
-    return "请先选择影厅。";
+    return "Select a hall first.";
   }
 
   if (hall.snapshot.connectivity?.state !== "online") {
-    return describeConnectivityUnavailableReason(hall.snapshot.connectivity?.state, "自动化指令");
+    return describeConnectivityUnavailableReason(hall.snapshot.connectivity?.state, "Automation command");
   }
 
   if (hall.snapshot.serverInfo?.projectorStatus?.connectionState !== "Connected") {
-    return "放映机未连接，自动化指令已禁用。";
+    return "Projector not connected; automation commands disabled.";
   }
 
   return "";
@@ -1132,29 +1132,29 @@ function getAutomationUnavailableReason() {
 
 function describeConnectivityState(state) {
   if (state === "online") {
-    return "在线";
+    return "Online";
   }
   if (!state || state === "unknown") {
-    return "未知";
+    return "Unknown";
   }
-  return "离线";
+  return "Offline";
 }
 
 function describeProjectorConnectionState(state) {
   if (state === "Connected" || state === "已连接") {
-    return "已连接";
+    return "Connected";
   }
   if (state === "Disconnected" || state === "未连接") {
-    return "未连接";
+    return "Disconnected";
   }
-  return "未知";
+  return "Unknown";
 }
 
 function describeConnectivityUnavailableReason(state, capability) {
   if (!state || state === "unknown") {
-    return `放映服务器连接状态尚未确认，${capability}已禁用。`;
+    return `Projection server connection not yet confirmed, ${capability} is disabled.`;
   }
-  return `放映服务器离线，${capability}已禁用。`;
+  return `Projection server offline, ${capability} is disabled.`;
 }
 
 function getLoadedShowUuid() {
@@ -1234,21 +1234,21 @@ function renderVisibility() {
   cinemaDom.hallInfo?.classList.toggle("hidden", !hasHall);
   if (cinemaDom.emptyState) {
     cinemaDom.emptyState.innerHTML = shouldShowEmptyState
-      ? '<i class="fas fa-circle-info"></i><span>请先从左侧选择一个影厅。</span>'
+      ? '<i class="fas fa-circle-info"></i><span>Select a hall from the left first.</span>'
       : "";
   }
 }
 
 function renderAutomationPanel() {
   const reason = getAutomationUnavailableReason();
-  setText("automation-unavailable-reason", reason || "自动化指令将直接发送到当前 GDC。");
+  setText("automation-unavailable-reason", reason || "Automation commands are sent directly to the current GDC.");
 
   if (cinemaDom.automationSelect) {
     cinemaDom.automationSelect.replaceChildren();
 
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = cinemaState.selectedHall ? "请选择自动化指令" : "请先选择影厅";
+    placeholder.textContent = cinemaState.selectedHall ? "Select an automation command" : "Select a hall first";
     cinemaDom.automationSelect.appendChild(placeholder);
 
     for (const label of cinemaState.automationLabels) {
@@ -1302,7 +1302,7 @@ function renderHallInfo() {
   setText("hall-name", hall.registration.hallName || hall.registration.hallId);
   setText("hall-id", hall.registration.hallId);
   setStatusText("gdc-state", `GDC${describeConnectivityState(connectivityState)}`, isGdcOnline);
-  setStatusText("projector-state", `放映机 ${describeProjectorConnectionState(projectorStatus?.connectionState)}`, projectorConnected);
+  setStatusText("projector-state", `Projector ${describeProjectorConnectionState(projectorStatus?.connectionState)}`, projectorConnected);
   setText("server-model", info.model || "-");
   setText("server-serial", info.serial || "-");
   setText("server-ip-list", ipList.length > 0 ? ipList.join(" / ") : `${hall.registration.host}:${hall.registration.port}`);
@@ -1330,7 +1330,7 @@ function renderScheduleStatusPanel() {
   const failedActionCount = actions.filter((action) => action.status === "failed").length;
   const successActionCount = actions.filter((action) => action.status === "success").length;
   const status = getScheduleStatusDisplay(active.status);
-  const title = entry?.filmName || "当前排程";
+  const title = entry?.filmName || "Current schedule";
   const startTime = entry?.startTime ? formatDateTimeShort(entry.startTime) : "--:--";
   const position = Number.isFinite(active.lastPositionSeconds) ? formatSeconds(active.lastPositionSeconds) : "--:--:--";
   const updatedAt = active.updatedAt ? formatDateTimeShort(active.updatedAt) : "--:--";
@@ -1347,10 +1347,10 @@ function renderScheduleStatusPanel() {
             <span>${escapeHtml(status.label)}</span>
           </div>
           <div class="cinema-schedule-status-meta">
-            <span>开场 ${escapeHtml(startTime)}</span>
-            <span>位置 ${escapeHtml(position)}</span>
-            <span>动作 ${successActionCount} 成功 / ${failedActionCount} 失败</span>
-            <span>更新 ${escapeHtml(updatedAt)}</span>
+            <span>Showtime ${escapeHtml(startTime)}</span>
+            <span>Position ${escapeHtml(position)}</span>
+            <span>Action ${successActionCount} Success / ${failedActionCount} Failed</span>
+            <span>Updated ${escapeHtml(updatedAt)}</span>
           </div>
         </div>
       </div>
@@ -1358,11 +1358,11 @@ function renderScheduleStatusPanel() {
         type="button"
         class="btn btn-outline btn-error btn-sm cinema-schedule-exit-button"
         data-exit-schedule-monitoring="${escapeAttr(active.scheduleId)}"
-        title="退出当前排程监控"
+        title="Stop monitoring current schedule"
         ${exitDisabled}
       >
         <i class="fas fa-right-from-bracket"></i>
-        <span>退出排程</span>
+        <span>Exit schedule</span>
       </button>
     </div>
     ${active.lastError ? `<p class="cinema-schedule-status-error">${escapeHtml(active.lastError)}</p>` : ""}
@@ -1417,14 +1417,14 @@ function renderTimepointPanel() {
   const mismatch = hasScheduleShowMismatch();
   if (cinemaDom.timepointSummary) {
     cinemaDom.timepointSummary.textContent = mismatch
-      ? `放映模板播放表与当前播放表不一致；共 ${items.length} 个时间点，时间点不可定位`
-      : `影片放映模板 ${scheduleCount} 个 · 播放表 ${playlistCount} 个 · 当前 CPL ${currentCplCount} 个`;
+      ? `Show template playlist differs from the current playlist; ${items.length} cues; cues cannot be located`
+      : `Film Show Templates ${scheduleCount}  · Playlist ${playlistCount}  · Current CPL ${currentCplCount} `;
   }
 
   if (items.length === 0) {
     const message = getLoadedShowUuid()
-      ? "当前筛选条件下没有时间点。"
-      : "载入播放表后显示命令标记；进入活动排期后显示模板时间点。";
+      ? "No cues match the current filter."
+      : "Command markers appear after a playlist is loaded; template cues appear once a schedule is active.";
     cinemaDom.timepointList.innerHTML = `<div class="cinema-timepoint-empty">${escapeHtml(message)}</div>`;
     return;
   }
@@ -1445,11 +1445,11 @@ function renderTimepointPanel() {
     const actions = item.type === "range"
       ? `
         <div class="cinema-timepoint-actions">
-          ${renderTimepointJumpButton(item, "start", canJumpStart, currentCplIndex, "定位开始")}
-          ${renderTimepointJumpButton(item, "end", canJumpEnd, currentCplIndex, "定位结束")}
+          ${renderTimepointJumpButton(item, "start", canJumpStart, currentCplIndex, "Seek to start")}
+          ${renderTimepointJumpButton(item, "end", canJumpEnd, currentCplIndex, "Seek to end")}
         </div>
       `
-      : renderTimepointJumpButton(item, "start", canJumpStart, currentCplIndex, "定位");
+      : renderTimepointJumpButton(item, "start", canJumpStart, currentCplIndex, "Seek");
     return `
       <div
         class="cinema-timepoint-item is-${escapeAttr(item.source)}${rangeClass}${selected ? " is-selected" : ""}${isPast ? " is-past" : ""}"
@@ -1462,7 +1462,7 @@ function renderTimepointPanel() {
         >
           <span class="cinema-timepoint-source-icon"><i class="fas ${sourceIcon}"></i></span>
           <span class="cinema-timepoint-copy">
-            <span class="cinema-timepoint-title">${item.type === "range" ? '<span class="cinema-timepoint-type-badge">时间段</span>' : ""}${escapeHtml(item.label)}</span>
+            <span class="cinema-timepoint-title">${item.type === "range" ? '<span class="cinema-timepoint-type-badge">Time range</span>' : ""}${escapeHtml(item.label)}</span>
             <span class="cinema-timepoint-meta">${escapeHtml(formatTimepointMeta(item))}</span>
           </span>
         </button>
@@ -1482,7 +1482,7 @@ function renderTimepointJumpButton(item, edge, canJump, currentCplIndex, label) 
       class="btn btn-xs ${canJump ? "btn-primary" : "btn-ghost"} cinema-timepoint-action"
       data-timepoint-jump="${escapeAttr(item.id)}"
       data-timepoint-edge="${escapeAttr(edge)}"
-      title="${escapeAttr(canJump ? `${label}：${formatSeconds(target.localSeconds)}` : jumpReason)}"
+      title="${escapeAttr(canJump ? `${label}: ${formatSeconds(target.localSeconds)}` : jumpReason)}"
       ${canJump ? "" : "disabled"}
     >${escapeHtml(label)}</button>
   `;
@@ -1518,7 +1518,7 @@ function renderProgressMarkers() {
     const left = clampSeconds((localStart / total) * 100, 0, 100);
     const width = clampSeconds(((localEnd - localStart) / total) * 100, 0, 100 - left);
     const selected = item.id === cinemaState.selectedTimepointId;
-    const title = `${item.label} · 当前 CPL ${formatSeconds(localStart)}–${formatSeconds(localEnd)}`;
+    const title = `${item.label} · Current CPL ${formatSeconds(localStart)}–${formatSeconds(localEnd)}`;
     return [`
       <button
         type="button"
@@ -1550,7 +1550,7 @@ function renderProgressMarkers() {
     const sources = new Set(group.items.map((item) => item.source));
     const sourceClass = sources.size > 1 ? "mixed" : group.items[0].source;
     const selected = group.items.some((item) => item.id === cinemaState.selectedTimepointId);
-    const labels = group.items.map((item) => item.label).join("、");
+    const labels = group.items.map((item) => item.label).join(",");
     const title = `${formatSeconds(group.localSeconds)} · ${labels}`;
     const left = clampSeconds((group.localSeconds / total) * 100, 0, 100);
     return `
@@ -1580,13 +1580,13 @@ function openTimepointSeekDialog(id, edge = "start") {
   const currentCplIndex = getCurrentCplIndex();
   const target = item ? getTimepointTarget(item, edge) : null;
   if (!item || !target || target.cplIndex !== currentCplIndex || !Number.isFinite(target.localSeconds)) {
-    const positionLabel = item?.type === "range" ? `该时间段的${edge === "end" ? "结束" : "开始"}位置` : "该时间点";
-    renderCinemaError(`${positionLabel}不属于当前 CPL，不能执行定位。`);
+    const positionLabel = item?.type === "range" ? `This time range’s ${edge === "end" ? "End" : "Start"} Position` : "This cue";
+    renderCinemaError(`${positionLabel} does not belong to the current CPL, cannot seek.`);
     renderTimepointNavigation();
     return;
   }
   if (!canOperatePlayback()) {
-    renderCinemaError(getControlUnavailableReason() || "当前播放状态不可定位。");
+    renderCinemaError(getControlUnavailableReason() || "Cannot seek in the current playback state.");
     return;
   }
 
@@ -1646,7 +1646,7 @@ function getTimepointItems() {
         id: `playlist:${boundary.index}:${command?.markerUuid || commandIndex}`,
         source: "playlist",
         type: "command",
-        label: String(command?.annotationText || command?.label || `命令 ${commandIndex + 1}`),
+        label: String(command?.annotationText || command?.label || `Command ${commandIndex + 1}`),
         showSeconds: Number.isFinite(boundary.start) ? boundary.start + localSeconds : null,
         endSeconds: null,
         cplIndex: boundary.index,
@@ -1759,27 +1759,27 @@ function formatTimepointMeta(item) {
   if (item.type === "range") {
     if (!Number.isInteger(item.cplIndex) || !Number.isFinite(item.localSeconds)
       || !Number.isInteger(item.endCplIndex) || !Number.isFinite(item.endLocalSeconds)) {
-      return "放映模板时间段 · 无法映射到当前播放表";
+      return "Show template time ranges · Cannot be mapped to the current playlist";
     }
     if (item.cplIndex === item.endCplIndex) {
-      return `放映模板时间段 · CPL ${item.cplIndex + 1} 内 ${formatSeconds(item.localSeconds)}–${formatSeconds(item.endLocalSeconds)}`;
+      return `Show template time ranges · CPL ${item.cplIndex + 1} within ${formatSeconds(item.localSeconds)}–${formatSeconds(item.endLocalSeconds)}`;
     }
-    return `放映模板时间段 · 开始 CPL ${item.cplIndex + 1} ${formatSeconds(item.localSeconds)} · 结束 CPL ${item.endCplIndex + 1} ${formatSeconds(item.endLocalSeconds)}`;
+    return `Show template time ranges · Start CPL ${item.cplIndex + 1} ${formatSeconds(item.localSeconds)} · End CPL ${item.endCplIndex + 1} ${formatSeconds(item.endLocalSeconds)}`;
   }
   if (item.source === "schedule") {
     const mapped = Number.isInteger(item.cplIndex) && Number.isFinite(item.localSeconds)
-      ? `CPL ${item.cplIndex + 1} 内 ${formatSeconds(item.localSeconds)}`
-      : "无法映射到当前播放表";
-    return `放映模板 · ${mapped}`;
+      ? `CPL ${item.cplIndex + 1} within ${formatSeconds(item.localSeconds)}`
+      : "Cannot be mapped to the current playlist";
+    return `Show template · ${mapped}`;
   }
-  return `播放表命令 · CPL ${item.cplIndex + 1} 内 ${formatSeconds(item.localSeconds)}`;
+  return `Playlist commands · CPL ${item.cplIndex + 1} within ${formatSeconds(item.localSeconds)}`;
 }
 
 function getSchedulePointTypeLabel(type) {
-  if (type === "head") return "片头时间点";
-  if (type === "tail") return "片尾时间点";
-  if (type === "range") return "放映时间段";
-  return "放映时间点";
+  if (type === "head") return "Opening cues";
+  if (type === "tail") return "Ending cues";
+  if (type === "range") return "Show time ranges";
+  return "Show cues";
 }
 
 function getTimepointTarget(item, edge = "start") {
@@ -1817,14 +1817,14 @@ function isTimepointInCpl(item, cplIndex) {
 
 function getTimepointJumpUnavailableReason(target, currentCplIndex) {
   if (target.mappingUnavailable || !Number.isInteger(target.cplIndex)) {
-    return "无法将整场时间换算到当前播放表的 CPL。";
+    return "Cannot map the show time to a CPL in the current playlist.";
   }
   if (target.cplIndex !== currentCplIndex) {
     return currentCplIndex >= 0
-      ? `该位置属于 CPL ${target.cplIndex + 1}，当前正在播放 CPL ${currentCplIndex + 1}。`
-      : "当前 CPL 尚未确定。";
+      ? `This position belongs to CPL ${target.cplIndex + 1}; currently playing CPL ${currentCplIndex + 1}.`
+      : "Current CPL is not determined yet.";
   }
-  return getControlUnavailableReason() || "当前播放状态不可定位。";
+  return getControlUnavailableReason() || "Cannot seek in the current playback state.";
 }
 
 function getScheduleActions(scheduleId) {
@@ -1833,13 +1833,13 @@ function getScheduleActions(scheduleId) {
 
 function getScheduleStatusDisplay(status) {
   return {
-    preparing: { label: "准备载入", icon: "fa-spinner", tone: "preparing" },
-    ready: { label: "待开场", icon: "fa-circle-check", tone: "ready" },
-    playing: { label: "场次进行中", icon: "fa-circle-play", tone: "playing" },
-    manual_hold: { label: "人工干预", icon: "fa-hand", tone: "hold" },
-    monitor_lost: { label: "监控中断", icon: "fa-triangle-exclamation", tone: "warning" },
-    transitioning: { label: "检测中", icon: "fa-repeat", tone: "transitioning" },
-  }[status] || { label: "排程中", icon: "fa-clock", tone: "ready" };
+    preparing: { label: "Preparing to load", icon: "fa-spinner", tone: "preparing" },
+    ready: { label: "Upcoming", icon: "fa-circle-check", tone: "ready" },
+    playing: { label: "Show in progress", icon: "fa-circle-play", tone: "playing" },
+    manual_hold: { label: "Manual intervention", icon: "fa-hand", tone: "hold" },
+    monitor_lost: { label: "Monitoring interrupted", icon: "fa-triangle-exclamation", tone: "warning" },
+    transitioning: { label: "Checking", icon: "fa-repeat", tone: "transitioning" },
+  }[status] || { label: "Scheduled", icon: "fa-clock", tone: "ready" };
 }
 
 function renderPlaybackInfo() {
@@ -2100,12 +2100,12 @@ function renderLoadDialog() {
     return;
   }
 
-  cinemaDom.loadDialogFields["show-title"].textContent = preserveVisibleSpaces(show.title || "未命名放映表");
+  cinemaDom.loadDialogFields["show-title"].textContent = preserveVisibleSpaces(show.title || "Untitled show playlist");
   cinemaDom.loadDialogList.replaceChildren();
 
   const inspection = cinemaState.pendingLoadInspection;
   if (!inspection) {
-    cinemaDom.loadDialogList.appendChild(createEmptyBlock("正在加载 CPL 校验结果...", "cinema-cpl-empty"));
+    cinemaDom.loadDialogList.appendChild(createEmptyBlock("Loading CPL validation results...", "cinema-cpl-empty"));
   } else {
     const fragment = document.createDocumentFragment();
     for (const item of inspection.cpls) {
@@ -2165,14 +2165,14 @@ function renderExitScheduleDialog() {
     }
     if (confirmButton) {
       confirmButton.disabled = true;
-      confirmButton.innerHTML = "确认退出";
+      confirmButton.innerHTML = "Confirm exit";
     }
     return;
   }
 
   const entry = getScheduleEntry(runtime.scheduleId);
   const status = getScheduleStatusDisplay(runtime.status);
-  const title = entry?.filmName || "当前排程";
+  const title = entry?.filmName || "Current schedule";
   const startTime = entry?.startTime ? formatDateTimeShort(entry.startTime) : "--:--";
   const position = Number.isFinite(runtime.lastPositionSeconds)
     ? formatSeconds(runtime.lastPositionSeconds)
@@ -2183,13 +2183,13 @@ function renderExitScheduleDialog() {
   }
   if (cinemaDom.exitScheduleDialogFields["exit-schedule-meta"]) {
     cinemaDom.exitScheduleDialogFields["exit-schedule-meta"].textContent =
-      `开场 ${startTime} · ${status.label} · 位置 ${position}`;
+      `Showtime ${startTime} · ${status.label} · Position ${position}`;
   }
   if (confirmButton) {
     confirmButton.disabled = cinemaState.scheduleMonitorExitBusy;
     confirmButton.innerHTML = cinemaState.scheduleMonitorExitBusy
-      ? '<span class="loading loading-spinner loading-sm"></span>正在退出'
-      : "确认退出";
+      ? '<span class="loading loading-spinner loading-sm"></span>Exiting'
+      : "Confirm exit";
   }
 }
 
@@ -2200,8 +2200,8 @@ function createCplItemNode({ title, valid = false, current = false }) {
   node.querySelector('[data-role="title"]').textContent = title;
   if (statusIcon) {
     statusIcon.className = `fas ${valid ? "fa-circle-check is-valid" : "fa-circle-xmark is-invalid"}`;
-    statusIcon.title = valid ? "校验通过" : "校验失败";
-    statusIcon.setAttribute("aria-label", valid ? "校验通过" : "校验失败");
+    statusIcon.title = valid ? "Validated" : "Validation failed";
+    statusIcon.setAttribute("aria-label", valid ? "Validated" : "Validation failed");
   }
   return node;
 }

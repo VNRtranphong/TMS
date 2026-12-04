@@ -130,7 +130,7 @@ function bindPlaylistEvents() {
   playlistDom.refreshButton?.addEventListener("click", async () => {
     await loadPlaylistData(true);
     await reloadCurrentPlaylistShow();
-    toast.info("已刷新设备数据。");
+    toast.info("Device data refreshed.");
   });
 
   playlistDom.newButton?.addEventListener("click", () => {
@@ -379,7 +379,7 @@ async function loadPlaylistData(force = false) {
     playlistState.cpls = [];
     playlistState.commands = [];
     resetPlaylistEditor();
-    renderError(getHallStatusErrorMessage(error, "读取播放表数据失败。"));
+    renderError(getHallStatusErrorMessage(error, "Failed to read playlist data."));
   } finally {
     setBusy(false);
   }
@@ -414,7 +414,7 @@ function renderPlaylistPage() {
 
 function renderHallName() {
   const hall = getSelectedPlaylistHall();
-  setText(playlistDom.hallName, hall?.registration?.hallName || playlistState.hallId || "未选择影厅");
+  setText(playlistDom.hallName, hall?.registration?.hallName || playlistState.hallId || "No hall selected");
 }
 
 function getDefaultPlaylistShowUuid() {
@@ -445,7 +445,7 @@ function renderShowSelect() {
   }
 
   playlistDom.showSelect.replaceChildren();
-  playlistDom.showSelect.appendChild(createOption("", "请选择放映表"));
+  playlistDom.showSelect.appendChild(createOption("", "Select a show playlist"));
   for (const show of playlistState.shows) {
     const option = createOption(show.showUuid, show.title || "UNTITLED");
     option.selected = show.showUuid === playlistState.editor.showUuid;
@@ -463,7 +463,7 @@ function renderAssets() {
 function renderCplAssets() {
   playlistDom.cplList.replaceChildren();
   if (playlistState.cpls.length === 0) {
-    playlistDom.cplList.appendChild(createEmpty("当前影厅没有可拖入的 CPL。"));
+    playlistDom.cplList.appendChild(createEmpty("This hall has no CPLs to drag in."));
     return;
   }
 
@@ -472,7 +472,7 @@ function renderCplAssets() {
     const meta = [formatSeconds(cpl.durationSeconds), cpl.contentKind || "CPL"];
     const aspectLabel = getCplAspectRatioLabel(cpl);
     if (aspectLabel) {
-      meta.push(`画幅 ${aspectLabel}`);
+      meta.push(`Aspect ratio ${aspectLabel}`);
     }
     const node = document.createElement("div");
     node.className = "playlist-asset-card";
@@ -491,7 +491,7 @@ function renderCplAssets() {
 function renderCommandAssets() {
   playlistDom.commandList.replaceChildren();
   if (playlistState.commands.length === 0) {
-    playlistDom.commandList.appendChild(createEmpty("当前影厅没有可用自动化命令。"));
+    playlistDom.commandList.appendChild(createEmpty("This hall has no automation commands."));
     return;
   }
 
@@ -517,7 +517,7 @@ function renderTimeline() {
   setText(playlistDom.timelineSummary, `${playlistState.editor.segments.length} CPL · ${formatSeconds(totalDuration)}`);
 
   if (playlistState.editor.segments.length === 0) {
-    playlistDom.timeline.appendChild(createEmpty("将左侧 CPL 拖到这里开始编排。", "playlist-empty playlist-timeline-empty"));
+    playlistDom.timeline.appendChild(createEmpty("Drag a CPL from the left here to start building.", "playlist-empty playlist-timeline-empty"));
     return;
   }
 
@@ -545,10 +545,10 @@ function createSegmentNode(segment, index) {
       <span class="playlist-segment-time">${escapeHtml(formatTimelineDuration(duration))}</span>
     </button>
     <div class="playlist-segment-markers"></div>
-    <div class="playlist-segment-actions" aria-label="CPL 操作">
-      <button type="button" data-move-segment="left" data-segment-index="${index}" title="左移"><i class="fas fa-arrow-left"></i></button>
-      <button type="button" data-move-segment="right" data-segment-index="${index}" title="右移"><i class="fas fa-arrow-right"></i></button>
-      <button type="button" data-remove-segment="${index}" title="移除 CPL"><i class="fas fa-trash"></i></button>
+    <div class="playlist-segment-actions" aria-label="CPL Actions">
+      <button type="button" data-move-segment="left" data-segment-index="${index}" title="Move left"><i class="fas fa-arrow-left"></i></button>
+      <button type="button" data-move-segment="right" data-segment-index="${index}" title="Move right"><i class="fas fa-arrow-right"></i></button>
+      <button type="button" data-remove-segment="${index}" title="Remove CPL"><i class="fas fa-trash"></i></button>
     </div>
   `;
 
@@ -560,7 +560,7 @@ function createSegmentNode(segment, index) {
   } else {
     const empty = document.createElement("span");
     empty.className = "playlist-marker-empty";
-    empty.textContent = "拖入命令";
+    empty.textContent = "Drag in commands";
     markers.appendChild(empty);
   }
 
@@ -589,8 +589,8 @@ function createMarkerNode(cluster, segmentIndex, durationSeconds) {
 function renderCplInfo() {
   const segment = playlistState.editor.segments[playlistState.selectedSegmentIndex];
   if (!segment) {
-    setText(playlistDom.selectedCplIndex, "未选择");
-    playlistDom.cplInfo.innerHTML = `<div class="playlist-empty">选择时间轴上的 CPL 后查看详细信息。</div>`;
+    setText(playlistDom.selectedCplIndex, "Not selected");
+    playlistDom.cplInfo.innerHTML = `<div class="playlist-empty">Select a CPL on the timeline to see details.</div>`;
     return;
   }
 
@@ -603,19 +603,19 @@ function renderCplInfo() {
     </div>
     <dl class="playlist-cpl-info-grid">
       <dt>UUID</dt><dd>${escapeHtml(segment.cplUuid)}</dd>
-      <dt>视觉</dt><dd>${escapeHtml(formatCplDimensionMode(cpl))}</dd>
-      <dt>分辨率</dt><dd>${escapeHtml(formatCplResolution(cpl))}</dd>
-      <dt>画幅</dt><dd>${escapeHtml(getCplAspectRatioLabel(cpl) || "-")}</dd>
-      <dt>时长</dt><dd>${escapeHtml(formatSeconds(getCplDurationSeconds(segment.cplUuid)))}</dd>
-      <dt>帧数</dt><dd>${escapeHtml(cpl?.durationFrames || "-")}</dd>
+      <dt>Format</dt><dd>${escapeHtml(formatCplDimensionMode(cpl))}</dd>
+      <dt>Resolution</dt><dd>${escapeHtml(formatCplResolution(cpl))}</dd>
+      <dt>Aspect ratio</dt><dd>${escapeHtml(getCplAspectRatioLabel(cpl) || "-")}</dd>
+      <dt>Duration</dt><dd>${escapeHtml(formatSeconds(getCplDurationSeconds(segment.cplUuid)))}</dd>
+      <dt>Frames</dt><dd>${escapeHtml(cpl?.durationFrames || "-")}</dd>
       <dt>EditRate</dt><dd>${escapeHtml(cpl?.editRate || "-")}</dd>
-      <dt>类型</dt><dd>${escapeHtml(cpl?.contentKind || "-")}</dd>
+      <dt>Type</dt><dd>${escapeHtml(cpl?.contentKind || "-")}</dd>
       <dt>Issuer</dt><dd>${escapeHtml(cpl?.issuer || "-")}</dd>
     </dl>
     <div class="playlist-cpl-command-editor">
-      <div class="playlist-cpl-info-subhead">命令标记</div>
+      <div class="playlist-cpl-info-subhead">Command markers</div>
       <div class="playlist-cpl-command-drop" data-drop-zone="segment-command" data-segment-index="${playlistState.selectedSegmentIndex}">
-        ${segment.commands?.length ? "" : '<div class="playlist-empty">将左侧命令拖到这里或拖到时间轴 CPL 上。</div>'}
+        ${segment.commands?.length ? "" : '<div class="playlist-empty">Drag a command from the left here or onto a CPL in the timeline.</div>'}
       </div>
     </div>
   `;
@@ -639,23 +639,23 @@ function createCommandEditorNode(command, segmentIndex, commandIndex) {
   node.dataset.commandEditMode = mode;
   node.innerHTML = `
     <strong title="${escapeHtml(command.label)}">${escapeHtml(command.label)}</strong>
-    <div class="playlist-command-mode" role="group" aria-label="命令时间编辑方式">
-      <button type="button" class="btn btn-xs ${mode === "timecode" ? "btn-primary" : "btn-outline"}" data-command-mode="timecode" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">时间码</button>
-      <button type="button" class="btn btn-xs ${mode === "frames" ? "btn-primary" : "btn-outline"}" data-command-mode="frames" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">帧</button>
+    <div class="playlist-command-mode" role="group" aria-label="Command time editing mode">
+      <button type="button" class="btn btn-xs ${mode === "timecode" ? "btn-primary" : "btn-outline"}" data-command-mode="timecode" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">Timecode</button>
+      <button type="button" class="btn btn-xs ${mode === "frames" ? "btn-primary" : "btn-outline"}" data-command-mode="frames" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">frames</button>
     </div>
     <div class="playlist-command-time-fields">
       <div class="playlist-command-timecode-panel" ${mode === "timecode" ? "" : "hidden"}>
-        ${renderTimecodePartInput("hours", parts.hours, 0, maxHours, segmentIndex, commandIndex, "时")}
+        ${renderTimecodePartInput("hours", parts.hours, 0, maxHours, segmentIndex, commandIndex, "h")}
         <span class="playlist-timecode-separator">:</span>
-        ${renderTimecodePartInput("minutes", parts.minutes, 0, 59, segmentIndex, commandIndex, "分")}
+        ${renderTimecodePartInput("minutes", parts.minutes, 0, 59, segmentIndex, commandIndex, "min")}
         <span class="playlist-timecode-separator">:</span>
-        ${renderTimecodePartInput("seconds", parts.seconds, 0, 59, segmentIndex, commandIndex, "秒")}
+        ${renderTimecodePartInput("seconds", parts.seconds, 0, 59, segmentIndex, commandIndex, "s")}
         <span class="playlist-timecode-bracket">[</span>
-        ${renderTimecodePartInput("frames", parts.frames, 0, frameMax, segmentIndex, commandIndex, "帧")}
+        ${renderTimecodePartInput("frames", parts.frames, 0, frameMax, segmentIndex, commandIndex, "frames")}
         <span class="playlist-timecode-bracket">]</span>
       </div>
       <label class="playlist-command-frame-panel" ${mode === "frames" ? "" : "hidden"}>
-        <span>总帧</span>
+        <span>Total frames</span>
         <input
           class="input input-bordered input-xs"
           type="number"
@@ -670,9 +670,9 @@ function createCommandEditorNode(command, segmentIndex, commandIndex) {
       </label>
     </div>
     <div class="playlist-command-actions">
-      <button type="button" class="btn btn-xs btn-outline" data-command-shortcut="head" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">片头</button>
-      <button type="button" class="btn btn-xs btn-outline" data-command-shortcut="tail" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}" ${maxFrames > 0 ? "" : "disabled"}>片尾</button>
-      <button type="button" class="btn btn-xs btn-ghost" data-remove-command="1" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}" title="移除命令">
+      <button type="button" class="btn btn-xs btn-outline" data-command-shortcut="head" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}">Opening</button>
+      <button type="button" class="btn btn-xs btn-outline" data-command-shortcut="tail" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}" ${maxFrames > 0 ? "" : "disabled"}>Ending</button>
+      <button type="button" class="btn btn-xs btn-ghost" data-remove-command="1" data-segment-index="${segmentIndex}" data-command-index="${commandIndex}" title="Remove command">
         <i class="fas fa-xmark"></i>
       </button>
     </div>
@@ -716,7 +716,7 @@ async function openPlaylistShow(showUuid) {
     playlistState.selectedSegmentIndex = playlistState.editor.segments.length > 0 ? 0 : -1;
     renderPlaylistPage();
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "读取播放表失败。");
+    renderError(error instanceof Error ? error.message : "Failed to read playlist.");
   } finally {
     setBusy(false);
   }
@@ -742,9 +742,9 @@ async function saveCurrentPlaylist() {
     invalidateFilmPlaybackPlaylistCache();
     await loadPlaylistData(true);
     renderPlaylistPage();
-    toast.success("播放表已保存到 GDC。");
+    toast.success("Playlist saved to GDC.");
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "保存播放表失败。");
+    renderError(error instanceof Error ? error.message : "Failed to save playlist.");
   } finally {
     setBusy(false);
   }
@@ -755,7 +755,7 @@ async function deleteCurrentPlaylist() {
   if (!playlistState.hallId || !showUuid) {
     return;
   }
-  if (!window.confirm("确认删除这个放映表？不会删除 CPL 内容。")) {
+  if (!window.confirm("Delete this show playlist? CPL content will not be deleted.")) {
     return;
   }
 
@@ -771,9 +771,9 @@ async function deleteCurrentPlaylist() {
     invalidateFilmPlaybackPlaylistCache();
     await loadPlaylistData(true);
     renderPlaylistPage();
-    toast.success("放映表已删除。");
+    toast.success("Show playlist deleted.");
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "删除放映表失败。");
+    renderError(error instanceof Error ? error.message : "Failed to delete show playlist.");
   } finally {
     setBusy(false);
   }
@@ -791,7 +791,7 @@ function copyCurrentPlaylist() {
     title: createCopyTitle(playlistState.editor.title),
   };
   renderPlaylistPage();
-  toast.success("已复制为新的未保存放映表。");
+  toast.success("Copied as a new unsaved show playlist.");
 }
 
 async function validateCurrentPlaylist() {
@@ -807,12 +807,12 @@ async function validateCurrentPlaylist() {
       {},
     );
     if (payload.validation?.ok) {
-      toast.success("播放表校验通过。", { title: "校验通过" });
+      toast.success("Playlist validated.", { title: "Validated" });
     } else {
-      toast.warning("播放表校验未通过，请检查 CPL/KDM。", { title: "校验未通过" });
+      toast.warning("Playlist validation failed; check CPLs/KDMs.", { title: "Validation failed" });
     }
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "校验播放表失败。");
+    renderError(error instanceof Error ? error.message : "Failed to validate playlist.");
   } finally {
     setBusy(false);
   }
@@ -839,7 +839,7 @@ async function advanceCopyWizard() {
 
   if (playlistState.copyWizard.step === 1) {
     if (!playlistState.copyWizard.sourceShowUuid) {
-      renderError("请先选择要复制的放映表。");
+      renderError("Select a show playlist to copy first.");
       return;
     }
     playlistState.copyWizard.step = 2;
@@ -849,7 +849,7 @@ async function advanceCopyWizard() {
 
   if (playlistState.copyWizard.step === 2) {
     if (!playlistState.copyWizard.targetHallId) {
-      renderError("请选择一个在线目标影厅。");
+      renderError("Select an online target hall.");
       return;
     }
     await checkCopyWizardShow();
@@ -870,7 +870,7 @@ async function checkCopyWizardShow() {
     playlistState.copyWizard.check = payload.check || null;
     playlistState.copyWizard.step = 3;
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "检查目标影厅失败。");
+    renderError(error instanceof Error ? error.message : "Failed to check target hall.");
   } finally {
     playlistState.copyWizard.busy = false;
     renderCopyWizard();
@@ -893,9 +893,9 @@ async function importCopyWizardShow() {
     });
     invalidateFilmPlaybackPlaylistCache();
     closeCopyWizard();
-    toast.success("放映表已导入目标影厅。");
+    toast.success("Show playlist imported to the target hall.");
   } catch (error) {
-    renderError(error instanceof Error ? error.message : "导入放映表失败。");
+    renderError(error instanceof Error ? error.message : "Failed to import show playlist.");
   } finally {
     playlistState.copyWizard.busy = false;
     renderCopyWizard();
@@ -908,7 +908,7 @@ function renderCopyWizard() {
   }
 
   const step = playlistState.copyWizard.step;
-  setText(playlistDom.copyWizardSubtitle, ["选择放映表", "选择在线目标影厅", "检查目标影厅内容"][step - 1] || "");
+  setText(playlistDom.copyWizardSubtitle, ["Select show playlist", "Select an online target hall", "Check target hall content"][step - 1] || "");
 
   if (step === 1) {
     renderCopyWizardShowStep();
@@ -925,15 +925,15 @@ function renderCopyWizard() {
     || (step === 2 && !playlistState.copyWizard.targetHallId);
   playlistDom.copyWizardImport.hidden = step !== 3;
   playlistDom.copyWizardImport.disabled = playlistState.copyWizard.busy || !playlistState.copyWizard.check?.canImport;
-  playlistDom.copyWizardImport.textContent = playlistState.copyWizard.busy ? "处理中" : "导入";
+  playlistDom.copyWizardImport.textContent = playlistState.copyWizard.busy ? "Processing" : "Import";
 }
 
 function renderCopyWizardShowStep() {
   playlistDom.copyWizardBody.innerHTML = `
     <label class="playlist-copy-field">
-      <span>放映表</span>
+      <span>Show playlist</span>
       <select class="select select-bordered" data-copy-source-show>
-        <option value="">请选择放映表</option>
+        <option value="">Select a show playlist</option>
         ${playlistState.shows.map((show) => `
           <option value="${escapeHtml(show.showUuid)}" title="${escapeHtml(show.title || "UNTITLED")}" ${show.showUuid === playlistState.copyWizard.sourceShowUuid ? "selected" : ""}>
             ${escapeHtmlPreservingSpaces(show.title || "UNTITLED")}
@@ -948,9 +948,9 @@ function renderCopyWizardHallStep() {
   const halls = getOnlineTargetHalls();
   playlistDom.copyWizardBody.innerHTML = `
     <label class="playlist-copy-field">
-      <span>目标影厅</span>
+      <span>Target hall</span>
       <select class="select select-bordered" data-copy-target-hall ${halls.length ? "" : "disabled"}>
-        ${halls.length ? "" : '<option value="">没有其它在线影厅</option>'}
+        ${halls.length ? "" : '<option value="">No other halls online</option>'}
         ${halls.map((hall) => `
           <option value="${escapeHtml(hall.registration.hallId)}" ${hall.registration.hallId === playlistState.copyWizard.targetHallId ? "selected" : ""}>
             ${escapeHtml(hall.registration.hallName || hall.registration.hallId)}
@@ -958,19 +958,19 @@ function renderCopyWizardHallStep() {
         `).join("")}
       </select>
     </label>
-    <p class="playlist-copy-hint">只显示当前在线且不是当前页面的影厅。</p>
+    <p class="playlist-copy-hint">Only shows halls that are online and not the current one.</p>
   `;
 }
 
 function renderCopyWizardCheckStep() {
   const check = playlistState.copyWizard.check;
   if (playlistState.copyWizard.busy && !check) {
-    playlistDom.copyWizardBody.innerHTML = `<div class="playlist-copy-loading"><span class="loading loading-spinner loading-sm"></span> 正在检查目标影厅...</div>`;
+    playlistDom.copyWizardBody.innerHTML = `<div class="playlist-copy-loading"><span class="loading loading-spinner loading-sm"></span> Checking target hall...</div>`;
     return;
   }
 
   if (!check) {
-    playlistDom.copyWizardBody.innerHTML = `<div class="playlist-empty">尚未完成检查。</div>`;
+    playlistDom.copyWizardBody.innerHTML = `<div class="playlist-empty">Check not completed yet.</div>`;
     return;
   }
 
@@ -980,11 +980,11 @@ function renderCopyWizardCheckStep() {
   playlistDom.copyWizardBody.innerHTML = `
     <div class="playlist-copy-summary ${check.canImport ? "is-ok" : "is-blocked"}">
       <i class="fas ${check.canImport ? "fa-circle-check" : "fa-circle-exclamation"}"></i>
-      <span>${check.canImport ? "目标影厅内容完整，可以导入。" : "目标影厅暂不能导入，请处理以下问题。"}</span>
+      <span>${check.canImport ? "Target hall has all required content; ready to import." : "Cannot import to the target hall yet; fix the following issues."}</span>
     </div>
-    ${renderCopyIssueList("同名放映表", conflicts.map((show) => show.title || show.showUuid))}
-    ${renderCopyIssueList("缺失 CPL", missingCpls.map((cpl) => `${cpl.title || "CPL"} · ${cpl.cplUuid}`))}
-    ${renderCopyIssueList("缺失命令", missingCommands)}
+    ${renderCopyIssueList("Show playlist with the same name", conflicts.map((show) => show.title || show.showUuid))}
+    ${renderCopyIssueList("Missing CPL", missingCpls.map((cpl) => `${cpl.title || "CPL"} · ${cpl.cplUuid}`))}
+    ${renderCopyIssueList("Missing commands", missingCommands)}
   `;
 }
 
@@ -993,7 +993,7 @@ function renderCopyIssueList(title, items) {
     return `
       <section class="playlist-copy-check-section is-ok">
         <h4>${escapeHtml(title)}</h4>
-        <p><i class="fas fa-check"></i> 无问题</p>
+        <p><i class="fas fa-check"></i> No issues</p>
       </section>
     `;
   }
@@ -1053,7 +1053,7 @@ function handleDrop(dropTarget, rawData, event) {
       return;
     }
     if (CHINESE_TEXT_PATTERN.test(data.commandLabel || "")) {
-      renderError("自动化指令包含中文，不能写入播放表 XML。");
+      renderError("Automation command contains Chinese and cannot be written to playlist XML.");
       return;
     }
     segment.commands.push(createCommand(data.commandLabel));
@@ -1211,17 +1211,17 @@ function cloneCommands(commands) {
 
 function validateEditorForSave() {
   if (!playlistState.hallId) {
-    return "请先选择影厅。";
+    return "Select a hall first.";
   }
   if (!playlistState.editor.title.trim()) {
-    return "播放表名称不能为空。";
+    return "Playlist name cannot be empty.";
   }
   const xmlTextError = validateEditorXmlText(playlistState.editor);
   if (xmlTextError) {
     return xmlTextError;
   }
   if (playlistState.editor.segments.length === 0) {
-    return "播放表至少需要一个 CPL。";
+    return "A playlist needs at least one CPL.";
   }
   return "";
 }
@@ -1229,21 +1229,21 @@ function validateEditorForSave() {
 function validateEditorXmlText(editor) {
   const title = editor.title.trim();
   if (CHINESE_TEXT_PATTERN.test(title)) {
-    return "播放表名称不能包含中文。";
+    return "Playlist name cannot contain Chinese.";
   }
   if (!SHOW_TITLE_PATTERN.test(title)) {
-    return "播放表名称只能包含英文、数字、空格以及 ,./-_@#%。";
+    return "Playlist name can only contain English letters, digits, spaces and ,./-_@#%.";
   }
   if (CHINESE_TEXT_PATTERN.test(editor.issuer || "")) {
-    return "Issuer 不能包含中文。";
+    return "Issuer cannot contain Chinese.";
   }
   if (CHINESE_TEXT_PATTERN.test(editor.creator || "")) {
-    return "Creator 不能包含中文。";
+    return "Creator cannot contain Chinese.";
   }
   for (const segment of editor.segments) {
     for (const command of segment.commands || []) {
       if (CHINESE_TEXT_PATTERN.test(command.label || "") || CHINESE_TEXT_PATTERN.test(command.annotationText || "")) {
-        return `自动化指令“${command.label || ""}”包含中文，不能写入播放表 XML。`;
+        return `Automation command “${command.label || ""}“ contains Chinese and cannot be written to playlist XML.`;
       }
     }
   }

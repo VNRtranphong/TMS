@@ -1,11 +1,11 @@
 <div class="kdm-shell hall-log-shell" data-bound="false">
   <section class="kdm-page-head">
     <div>
-      <h2 class="text-3xl font-bold">GDC 日志</h2>
+      <h2 class="text-3xl font-bold">GDC Logs</h2>
       <p class="mt-1 text-sm text-base-content/60">
-        <span data-hall-log-field="hall-name">当前影厅</span>
+        <span data-hall-log-field="hall-name">Current hall</span>
         <span class="mx-1">/</span>
-        GDC 事件日志
+        GDC Event log
       </p>
     </div>
 
@@ -13,14 +13,14 @@
       <input id="hallLogDate" type="date" class="input input-bordered input-sm" data-hall-log-date>
       <button id="hallLogRefresh" type="button" class="btn btn-primary btn-sm gap-2">
         <i class="fas fa-magnifying-glass"></i>
-        获取日志
+        Get logs
       </button>
     </div>
   </section>
 
   <section id="hallLogStatus" class="alert alert-info">
     <i class="fas fa-circle-info"></i>
-    <span>正在加载 GDC 日志...</span>
+    <span>Loading GDC logs...</span>
   </section>
 
   <section class="kdm-stats-grid">
@@ -29,9 +29,9 @@
         <div class="stat-figure text-primary">
           <i class="fas fa-file-lines text-2xl"></i>
         </div>
-        <div class="stat-title">日志日期</div>
+        <div class="stat-title">Log date</div>
         <div id="hallLogDateStat" class="stat-value text-primary hall-log-stat-value">-</div>
-        <div class="stat-desc">GET_EVENT_LOGS 查询日期</div>
+        <div class="stat-desc">GET_EVENT_LOGS Query date</div>
       </div>
     </div>
 
@@ -40,9 +40,9 @@
         <div class="stat-figure text-success">
           <i class="fas fa-list text-2xl"></i>
         </div>
-        <div class="stat-title">事件数</div>
+        <div class="stat-title">Events</div>
         <div id="hallLogCount" class="stat-value text-success">-</div>
-        <div class="stat-desc">GDC 返回 event 节点数量</div>
+        <div class="stat-desc">GDC Number of event nodes returned</div>
       </div>
     </div>
 
@@ -51,9 +51,9 @@
         <div class="stat-figure text-info">
           <i class="fas fa-server text-2xl"></i>
         </div>
-        <div class="stat-title">GDC 状态</div>
+        <div class="stat-title">GDC Status</div>
         <div id="hallLogOnlineState" class="stat-value text-info hall-log-stat-value">-</div>
-        <div class="stat-desc">放映服务器连接状态</div>
+        <div class="stat-desc">Projection server connection status</div>
       </div>
     </div>
   </section>
@@ -64,10 +64,10 @@
         <div>
           <h3 class="card-title text-xl">
             <i class="fas fa-clock-rotate-left"></i>
-            事件日志
+            Event log
           </h3>
         </div>
-        <span id="hallLogBadge" class="badge badge-ghost">未加载</span>
+        <span id="hallLogBadge" class="badge badge-ghost">Not loaded</span>
       </div>
 
       <div id="hallLogList" class="hall-log-list"></div>

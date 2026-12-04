@@ -31,7 +31,7 @@ export function initSetupWizard() {
       setupState.adoptedExistingDatabase = false;
       setupState.tests[0] = false;
       setupState.tests[1] = false;
-      setAdoptResult("", "验证通过后会直接使用该 TMS 数据库。");
+      setAdoptResult("", "Once verified, this TMS database will be used as is.");
       updateSetupNextState();
     });
   });
@@ -114,8 +114,8 @@ function renderSetupStep() {
 
   back.disabled = setupState.step === 0;
   next.innerHTML = setupState.step === 2
-    ? '进入系统 <i class="fas fa-check"></i>'
-    : '下一步 <i class="fas fa-angle-right"></i>';
+    ? 'Enter system <i class="fas fa-check"></i>'
+    : 'Next <i class="fas fa-angle-right"></i>';
 
   updateSetupNextState();
 }
@@ -136,8 +136,8 @@ function updateSetupNextState() {
 async function testSetupStep(step) {
   const button = document.querySelector(`[data-test-step="${step}"]`);
   button.disabled = true;
-  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 处理中';
-  setTestResult(step, "", step === 0 ? "正在检查数据库..." : "正在保存管理员账号...");
+  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Processing';
+  setTestResult(step, "", step === 0 ? "Checking database..." : "Saving administrator account...");
 
   try {
     if (step === 0) {
@@ -154,7 +154,7 @@ async function testSetupStep(step) {
       setupState.tests[1] = true;
       setAuthenticatedUser(result.user);
       updateUserDisplay(result.user?.username);
-      setTestResult(1, "success", "管理员账号已创建，可以继续下一步。");
+      setTestResult(1, "success", "Administrator account created; you can continue.");
     }
 
     button.innerHTML = getSetupTestButtonLabel(step, true);
@@ -162,7 +162,7 @@ async function testSetupStep(step) {
     void saveCurrentDraft();
   } catch (error) {
     setupState.tests[step] = false;
-    setTestResult(step, "error", error instanceof Error ? error.message : "操作失败。");
+    setTestResult(step, "error", error instanceof Error ? error.message : "Operation failed.");
     button.innerHTML = getSetupTestButtonLabel(step, false);
     updateSetupNextState();
   } finally {
@@ -173,8 +173,8 @@ async function testSetupStep(step) {
 async function adoptExistingDatabase() {
   const button = document.getElementById("adoptDatabaseButton");
   button.disabled = true;
-  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 验证中';
-  setAdoptResult("", "正在验证已有管理员账号...");
+  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Verifying';
+  setAdoptResult("", "Verifying existing administrator account...");
 
   try {
     const result = await apiPost("/api/setup/database/adopt", {
@@ -187,44 +187,44 @@ async function adoptExistingDatabase() {
     setupState.adoptedExistingDatabase = true;
     setAuthenticatedUser(result.user);
     updateUserDisplay(result.user?.username);
-    setTestResult(0, "success", "已有 TMS 数据库验证通过，可以继续。");
-    setAdoptResult("success", "验证通过，系统将继续使用该数据库。");
+    setTestResult(0, "success", "Existing TMS database verified; you can continue.");
+    setAdoptResult("success", "Verified; the system will keep using this database.");
     updateSetupNextState();
   } catch (error) {
     setupState.tests[0] = false;
     setupState.tests[1] = false;
     setupState.adoptedExistingDatabase = false;
-    setAdoptResult("error", error instanceof Error ? error.message : "验证失败。");
+    setAdoptResult("error", error instanceof Error ? error.message : "Verification failed.");
     updateSetupNextState();
   } finally {
     button.disabled = false;
-    button.innerHTML = '<i class="fas fa-key"></i> 验证并使用此数据库';
+    button.innerHTML = '<i class="fas fa-key"></i> Verify and use this database';
   }
 }
 
 function getSetupTestButtonLabel(step, retest) {
   if (step === 0) {
     return retest
-      ? '<i class="fas fa-plug"></i> 重新检查数据库'
-      : '<i class="fas fa-plug"></i> 检查并初始化数据库';
+      ? '<i class="fas fa-plug"></i> Check database again'
+      : '<i class="fas fa-plug"></i> Check and initialize database';
   }
 
   return retest
-    ? '<i class="fas fa-floppy-disk"></i> 重新保存管理员账号'
-    : '<i class="fas fa-floppy-disk"></i> 保存管理员账号';
+    ? '<i class="fas fa-floppy-disk"></i> Save administrator account again'
+    : '<i class="fas fa-floppy-disk"></i> Save administrator account';
 }
 
 function getDatabaseStatusMessage(result) {
   if (result.status === "tms-existing") {
-    return "检测到已有 TMS 数据库。请验证该库中的管理员账号后继续。";
+    return "Existing TMS database detected. Verify an administrator account from it to continue.";
   }
   if (result.status === "missing") {
-    return "数据库不存在，已创建并初始化为 TMS 数据库。";
+    return "Database did not exist; it was created and initialized as a TMS database.";
   }
   if (result.status === "empty") {
-    return "空数据库已初始化为 TMS 数据库。";
+    return "Empty database initialized as a TMS database.";
   }
-  return "数据库连接测试通过。";
+  return "Database connection test passed.";
 }
 
 async function saveCurrentDraft() {
@@ -251,7 +251,7 @@ async function completeSetup() {
     window.location.replace("#/home");
   } catch (error) {
     next.disabled = false;
-    setTestResult(2, "error", error instanceof Error ? error.message : "保存初始化状态失败。");
+    setTestResult(2, "error", error instanceof Error ? error.message : "Failed to save setup status.");
   }
 }
 
@@ -261,7 +261,7 @@ function resetDatabaseStep() {
   setupState.account = null;
   setupState.existingTmsDatabase = null;
   setupState.adoptedExistingDatabase = false;
-  setTestResult(0, "", "配置已修改，继续下一步前需要重新检查数据库。");
+  setTestResult(0, "", "Settings changed; check the database again before continuing.");
   renderExistingTmsPanel();
   updateSetupNextState();
 }
@@ -275,7 +275,7 @@ function resetSetupTest(step) {
   if (step === 1) {
     setupState.account = null;
   }
-  setTestResult(step, "", "配置已修改，继续下一步前需要重新保存。");
+  setTestResult(step, "", "Settings changed; save again before continuing.");
   updateSetupNextState();
 }
 
@@ -319,10 +319,10 @@ function renderExistingTmsPanel() {
 
   const info = result.summary || {};
   summary.innerHTML = [
-    ["已有用户数", String(info.userCount ?? 0)],
-    ["初始化状态", info.completed ? "已完成" : "未完成"],
-    ["配置项", Array.isArray(info.configKeys) && info.configKeys.length ? info.configKeys.join("、") : "-"],
-    ["身份标识", info.identity?.app || "旧版 TMS 结构"],
+    ["Existing users", String(info.userCount ?? 0)],
+    ["Setup status", info.completed ? "Completed" : "Incomplete"],
+    ["Setting", Array.isArray(info.configKeys) && info.configKeys.length ? info.configKeys.join(",") : "-"],
+    ["Identity", info.identity?.app || "Legacy TMS schema"],
   ].map(([label, value]) => `
     <div>
       <span>${escapeHtml(label)}</span>
@@ -347,13 +347,13 @@ function readAccountForm() {
   const confirmPassword = document.getElementById("accountPasswordConfirm").value;
 
   if (!username) {
-    throw new Error("请填写管理员用户名。");
+    throw new Error("Enter the administrator username.");
   }
   if (password.length < 4) {
-    throw new Error("密码至少需要 4 位。");
+    throw new Error("Password must be at least 4 characters.");
   }
   if (password !== confirmPassword) {
-    throw new Error("两次输入的密码不一致。");
+    throw new Error("The passwords do not match.");
   }
   return { username, password };
 }

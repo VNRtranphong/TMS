@@ -270,13 +270,13 @@ function bindDcpEvents() {
 async function refreshDcpAssets() {
   dcpState.loading = true;
   renderDcpTables();
-  setStatus("info", "正在加载影片包与影片版本...");
+  setStatus("info", "Loading film packages and versions...");
   try {
     const payload = await apiGet("/api/dcp/assets");
     applyDcpPayload(payload);
-    setStatus("success", `已加载 ${dcpState.packages.length} 个影片包、${dcpState.cpls.length} 个影片版本。`);
+    setStatus("success", `Loaded ${dcpState.packages.length} film packages, ${dcpState.cpls.length} film versions.`);
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "加载影片包与影片版本失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to load film packages and versions.", { toast: true });
   } finally {
     dcpState.loading = false;
     renderDcpAll();
@@ -304,7 +304,7 @@ function addFilesToUploadQueue(fileList) {
   for (const group of grouped) {
     const error = validateDcpUploadGroup(group);
     if (error) {
-      rejected.push(`${group.packageName}（${error}）`);
+      rejected.push(`${group.packageName} (${error})`);
       continue;
     }
     if (existingNames.has(group.packageName)) {
@@ -324,9 +324,9 @@ function addFilesToUploadQueue(fileList) {
     dcpState.uploadQueue = [...dcpState.uploadQueue, ...incoming];
   }
   const message = incoming.length > 0
-    ? `已加入 ${incoming.length} 个影片包。`
-    : "没有可加入上传队列的影片包。";
-  setStatus(rejected.length > 0 ? "warning" : "info", rejected.length > 0 ? `${message}${rejected.join("；")}` : message, {
+    ? `Added ${incoming.length} film packages.`
+    : "No film packages can be added to the upload queue.";
+  setStatus(rejected.length > 0 ? "warning" : "info", rejected.length > 0 ? `${message}${rejected.join(";")}` : message, {
     toast: true,
   });
   renderUploadQueue();
@@ -336,7 +336,7 @@ async function uploadQueuedDcps() {
   if (dcpState.uploading) return;
   const items = dcpState.uploadQueue.filter((item) => item.status !== "success");
   if (items.length === 0) {
-    setStatus("warning", "上传队列为空。", { toast: true });
+    setStatus("warning", "Upload queue is empty.", { toast: true });
     return;
   }
 
@@ -353,7 +353,7 @@ async function uploadQueuedDcps() {
       try {
         const startPayload = await apiPost("/api/dcp/upload/start", { packageName: item.packageName });
         uploadId = startPayload.upload?.uploadId || "";
-        if (!uploadId) throw new Error("上传会话创建失败。");
+        if (!uploadId) throw new Error("Failed to create upload session.");
         for (let index = 0; index < item.files.length; index += 1) {
           const fileItem = item.files[index];
           await uploadDcpFile(uploadId, fileItem.relativePath, fileItem.file);
@@ -366,7 +366,7 @@ async function uploadQueuedDcps() {
         successCount += 1;
       } catch (error) {
         item.status = "error";
-        item.error = error instanceof Error ? error.message : "影片包上传失败。";
+        item.error = error instanceof Error ? error.message : "Film package upload failed.";
         failedCount += 1;
         if (uploadId) {
           await apiPost("/api/dcp/upload/cancel", { uploadId }).catch(() => undefined);
@@ -386,12 +386,12 @@ async function uploadQueuedDcps() {
   }
 
   if (failedCount > 0) {
-    setStatus("warning", `上传完成：成功 ${successCount} 个，失败 ${failedCount} 个。失败项已保留。`, { toast: true });
+    setStatus("warning", `Upload complete: succeeded ${successCount} , failed ${failedCount} . Failed items were kept.`, { toast: true });
     openUploadModal();
     return;
   }
   closeUploadModal();
-  setStatus("success", `已成功上传 ${successCount} 个影片包。`, { toast: true });
+  setStatus("success", `Successfully uploaded ${successCount} film packages.`, { toast: true });
 }
 
 async function uploadDcpFile(uploadId, relativePath, file) {
@@ -403,14 +403,14 @@ async function uploadDcpFile(uploadId, relativePath, file) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok === false) {
-    throw new Error(payload.error || `上传文件失败：${file.name}`);
+    throw new Error(payload.error || `File upload failed: ${file.name}`);
   }
 }
 
 async function openImportModal(items, preselectedItems = items) {
   const normalizedItems = items.filter((item) => item?.packageId && item?.cplUuid);
   if (normalizedItems.length === 0) {
-    setStatus("warning", "当前列表没有可导入的影片版本。", { toast: true });
+    setStatus("warning", "No importable film versions in the current list.", { toast: true });
     return;
   }
   const validKeys = new Set(normalizedItems.map(getImportItemKey));
@@ -467,7 +467,7 @@ async function loadImportCheck() {
     dcpState.importModal.check = payload.check || null;
   } catch (error) {
     if (dcpState.importModal.checkRequestId !== requestId) return;
-    dcpState.importModal.error = error instanceof Error ? error.message : "检测影厅状态失败。";
+    dcpState.importModal.error = error instanceof Error ? error.message : "Failed to check hall status.";
   } finally {
     if (dcpState.importModal.checkRequestId === requestId) {
       dcpState.importModal.loading = false;
@@ -494,12 +494,12 @@ function closeImportModal() {
 async function confirmImportSelection(button) {
   const items = getSelectedImportItems();
   if (items.length === 0) {
-    setStatus("warning", "请选择要导入的影片版本。", { toast: true });
+    setStatus("warning", "Select the film versions to import.", { toast: true });
     return;
   }
   const hallIds = [...dcpState.importModal.selectedHallIds].filter(Boolean);
   if (hallIds.length === 0) {
-    setStatus("warning", "请选择可导入的影厅。", { toast: true });
+    setStatus("warning", "Select an importable hall.", { toast: true });
     return;
   }
   await importCpls(items.map(toImportPayloadItem), hallIds, button);
@@ -520,9 +520,9 @@ async function importCpls(items, hallIds, button) {
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     const imported = Array.isArray(payload.imported) ? payload.imported : [];
     if (failed.length > 0) {
-      setStatus("warning", `已创建 ${imported.length} 个任务，失败 ${failed.length} 个。${failed[0]?.error || ""}`, { toast: true });
+      setStatus("warning", `Created ${imported.length} tasks, failed ${failed.length} . ${failed[0]?.error || ""}`, { toast: true });
     } else {
-      setStatus("success", `已创建 ${imported.length} 个影片版本导入任务。`, { toast: true });
+      setStatus("success", `Created ${imported.length} film version import tasks.`, { toast: true });
     }
     dcpState.activeTab = "tasks";
     dcpState.importModal.submitting = false;
@@ -530,7 +530,7 @@ async function importCpls(items, hallIds, button) {
     syncTaskPolling();
     closeImportModal();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "创建影片版本导入任务失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to create film version import task.", { toast: true });
     await loadImportCheck().catch(() => undefined);
   } finally {
     if (dcpState.importModal.submitting) {
@@ -585,16 +585,16 @@ function renderPackageTable() {
 
   if (!body) return;
   if (dcpState.loading) {
-    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">正在加载影片包...</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">Loading film packages...</td></tr>';
   } else if (rows.length === 0) {
-    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">暂无影片包。请先上传影片包目录。</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">No film packages yet. Upload a film package folder first.</td></tr>';
   } else {
     body.innerHTML = rows.map((dcpPackage) => {
       const status = getPackageStatus(dcpPackage);
       const importable = getPackageImportItems(dcpPackage).length > 0;
       const title = getPackageMovieTitle(dcpPackage);
       const versionSummary = formatPackageVersionSummary(dcpPackage);
-      const infoSummary = `${Number(dcpPackage.cplCount || 0)} 个版本 · ${Number(dcpPackage.mxfCount || 0)} MXF · ${formatBytes(dcpPackage.size)}`;
+      const infoSummary = `${Number(dcpPackage.cplCount || 0)} versions · ${Number(dcpPackage.mxfCount || 0)} MXF · ${formatBytes(dcpPackage.size)}`;
       return `
         <tr>
           <td class="dcp-mobile-card-cell" colspan="6">
@@ -609,20 +609,20 @@ function renderPackageTable() {
               <div class="collapse-content dcp-mobile-card-content">
                 <dl>
                   <div>
-                    <dt>影片包</dt>
+                    <dt>Film package</dt>
                     <dd>${escapeHtml(dcpPackage.name || "-")}</dd>
                   </div>
                   <div>
-                    <dt>版本</dt>
+                    <dt>Version</dt>
                     <dd>${escapeHtml(versionSummary)}</dd>
                   </div>
                   <div>
-                    <dt>路径</dt>
+                    <dt>Path</dt>
                     <dd>${escapeHtml(dcpPackage.relativePath || "-")}</dd>
                   </div>
                   ${status.message ? `
                     <div>
-                      <dt>状态说明</dt>
+                      <dt>Status details</dt>
                       <dd>${escapeHtml(status.message)}</dd>
                     </div>
                   ` : ""}
@@ -630,45 +630,45 @@ function renderPackageTable() {
                 <div class="dcp-mobile-card-actions">
                   <button type="button" class="btn btn-sm btn-ghost gap-1" data-dcp-detail="${escapeHtml(dcpPackage.id)}">
                     <i class="fas fa-circle-info"></i>
-                    详情
+                    Details
                   </button>
                   <button type="button" class="btn btn-sm btn-primary gap-1" data-dcp-import="${escapeHtml(dcpPackage.id)}" ${importable ? "" : "disabled"}>
                     <i class="fas fa-download"></i>
-                    导入
+                    Import
                   </button>
                 </div>
               </div>
             </details>
           </td>
-          <td data-label="影片包">
+          <td data-label="Film package">
             <div class="font-medium">${escapeHtml(title)}</div>
             <div class="text-xs text-base-content/55">${escapeHtml(dcpPackage.name || "")}</div>
           </td>
-          <td data-label="版本">
+          <td data-label="Version">
             <div class="max-w-80 whitespace-normal text-sm">${escapeHtml(versionSummary)}</div>
           </td>
-          <td data-label="信息">
+          <td data-label="Info">
             <div class="flex flex-wrap gap-1">
-              <span class="badge badge-ghost badge-sm">${Number(dcpPackage.cplCount || 0)} 个版本</span>
+              <span class="badge badge-ghost badge-sm">${Number(dcpPackage.cplCount || 0)} versions</span>
               <span class="badge badge-ghost badge-sm">${Number(dcpPackage.mxfCount || 0)} MXF</span>
               <span class="badge badge-ghost badge-sm">${Number(dcpPackage.xmlCount || 0)} XML</span>
             </div>
             <div class="mt-1 text-xs text-base-content/55">${escapeHtml(dcpPackage.relativePath || "")}</div>
           </td>
-          <td data-label="大小">${formatBytes(dcpPackage.size)}</td>
-          <td data-label="状态">
+          <td data-label="Size">${formatBytes(dcpPackage.size)}</td>
+          <td data-label="Status">
             <span class="badge ${status.className}">${status.label}</span>
             ${status.message ? `<div class="mt-1 max-w-52 text-xs text-base-content/55">${escapeHtml(status.message)}</div>` : ""}
           </td>
-          <td data-label="操作">
+          <td data-label="Actions">
             <div class="flex flex-wrap gap-2">
               <button type="button" class="btn btn-sm btn-ghost gap-1" data-dcp-detail="${escapeHtml(dcpPackage.id)}">
                 <i class="fas fa-circle-info"></i>
-                详情
+                Details
               </button>
               <button type="button" class="btn btn-sm btn-primary gap-1" data-dcp-import="${escapeHtml(dcpPackage.id)}" ${importable ? "" : "disabled"}>
                 <i class="fas fa-download"></i>
-                导入
+                Import
               </button>
             </div>
           </td>
@@ -683,8 +683,8 @@ function renderPackageTable() {
   const summary = document.getElementById("dcpFilterSummary");
   if (summary) {
     const summaryText = rows.length === dcpState.packages.length
-      ? `显示全部 ${dcpState.packages.length} 个影片包，包含 ${dcpState.cpls.length} 个影片版本`
-      : `已筛选出 ${rows.length} / ${dcpState.packages.length} 个影片包`;
+      ? `Show all ${dcpState.packages.length} film packages containing ${dcpState.cpls.length} film versions`
+      : `Filtered ${rows.length} / ${dcpState.packages.length} film packages`;
     summary.textContent = summaryText;
     setText("dcpMobileFilterSummary", summaryText);
   }
@@ -705,15 +705,15 @@ function renderImportModal() {
 
   if (summary) {
     if (selectedItems.length === 0) {
-      summary.textContent = "请选择要导入的影片版本。";
+      summary.textContent = "Select the film versions to import.";
     } else if (modalState.loading) {
-      summary.textContent = "正在检测影厅是否在线、是否已有该版本、剩余空间是否足够...";
+      summary.textContent = "Checking whether halls are online, already have this version and have enough free space...";
     } else if (modalState.error) {
       summary.textContent = modalState.error;
     } else if (modalState.check) {
-      summary.textContent = `已选择 ${selectedItems.length} 个版本 · 需要 ${formatBytes(modalState.check.requiredSize)} · ${selectableHalls.length} 个影厅可导入`;
+      summary.textContent = `Selected ${selectedItems.length} versions · Needs ${formatBytes(modalState.check.requiredSize)} · ${selectableHalls.length} halls can import`;
     } else {
-      summary.textContent = "请选择要导入的影片版本。";
+      summary.textContent = "Select the film versions to import.";
     }
   }
 
@@ -723,13 +723,13 @@ function renderImportModal() {
   if (confirm instanceof HTMLButtonElement) {
     confirm.disabled = modalState.loading || modalState.submitting || selectedItems.length === 0 || selectedCount === 0;
     confirm.innerHTML = modalState.submitting
-      ? '<span class="loading loading-spinner loading-xs"></span> 创建中'
-      : '<i class="fas fa-download"></i> 确认导入';
+      ? '<span class="loading loading-spinner loading-xs"></span> Creating'
+      : '<i class="fas fa-download"></i> Confirm import';
   }
 
   if (versionList) {
     if (modalState.items.length === 0) {
-      versionList.innerHTML = '<div class="kdm-upload-queue-empty">暂无可导入版本。</div>';
+      versionList.innerHTML = '<div class="kdm-upload-queue-empty">No importable versions.</div>';
     } else {
       versionList.innerHTML = modalState.items.map((item) => {
         const key = getImportItemKey(item);
@@ -758,11 +758,11 @@ function renderImportModal() {
   if (!list) return;
 
   if (selectedItems.length === 0) {
-    list.innerHTML = '<div class="kdm-upload-queue-empty">请选择影片版本后检测影厅状态。</div>';
+    list.innerHTML = '<div class="kdm-upload-queue-empty">Select a film version to check hall status.</div>';
     return;
   }
   if (modalState.loading) {
-    list.innerHTML = '<div class="kdm-upload-queue-empty"><span class="loading loading-spinner loading-sm"></span> 正在检测影厅状态...</div>';
+    list.innerHTML = '<div class="kdm-upload-queue-empty"><span class="loading loading-spinner loading-sm"></span> Checking hall status...</div>';
     return;
   }
   if (modalState.error) {
@@ -771,7 +771,7 @@ function renderImportModal() {
   }
   const halls = modalState.check?.halls || [];
   if (halls.length === 0) {
-    list.innerHTML = '<div class="kdm-upload-queue-empty">暂无已配置影厅。</div>';
+    list.innerHTML = '<div class="kdm-upload-queue-empty">No halls configured yet.</div>';
     return;
   }
 
@@ -788,8 +788,8 @@ function renderImportModal() {
             <div class="font-medium">${escapeHtml(hall.hallName || hall.hallId)}</div>
             <div class="text-xs text-base-content/55">${escapeHtml(hall.deviceId || hall.hallId)}</div>
             <div class="mt-1 text-xs text-base-content/60">
-              空间 ${formatBytes(hall.storage?.freeSpace)} / ${formatBytes(hall.storage?.totalSpace)}
-              · 需要 ${formatBytes(hall.storage?.requiredSize)}
+              space ${formatBytes(hall.storage?.freeSpace)} / ${formatBytes(hall.storage?.totalSpace)}
+              · Needs ${formatBytes(hall.storage?.requiredSize)}
             </div>
           </div>
         </div>
@@ -805,7 +805,7 @@ function renderImportModal() {
 function openDetailModal(key) {
   const dcpPackage = getPackageById(key);
   if (!dcpPackage) {
-    setStatus("warning", "未找到该影片包。", { toast: true });
+    setStatus("warning", "Film package not found.", { toast: true });
     return;
   }
   dcpState.detailModal = {
@@ -836,54 +836,54 @@ function renderDetailModal() {
   if (!contentNode) return;
 
   if (!dcpPackage) {
-    if (titleNode) titleNode.textContent = "影片详情";
-    if (summaryNode) summaryNode.textContent = "影片包信息与包内版本";
-    contentNode.innerHTML = '<div class="kdm-upload-queue-empty">请选择影片包。</div>';
+    if (titleNode) titleNode.textContent = "Film details";
+    if (summaryNode) summaryNode.textContent = "Film package info and versions";
+    contentNode.innerHTML = '<div class="kdm-upload-queue-empty">Select a film package.</div>';
     return;
   }
 
   const status = getPackageStatus(dcpPackage);
   if (titleNode) titleNode.textContent = getPackageMovieTitle(dcpPackage);
-  if (summaryNode) summaryNode.textContent = `${dcpPackage.name || "影片包"} · ${Number(dcpPackage.cplCount || 0)} 个版本`;
+  if (summaryNode) summaryNode.textContent = `${dcpPackage.name || "Film package"} · ${Number(dcpPackage.cplCount || 0)} versions`;
 
   contentNode.innerHTML = `
     <section class="dcp-detail-hero">
       <div>
-        <div class="text-sm text-base-content/60">影片包</div>
+        <div class="text-sm text-base-content/60">Film package</div>
         <div class="mt-1 text-xl font-bold">${escapeHtml(dcpPackage.name || "-")}</div>
         <div class="mt-2 flex flex-wrap gap-1">
-          <span class="badge badge-ghost badge-sm">${Number(dcpPackage.cplCount || 0)} 个版本</span>
+          <span class="badge badge-ghost badge-sm">${Number(dcpPackage.cplCount || 0)} versions</span>
           <span class="badge badge-ghost badge-sm">${formatBytes(dcpPackage.size)}</span>
-          <span class="badge badge-ghost badge-sm">${Number(dcpPackage.fileCount || 0)} 个文件</span>
+          <span class="badge badge-ghost badge-sm">${Number(dcpPackage.fileCount || 0)} files</span>
         </div>
       </div>
       <div class="dcp-detail-status">
         <span class="badge ${status.className}">${status.label}</span>
-        <span class="text-xs text-base-content/55">${escapeHtml(status.message || "校验通过，可用于导入检测。")}</span>
+        <span class="text-xs text-base-content/55">${escapeHtml(status.message || "Validation passed; ready for import checks.")}</span>
       </div>
     </section>
     <section class="dcp-detail-section">
-      <h4>影片包信息</h4>
+      <h4>Film package info</h4>
       <div class="dcp-detail-grid">
-        ${renderDetailItem("影片包名", dcpPackage.name)}
-        ${renderDetailItem("存储路径", dcpPackage.relativePath)}
-        ${renderDetailItem("包大小", formatBytes(dcpPackage.size))}
-        ${renderDetailItem("包内版本数", dcpPackage.cplCount ? `${dcpPackage.cplCount}` : "")}
-        ${renderDetailItem("文件统计", formatPackageFileSummary(dcpPackage))}
+        ${renderDetailItem("Film package name", dcpPackage.name)}
+        ${renderDetailItem("Storage path", dcpPackage.relativePath)}
+        ${renderDetailItem("Package size", formatBytes(dcpPackage.size))}
+        ${renderDetailItem("Versions in package", dcpPackage.cplCount ? `${dcpPackage.cplCount}` : "")}
+        ${renderDetailItem("File stats", formatPackageFileSummary(dcpPackage))}
         ${renderDetailItem("ASSETMAP", dcpPackage.assetMapPath)}
         ${renderDetailItem("VOLINDEX", dcpPackage.volumeIndexPath)}
-        ${renderDetailItem("更新时间", formatFullDateTime(dcpPackage.updatedAt))}
-        ${renderDetailItem("校验结果", formatValidationMessages(dcpPackage.validationMessages))}
+        ${renderDetailItem("Updated at", formatFullDateTime(dcpPackage.updatedAt))}
+        ${renderDetailItem("Validation result", formatValidationMessages(dcpPackage.validationMessages))}
       </div>
     </section>
     <section class="dcp-detail-section">
-      <h4>包内影片版本</h4>
+      <h4>Film versions in package</h4>
       <div class="dcp-detail-version-list">
         ${renderPackageVersions(dcpPackage)}
       </div>
     </section>
     <section class="dcp-detail-section">
-      <h4>打包列表</h4>
+      <h4>Packing list</h4>
       <div class="dcp-detail-grid">
         ${renderPackagePkls(dcpPackage)}
       </div>
@@ -892,18 +892,18 @@ function renderDetailModal() {
 }
 
 function getHallImportStatus(hall) {
-  if (!hall.online) return { label: "离线", className: "badge-warning" };
-  if (hall.reason?.includes("已存在")) return { label: "已存在", className: "badge-info" };
-  if (hall.reason?.includes("空间")) return { label: "空间不足", className: "badge-error" };
-  if (!hall.selectable) return { label: "不可导入", className: "badge-error" };
-  return { label: "可导入", className: "badge-success" };
+  if (!hall.online) return { label: "Offline", className: "badge-warning" };
+  if (hall.reason?.includes("already has")) return { label: "Already exists", className: "badge-info" };
+  if (hall.reason?.includes("space")) return { label: "Not enough space", className: "badge-error" };
+  if (!hall.selectable) return { label: "Not importable", className: "badge-error" };
+  return { label: "Importable", className: "badge-success" };
 }
 
 function renderTaskTable() {
   const body = document.getElementById("dcpTaskTableBody");
   if (!body) return;
   if (dcpState.tasks.length === 0) {
-    body.innerHTML = '<tr><td colspan="7" class="text-center text-base-content/60">暂无影片版本导入任务。</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="text-center text-base-content/60">No film version import tasks.</td></tr>';
     return;
   }
   body.innerHTML = dcpState.tasks.map((task) => {
@@ -911,20 +911,20 @@ function renderTaskTable() {
     const canCancel = isCancellableTaskStatus(task.status);
     return `
       <tr>
-        <td data-label="内容">
+        <td data-label="Content">
           <div class="font-medium">${escapeHtml(task.assetTitle || task.assetId || "-")}</div>
           <div class="text-xs text-base-content/55">${escapeHtml(task.metadata?.packageName || task.metadata?.packageRelativePath || "")}</div>
         </td>
-        <td data-label="影厅">${escapeHtml(task.hallName || task.hallId || "-")}</td>
-        <td data-label="状态"><span class="badge ${status.className}">${status.label}</span>${formatTaskError(task)}</td>
-        <td data-label="进度">${formatTaskProgress(task)}</td>
-        <td data-label="任务号" class="text-xs">${escapeHtml(task.ingestUuid || "-")}</td>
-        <td data-label="更新时间">${formatDateTime(task.updatedAt || task.createdAt)}</td>
-        <td data-label="操作">
+        <td data-label="Hall">${escapeHtml(task.hallName || task.hallId || "-")}</td>
+        <td data-label="Status"><span class="badge ${status.className}">${status.label}</span>${formatTaskError(task)}</td>
+        <td data-label="Progress">${formatTaskProgress(task)}</td>
+        <td data-label="Task ID" class="text-xs">${escapeHtml(task.ingestUuid || "-")}</td>
+        <td data-label="Updated at">${formatDateTime(task.updatedAt || task.createdAt)}</td>
+        <td data-label="Actions">
           ${canCancel
             ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-dcp-task-cancel="${escapeHtml(task.id || "")}">
                 <i class="fas fa-ban"></i>
-                取消
+                Cancel
               </button>`
             : '<span class="text-sm text-base-content/45">-</span>'}
         </td>
@@ -939,14 +939,14 @@ function renderUploadQueue() {
   const confirm = document.getElementById("dcpUploadConfirm");
   if (summary) {
     const pending = dcpState.uploadQueue.filter((item) => item.status !== "success").length;
-    summary.textContent = pending > 0 ? `${pending} 个影片包等待上传` : "暂无待上传目录";
+    summary.textContent = pending > 0 ? `${pending} film packages waiting to upload` : "No folders waiting to upload";
   }
   if (confirm instanceof HTMLButtonElement) {
     confirm.disabled = dcpState.uploading || dcpState.uploadQueue.filter((item) => item.status !== "success").length === 0;
   }
   if (!list) return;
   if (dcpState.uploadQueue.length === 0) {
-    list.innerHTML = '<div class="kdm-upload-queue-empty">选择一个影片包文件夹，或拖拽文件夹到页面。</div>';
+    list.innerHTML = '<div class="kdm-upload-queue-empty">Choose a film package folder, or drag a folder onto the page.</div>';
     return;
   }
   list.innerHTML = dcpState.uploadQueue.map((item) => `
@@ -955,7 +955,7 @@ function renderUploadQueue() {
         <span class="kdm-upload-queue-icon"><i class="fas ${item.status === "error" ? "fa-triangle-exclamation" : "fa-folder"}"></i></span>
         <div class="min-w-0">
           <div class="truncate font-medium">${escapeHtml(item.packageName)}</div>
-          <div class="text-xs text-base-content/55">${item.files.length} 个文件 · ${formatBytes(item.size)}</div>
+          <div class="text-xs text-base-content/55">${item.files.length} files · ${formatBytes(item.size)}</div>
           ${item.error ? `<div class="text-xs text-error">${escapeHtml(item.error)}</div>` : ""}
         </div>
       </div>
@@ -1003,14 +1003,14 @@ function groupDcpFiles(files) {
 }
 
 function validateDcpUploadGroup(group) {
-  if (!group.files.length) return "目录为空";
+  if (!group.files.length) return "Folder is empty";
   const paths = new Set(group.files.map((item) => item.relativePath.toLowerCase()));
-  if (!paths.has("assetmap")) return "缺少 ASSETMAP";
-  if (!paths.has("volindex")) return "缺少 VOLINDEX";
+  if (!paths.has("assetmap")) return "Missing ASSETMAP";
+  if (!paths.has("volindex")) return "Missing VOLINDEX";
   const hasXml = [...paths].some((path) => path.endsWith(".xml"));
   const hasMxf = [...paths].some((path) => path.endsWith(".mxf"));
-  if (!hasXml) return "缺少 PKL/CPL XML";
-  if (!hasMxf) return "缺少 MXF 资源";
+  if (!hasXml) return "Missing PKL/CPL XML";
+  if (!hasMxf) return "Missing MXF assets";
   return "";
 }
 
@@ -1070,28 +1070,28 @@ function isCplImportable(cpl) {
 
 function getCplStatus(cpl) {
   if (cpl.packageStatus === "error") {
-    return { label: "异常", className: "badge-error", message: (cpl.packageValidationMessages || []).join("；") };
+    return { label: "Error", className: "badge-error", message: (cpl.packageValidationMessages || []).join(";") };
   }
   if (!cpl.pklUuid) {
-    return { label: "异常", className: "badge-error", message: "该版本缺少导入所需的打包列表关联。" };
+    return { label: "Error", className: "badge-error", message: "This version is missing the packing list link needed for import." };
   }
   if (cpl.packageStatus === "warning") {
-    return { label: "有警告", className: "badge-warning", message: (cpl.packageValidationMessages || []).join("；") };
+    return { label: "Has warnings", className: "badge-warning", message: (cpl.packageValidationMessages || []).join(";") };
   }
-  return { label: "可导入", className: "badge-success", message: "" };
+  return { label: "Importable", className: "badge-success", message: "" };
 }
 
 function getPackageStatus(dcpPackage) {
   if (dcpPackage.status === "error") {
-    return { label: "异常", className: "badge-error", message: formatValidationMessages(dcpPackage.validationMessages) };
+    return { label: "Error", className: "badge-error", message: formatValidationMessages(dcpPackage.validationMessages) };
   }
   if (dcpPackage.status === "warning") {
-    return { label: "有警告", className: "badge-warning", message: formatValidationMessages(dcpPackage.validationMessages) };
+    return { label: "Has warnings", className: "badge-warning", message: formatValidationMessages(dcpPackage.validationMessages) };
   }
   if (getPackageImportItems(dcpPackage).length === 0) {
-    return { label: "不可导入", className: "badge-error", message: "该影片包没有可导入的版本。" };
+    return { label: "Not importable", className: "badge-error", message: "This film package has no importable versions." };
   }
-  return { label: "可导入", className: "badge-success", message: "" };
+  return { label: "Importable", className: "badge-success", message: "" };
 }
 
 function getPackageById(packageId) {
@@ -1126,16 +1126,16 @@ function getPackageMovieTitle(dcpPackage) {
 
 function formatPackageVersionSummary(dcpPackage) {
   const cpls = getPackageCpls(dcpPackage);
-  if (cpls.length === 0) return "未解析到版本";
+  if (cpls.length === 0) return "No versions parsed";
   const versions = cpls.map((cpl) => getCplDisplayParts(cpl).version).filter(Boolean);
-  const preview = versions.slice(0, 2).join("；");
-  return versions.length > 2 ? `${preview} 等 ${versions.length} 个版本` : preview || `${cpls.length} 个版本`;
+  const preview = versions.slice(0, 2).join(";");
+  return versions.length > 2 ? `${preview} etc. ${versions.length} versions` : preview || `${cpls.length} versions`;
 }
 
 function renderPackageVersions(dcpPackage) {
   const cpls = getPackageCpls(dcpPackage);
   if (cpls.length === 0) {
-    return '<div class="kdm-upload-queue-empty">未解析到影片版本。</div>';
+    return '<div class="kdm-upload-queue-empty">No film versions parsed.</div>';
   }
   return cpls.map((cpl) => {
     const display = getCplDisplayParts(cpl);
@@ -1149,7 +1149,7 @@ function renderPackageVersions(dcpPackage) {
           </div>
           <div class="mt-1 text-xs text-base-content/55">
             ${escapeHtml(formatDuration(cpl.durationSeconds, cpl.durationFrames))}
-            ${cpl.durationFrames ? ` · ${escapeHtml(String(cpl.durationFrames))} 帧` : ""}
+            ${cpl.durationFrames ? ` · ${escapeHtml(String(cpl.durationFrames))} frames` : ""}
             ${cpl.reelCount ? ` · ${escapeHtml(String(cpl.reelCount))} Reels` : ""}
           </div>
           <div class="mt-1 text-xs text-base-content/55">${escapeHtml(cpl.relativePath || cpl.fileName || "")}</div>
@@ -1166,13 +1166,13 @@ function renderPackageVersions(dcpPackage) {
 function renderPackagePkls(dcpPackage) {
   const pkls = Array.isArray(dcpPackage?.pkls) ? dcpPackage.pkls : [];
   if (pkls.length === 0) {
-    return renderDetailItem("PKL", "未解析到 PKL");
+    return renderDetailItem("PKL", "Not parsed PKL");
   }
   return pkls.map((pkl, index) => [
     renderDetailItem(`PKL ${index + 1}`, pkl.relativePath || pkl.fileName),
     renderDetailItem("PKL UUID", pkl.uuid),
-    renderDetailItem("关联版本数", pkl.cplUuids?.length ? `${pkl.cplUuids.length}` : ""),
-    renderDetailItem("PKL 大小合计", formatBytes(pkl.totalSize)),
+    renderDetailItem("Linked versions", pkl.cplUuids?.length ? `${pkl.cplUuids.length}` : ""),
+    renderDetailItem("PKL Total size", formatBytes(pkl.totalSize)),
   ].join("")).join("");
 }
 
@@ -1197,7 +1197,7 @@ function renderDetailItem(label, value) {
 function formatDetailValue(value) {
   if (Array.isArray(value)) {
     const items = value.map((item) => String(item || "").trim()).filter(Boolean);
-    return items.length > 0 ? items.join("；") : "-";
+    return items.length > 0 ? items.join(";") : "-";
   }
   const text = String(value ?? "").trim();
   return text || "-";
@@ -1206,31 +1206,31 @@ function formatDetailValue(value) {
 function formatPackageFileSummary(dcpPackage) {
   if (!dcpPackage) return "-";
   const parts = [
-    `${Number(dcpPackage.fileCount || 0)} 个文件`,
+    `${Number(dcpPackage.fileCount || 0)} files`,
     `${Number(dcpPackage.xmlCount || 0)} XML`,
     `${Number(dcpPackage.mxfCount || 0)} MXF`,
-    `${Number(dcpPackage.cplCount || 0)} 个版本`,
-    `${Number(dcpPackage.pklCount || 0)} 个 PKL`,
+    `${Number(dcpPackage.cplCount || 0)} versions`,
+    `${Number(dcpPackage.pklCount || 0)}  PKL`,
   ];
   return parts.join(" · ");
 }
 
 function formatValidationMessages(messages) {
   const list = Array.isArray(messages) ? messages.filter(Boolean) : [];
-  return list.length > 0 ? list.join("；") : "通过";
+  return list.length > 0 ? list.join(";") : "Passed";
 }
 
 function getTaskStatus(task) {
   const status = String(task.status || "").toLowerCase();
-  if (status === "complete") return { label: "已完成", className: "badge-success" };
-  if (status === "failed") return { label: "失败", className: "badge-error" };
-  if (status === "cancelled" || status === "canceled") return { label: "已取消", className: "badge-neutral" };
-  if (status === "removed") return { label: "已移除", className: "badge-neutral" };
-  if (status === "paused") return { label: "已暂停", className: "badge-warning" };
-  if (status === "unreachable") return { label: "设备离线", className: "badge-warning" };
-  if (status === "running") return { label: "摄取中", className: "badge-warning" };
-  if (status === "queued" || status === "accepted") return { label: "排队中", className: "badge-info" };
-  return { label: "等待确认", className: "badge-ghost" };
+  if (status === "complete") return { label: "Completed", className: "badge-success" };
+  if (status === "failed") return { label: "Failed", className: "badge-error" };
+  if (status === "cancelled" || status === "canceled") return { label: "Cancelled", className: "badge-neutral" };
+  if (status === "removed") return { label: "Removed", className: "badge-neutral" };
+  if (status === "paused") return { label: "Paused", className: "badge-warning" };
+  if (status === "unreachable") return { label: "Device offline", className: "badge-warning" };
+  if (status === "running") return { label: "Ingesting", className: "badge-warning" };
+  if (status === "queued" || status === "accepted") return { label: "Queued", className: "badge-info" };
+  return { label: "Awaiting confirmation", className: "badge-ghost" };
 }
 
 function formatTaskProgress(task) {
@@ -1245,13 +1245,13 @@ function formatTaskProgress(task) {
       </div>
     `;
   }
-  return '<span class="text-sm text-base-content/60">等待 GDC 更新</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
 }
 
 function formatTaskError(task) {
   const errors = Array.isArray(task.errorList) ? task.errorList : [];
   if (errors.length === 0) return "";
-  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join("；");
+  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join(";");
   return text ? `<div class="text-xs text-error mt-1">${escapeHtml(text)}</div>` : "";
 }
 
@@ -1291,12 +1291,12 @@ async function cancelDcpTask(taskId, button) {
   try {
     const payload = await apiPost(`/api/dcp/ingest-tasks/${encodeURIComponent(taskId)}/cancel`, {});
     dcpState.tasks = Array.isArray(payload.tasks) ? payload.tasks : dcpState.tasks;
-    setStatus("success", "已取消 DCP 导入任务。", { toast: true });
+    setStatus("success", "DCP import task cancelled.", { toast: true });
     renderDcpStats();
     renderTaskTable();
     syncTaskPolling();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "取消 DCP 导入任务失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to cancel DCP import task.", { toast: true });
   } finally {
     if (button instanceof HTMLButtonElement) {
       button.disabled = false;
@@ -1375,7 +1375,7 @@ function getCplDisplayParts(cpl) {
     formatBytes(cpl.requiredSize),
   ].filter((value) => value && value !== "-");
   const detailParts = [
-    cpl.packageName ? `包：${cpl.packageName}` : "",
+    cpl.packageName ? `Package: ${cpl.packageName}` : "",
     cpl.reelCount ? `${cpl.reelCount} Reels` : "",
   ].filter(Boolean);
   return {
@@ -1391,10 +1391,10 @@ function normalizeClientPath(value) {
 }
 
 function formatUploadStatus(status) {
-  if (status === "success") return "已上传";
-  if (status === "error") return "失败";
-  if (status === "uploading") return "上传中";
-  return "等待";
+  if (status === "success") return "Uploaded";
+  if (status === "error") return "Failed";
+  if (status === "uploading") return "Uploading";
+  return "Waiting";
 }
 
 function formatDuration(seconds, frames) {
@@ -1405,19 +1405,19 @@ function formatDuration(seconds, frames) {
     const rest = total % 60;
     return `${minutes}:${String(rest).padStart(2, "0")}`;
   }
-  return Number.isFinite(Number(frames)) ? `${frames} 帧` : "-";
+  return Number.isFinite(Number(frames)) ? `${frames} frames` : "-";
 }
 
 function formatCapacityPair(capacity) {
-  if (capacity?.error) return "读取失败";
+  if (capacity?.error) return "Read failed";
   return `${formatBytes(capacity?.usedSpace)} / ${formatBytes(capacity?.totalSpace)}`;
 }
 
 function formatDcpCapacityDesc(capacity, packageBytes) {
   if (capacity?.error) return capacity.error;
   const percent = getCapacityPercent(capacity);
-  const prefix = percent === null ? "已用 / 总容量" : `已用 / 总容量 · ${percent}%`;
-  return `${prefix} · 可用 ${formatBytes(capacity?.availableSpace)} · DCP ${formatBytes(packageBytes)}`;
+  const prefix = percent === null ? "Used / total capacity" : `Used / total capacity · ${percent}%`;
+  return `${prefix} · Available ${formatBytes(capacity?.availableSpace)} · DCP ${formatBytes(packageBytes)}`;
 }
 
 function getCapacityPercent(capacity) {
@@ -1430,7 +1430,7 @@ function getCapacityPercent(capacity) {
 function formatDateTime(value) {
   const date = new Date(value || "");
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -1441,7 +1441,7 @@ function formatDateTime(value) {
 function formatFullDateTime(value) {
   const date = new Date(value || "");
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -1493,7 +1493,7 @@ function setText(id, value) {
 }
 
 function compareText(left, right) {
-  return String(left || "").localeCompare(String(right || ""), "zh-CN", { numeric: true, sensitivity: "base" });
+  return String(left || "").localeCompare(String(right || ""), "en", { numeric: true, sensitivity: "base" });
 }
 
 function capitalize(value) {

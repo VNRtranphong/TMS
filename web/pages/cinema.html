@@ -1,8 +1,8 @@
 <div class="cinema-page-shell">
   <section class="cinema-page-head">
     <div>
-      <h2 class="cinema-page-title text-3xl font-bold">影厅管理</h2>
-      <p>播放控制与设备状态监控。</p>
+      <h2 class="cinema-page-title text-3xl font-bold">Hall Management</h2>
+      <p>Playback control and device status monitoring.</p>
     </div>
   </section>
   <div id="cinemaControlPage" class="cinema-control-shell" data-bound="false">
@@ -10,7 +10,7 @@
         <div class="card-body gap-3 cinema-info-card-body">
           <div id="cinemaEmptyState" class="alert alert-info hidden">
             <i class="fas fa-circle-info"></i>
-            <span>请先从左侧选择一个影厅。</span>
+            <span>Select a hall from the left first.</span>
           </div>
 
 
@@ -27,44 +27,44 @@
             </summary>
             <div class="collapse-content cinema-info-detail-content">
               <div class="cinema-info-detail-head">
-                <span>服务器详细信息</span>
+                <span>Server details</span>
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm btn-square cinema-info-refresh"
                   data-refresh-runtime="1"
-                  title="刷新影厅信息"
-                  aria-label="刷新影厅信息"
+                  title="Refresh hall info"
+                  aria-label="Refresh hall info"
                 >
                   <i class="fas fa-rotate"></i>
                 </button>
               </div>
               <div class="cinema-info-grid">
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">服务器型号</span>
+                  <span class="cinema-info-item-label">Server model</span>
                   <span class="cinema-info-item-value" data-field="server-model">-</span>
                 </div>
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">序列号</span>
+                  <span class="cinema-info-item-label">Serial number</span>
                   <span class="cinema-info-item-value" data-field="server-serial">-</span>
                 </div>
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">软件版本</span>
+                  <span class="cinema-info-item-label">Software version</span>
                   <span class="cinema-info-item-value" data-field="software-version">-</span>
                 </div>
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">固件版本</span>
+                  <span class="cinema-info-item-label">Firmware version</span>
                   <span class="cinema-info-item-value" data-field="firmware-version">-</span>
                 </div>
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">存储总容量</span>
+                  <span class="cinema-info-item-label">Total storage</span>
                   <span class="cinema-info-item-value" data-field="storage-total">-</span>
                 </div>
                 <div class="cinema-info-item">
-                  <span class="cinema-info-item-label">剩余容量</span>
+                  <span class="cinema-info-item-label">Free capacity</span>
                   <span class="cinema-info-item-value" data-field="storage-free">-</span>
                 </div>
                 <div class="cinema-info-item cinema-info-item-wide">
-                  <span class="cinema-info-item-label">IP 列表</span>
+                  <span class="cinema-info-item-label">IP List</span>
                   <span class="cinema-info-item-value cinema-info-item-break" data-field="server-ip-list">-</span>
                 </div>
               </div>
@@ -78,7 +78,7 @@
           <div class="card-body gap-4">
             <h3 class="card-title">
               <i class="fas fa-sliders"></i>
-              播放控制
+              Playback control
             </h3>
 
             <div id="cinemaControlError"></div>
@@ -88,14 +88,14 @@
             <section class="card cinema-playback-card bg-base-100">
               <div id="cinemaControlBusyMask" class="cinema-control-busy-mask hidden" aria-live="polite" aria-busy="true">
                 <span class="loading loading-spinner loading-md"></span>
-                <span data-role="control-busy-text">正在处理...</span>
+                <span data-role="control-busy-text">Processing...</span>
               </div>
               <div class="card-body p-4 gap-4 cinema-player-shell">
                 <div class="cinema-status-row">
                   <div class="cinema-status-stack">
                     <h4 class="cinema-playback-state" data-field="playback-state">
                       <i class="fas fa-stop-circle"></i>
-                      <span>停止</span>
+                      <span>Stop</span>
                     </h4>
                     <div class="cinema-show-picker-row">
                       <span class="cinema-show-picker-row-label">&#29616;&#34892;&#25773;&#25918;&#34920;</span>
@@ -112,23 +112,23 @@
                         type="button"
                         class="btn btn-ghost btn-sm btn-square cinema-show-picker-refresh"
                         data-refresh-shows="1"
-                        title="刷新放映表"
-                        aria-label="刷新放映表"
+                        title="Refresh show playlists"
+                        aria-label="Refresh show playlists"
                       >
                         <i class="fas fa-rotate"></i>
                       </button>
                     </div>
                     <div class="cinema-cpl-section-head">
                       <span class="cinema-cpl-section-label">&#67;&#80;&#76;&#21015;&#34920;</span>
-                      <span class="badge badge-outline" data-field="current-cpl-badge">当前 CPL -/-</span>
+                      <span class="badge badge-outline" data-field="current-cpl-badge">Current CPL -/-</span>
                     </div>
                     <div id="cinemaLoadedCplList" class="cinema-cpl-list"></div>
-                    <p class="cinema-control-reason hidden" data-field="control-unavailable-reason">播放控制不可用</p>
+                    <p class="cinema-control-reason hidden" data-field="control-unavailable-reason">Playback control unavailable</p>
                   </div>
                 </div>
 
                 <div class="cinema-progress-wrap cinema-player-progress">
-                  <div id="cinemaSeekPreview" class="cinema-seek-preview hidden">目标 00:00:00</div>
+                  <div id="cinemaSeekPreview" class="cinema-seek-preview hidden">Target 00:00:00</div>
                   <div class="cinema-progress-rail">
                     <input
                       type="range"
@@ -139,7 +139,7 @@
                       value="0"
                       data-playback-slider
                     >
-                    <div id="cinemaProgressMarkers" class="cinema-progress-markers" aria-label="当前 CPL 时间点标记"></div>
+                    <div id="cinemaProgressMarkers" class="cinema-progress-markers" aria-label="Current CPL cue markers"></div>
                   </div>
                   <div class="cinema-progress-head">
                     <span data-field="played-timecode">00:00:00 / 00:00:00</span>
@@ -147,10 +147,10 @@
                 </div>
 
                 <div class="cinema-player-primary-controls">
-                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="previous-cpl" title="上一条 CPL">
+                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="previous-cpl" title="Previous CPL">
                     <i class="fas fa-backward-step"></i>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-circle" data-offset-seconds="-30" title="后退 30 秒">
+                  <button type="button" class="btn btn-ghost btn-circle" data-offset-seconds="-30" title="Back 30 s">
                     <i class="fas fa-rotate-left"></i>
                   </button>
                   <button
@@ -158,18 +158,18 @@
                     class="btn btn-primary btn-circle btn-lg cinema-player-toggle"
                     data-cinema-action="play"
                     data-role="play-toggle"
-                    title="播放 / 暂停"
+                    title="Play / Pause"
                   >
                     <i class="fas fa-play"></i>
-                    <span class="sr-only" data-play-toggle-label>开始播放</span>
+                    <span class="sr-only" data-play-toggle-label>Start playback</span>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="stop" title="停止">
+                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="stop" title="Stop">
                     <i class="fas fa-stop"></i>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-circle" data-offset-seconds="30" title="前进 30 秒">
+                  <button type="button" class="btn btn-ghost btn-circle" data-offset-seconds="30" title="Forward 30 s">
                     <i class="fas fa-rotate-right"></i>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="next-cpl" title="下一条 CPL">
+                  <button type="button" class="btn btn-ghost btn-circle" data-cinema-action="next-cpl" title="Next CPL">
                     <i class="fas fa-forward-step"></i>
                   </button>
                 </div>
@@ -186,9 +186,9 @@
                 <div>
                   <h3 class="card-title">
                     <i class="fas fa-location-dot"></i>
-                    时间点信息
+                    Cues
                   </h3>
-                  <p id="cinemaTimepointSummary" class="cinema-timepoint-summary">当前没有可用时间点</p>
+                  <p id="cinemaTimepointSummary" class="cinema-timepoint-summary">No cues available</p>
                 </div>
               </div>
               <div id="cinemaTimepointList" class="cinema-timepoint-list" aria-live="polite"></div>
@@ -201,7 +201,7 @@
               <div>
                 <h3 class="card-title">
                   <i class="fas fa-bolt"></i>
-                  自动化指令
+                  Automation command
                 </h3>
 <!--                <p class="cinema-automation-caption">Automation</p>-->
               </div>
@@ -209,8 +209,8 @@
                 type="button"
                 class="btn btn-ghost btn-sm btn-square"
                 data-refresh-automations="1"
-                title="刷新自动化指令"
-                aria-label="刷新自动化指令"
+                title="Refresh automation commands"
+                aria-label="Refresh automation commands"
               >
                 <i class="fas fa-rotate"></i>
               </button>
@@ -219,18 +219,18 @@
             <div class="cinema-automation-form">
               <label class="form-control w-full">
                 <div class="label">
-                  <span class="label-text">Automation 指令</span>
+                  <span class="label-text">Automation Commands</span>
                 </div>
                 <select id="cinemaAutomationSelect" class="select select-bordered w-full">
-                  <option value="">请选择自动化指令</option>
+                  <option value="">Select an automation command</option>
                 </select>
               </label>
               <button type="button" class="btn btn-primary" data-trigger-automation="1">
-                执行指令
+                Run command
               </button>
             </div>
 
-            <p class="cinema-automation-hint" data-field="automation-unavailable-reason">自动化指令不可用</p>
+            <p class="cinema-automation-hint" data-field="automation-unavailable-reason">Automation commands unavailable</p>
             </div>
           </section>
         </div>
@@ -238,26 +238,26 @@
 
       <dialog id="cinemaLoadDialog" class="modal">
         <form method="dialog" class="modal-box cinema-dialog-box">
-          <h3 class="text-xl font-bold">载入放映表确认</h3>
+          <h3 class="text-xl font-bold">Confirm loading show playlist</h3>
           <p class="mt-2 text-base font-medium" data-dialog="show-title">-</p>
-          <p class="cinema-dialog-helper">所有 CPL 校验通过时才允许载入。</p>
+          <p class="cinema-dialog-helper">Loading is only allowed when all CPLs pass validation.</p>
           <div id="cinemaLoadDialogList" class="cinema-cpl-list mt-4"></div>
           <div class="modal-action">
-            <button type="button" class="btn" data-dialog-close="1">取消</button>
-            <button type="button" class="btn btn-primary" data-dialog-confirm="load-show">确认载入</button>
+            <button type="button" class="btn" data-dialog-close="1">Cancel</button>
+            <button type="button" class="btn btn-primary" data-dialog-confirm="load-show">Confirm load</button>
           </div>
         </form>
       </dialog>
 
       <dialog id="cinemaSeekDialog" class="modal">
         <form method="dialog" class="modal-box cinema-dialog-box">
-          <h3 class="text-xl font-bold">定位播放进度</h3>
+          <h3 class="text-xl font-bold">Seek playback position</h3>
           <p class="text-sm text-base-content/70 mt-2" data-dialog="seek-current-info">00:00:00 / 00:00:00</p>
 
           <div class="cinema-seek-editor">
             <label class="form-control w-full">
               <div class="label">
-                <span class="label-text">目标时间</span>
+                <span class="label-text">Target time</span>
               </div>
               <input
                 type="text"
@@ -280,23 +280,23 @@
           </div>
 
           <div class="modal-action">
-            <button type="button" class="btn" data-dialog-close="1">取消</button>
-            <button type="button" class="btn btn-primary" data-dialog-confirm="seek">确认定位</button>
+            <button type="button" class="btn" data-dialog-close="1">Cancel</button>
+            <button type="button" class="btn btn-primary" data-dialog-confirm="seek">Confirm seek</button>
           </div>
         </form>
       </dialog>
 
       <dialog id="cinemaExitScheduleDialog" class="modal">
         <form method="dialog" class="modal-box cinema-dialog-box">
-          <h3 class="text-xl font-bold">退出排程确认</h3>
+          <h3 class="text-xl font-bold">Confirm schedule exit</h3>
           <p class="mt-2 text-base font-medium" data-dialog="exit-schedule-title">-</p>
           <p class="text-sm text-base-content/70 mt-1" data-dialog="exit-schedule-meta"></p>
           <p class="cinema-dialog-helper">
-            退出后，排期引擎将停止监控当前排程，后续自动化动作不会继续执行；当前 GDC 播放不会被停止。
+            After exiting, the scheduling engine stops monitoring the current schedule and no further automation actions run; current GDC playback is not stopped.
           </p>
           <div class="modal-action">
-            <button type="button" class="btn" data-dialog-close="1">取消</button>
-            <button type="button" class="btn btn-error" data-dialog-confirm="exit-schedule-monitoring">确认退出</button>
+            <button type="button" class="btn" data-dialog-close="1">Cancel</button>
+            <button type="button" class="btn btn-error" data-dialog-confirm="exit-schedule-monitoring">Confirm exit</button>
           </div>
         </form>
       </dialog>

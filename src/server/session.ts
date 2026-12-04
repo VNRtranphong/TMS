@@ -11,14 +11,14 @@ export async function readRequestSession(request: IncomingMessage, renew: boolea
     return await readSession(token, renew);
   } catch (error) {
     console.error("Failed to read auth session:", error);
-    throw new ApiError(503, "登录状态读取失败，请稍后重试。");
+    throw new ApiError(503, "Failed to read login status, please try again later.");
   }
 }
 
 export async function requireSession(request: IncomingMessage): Promise<AuthSession> {
   const session = await readRequestSession(request, true);
   if (!session) {
-    throw new ApiError(401, "请先登录系统账号。");
+    throw new ApiError(401, "Please log in first.");
   }
   return session;
 }

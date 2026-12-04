@@ -18,21 +18,21 @@ const STATUS_CONFIG = {
 };
 
 const HALL_OFFLINE_MESSAGES = {
-  playlist: "当前影厅设备离线，无法读取播放表、CPL 与自动化命令。",
-  cpl: "当前影厅设备离线，无法读取设备内 CPL。",
-  kdm: "当前影厅设备离线，无法读取设备内 KDM。",
-  log: "当前影厅设备离线，无法读取 GDC 日志。",
+  playlist: "The hall device is offline; playlists, CPLs and automation commands cannot be read.",
+  cpl: "The hall device is offline; CPLs on the device cannot be read.",
+  kdm: "The hall device is offline; KDMs on the device cannot be read.",
+  log: "The hall device is offline; GDC logs cannot be read.",
 };
 
-const HALL_NOT_FOUND_MESSAGE = "未找到当前影厅，请从左侧重新选择影厅。";
+const HALL_NOT_FOUND_MESSAGE = "Current hall not found; select a hall again from the left.";
 const HALL_NOT_FOUND_PATTERNS = [
   /runtime hall not found/i,
   /unknown hall runtime/i,
-  /未找到目标影厅/,
+  /Target hall not found/,
 ];
 
 export function getHallOfflineMessage(section) {
-  return HALL_OFFLINE_MESSAGES[section] || "当前影厅设备离线，无法读取设备数据。";
+  return HALL_OFFLINE_MESSAGES[section] || "The hall device is offline; device data cannot be read.";
 }
 
 export function getHallNotFoundMessage() {

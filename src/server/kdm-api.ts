@@ -14,7 +14,7 @@ import {
   updateIngestTaskStatus,
 } from "./ingest-task-store";
 import { deleteKdmAsset, listKdmAssets, saveUploadedKdms, type KdmAssetRecord, type KdmUploadInput } from "./kdm-store";
-import { getRuntimeService } from "./runtime-service";
+import { ftpCredentialsForHall, getRuntimeService } from "./runtime-service";
 import { requireSession } from "./session";
 import { readConfiguredHalls, readRepositoryConfig } from "./setup-store";
 import {
@@ -66,7 +66,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const ids = Array.isArray(body.ids) ? body.ids.filter((id: unknown) => typeof id === "string" && id.trim()) : [];
     if (ids.length === 0) {
-      throw new ApiError(400, "请至少选择一个中影华夏密钥。");
+      throw new ApiError(400, "Select at least one China Film Huaxia key.");
     }
 
     let result;
@@ -94,9 +94,9 @@ export async function handleKdmApi(
       action: "kdm.zyhx-download",
       objectType: "kdm",
       objectId: ids.join(","),
-      objectName: `中影华夏密钥下载 ${result.downloaded.length} 个`,
+      objectName: `China Film Huaxia key download ${result.downloaded.length} `,
       status: result.failed.length === 0 ? "success" : result.downloaded.length > 0 ? "success" : "error",
-      resultMessage: `成功 ${result.downloaded.length}，失败 ${result.failed.length}`,
+      resultMessage: `Success ${result.downloaded.length}, failed ${result.failed.length}`,
       payload: {
         ids,
         downloaded: result.downloaded.map((item) => ({
@@ -163,7 +163,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const ids = Array.isArray(body.ids) ? body.ids.filter((id: unknown) => typeof id === "string" && id) : [];
     if (ids.length === 0) {
-      throw new ApiError(400, "请至少选择一个 KDM。");
+      throw new ApiError(400, "Select at least one KDM.");
     }
 
     const result = await importHallKdmAssets(hallId, ids, session, "hall-repository");
@@ -181,7 +181,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const files = normalizeUploadFiles(body.files);
     if (files.length === 0) {
-      throw new ApiError(400, "请至少选择一个 KDM 文件。");
+      throw new ApiError(400, "Select at least one KDM file.");
     }
 
     const uploadResult = await saveUploadedKdms(files);
@@ -208,7 +208,7 @@ export async function handleKdmApi(
       .map((asset) => ({
         id: asset.id,
         fileName: asset.fileName,
-        error: "该 KDM 的目标设备不是当前影厅，已保留在存储库。",
+        error: "This KDM’s target device is not the current hall; it has been kept in the repository.",
       }));
 
     sendJson(response, 200, {
@@ -239,7 +239,7 @@ export async function handleKdmApi(
       objectName: assetUuid,
       hallId,
       status: "success",
-      resultMessage: "已从影厅设备删除 KDM。",
+      resultMessage: "KDM deleted from the hall device.",
       payload: { hallId, assetUuid },
     }).catch(() => undefined);
 
@@ -256,7 +256,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const files = normalizeUploadFiles(body.files);
     if (files.length === 0) {
-      throw new ApiError(400, "请至少选择一个 KDM 文件。");
+      throw new ApiError(400, "Select at least one KDM file.");
     }
 
     const result = await saveUploadedKdms(files);
@@ -276,7 +276,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const ids = Array.isArray(body.ids) ? body.ids.filter((id: unknown) => typeof id === "string" && id) : [];
     if (ids.length === 0) {
-      throw new ApiError(400, "请至少选择一个 KDM。");
+      throw new ApiError(400, "Select at least one KDM.");
     }
 
     const enrichedAssets = await listAssetsWithRuntimeStatus();
@@ -289,7 +289,7 @@ export async function handleKdmApi(
       try {
         const result = await deleteKdmAsset(id);
         if (!result) {
-          failed.push({ id, error: "未找到" });
+          failed.push({ id, error: "Not found" });
           continue;
         }
         const targetHall = enriched?.targetHall;
@@ -304,7 +304,7 @@ export async function handleKdmApi(
           });
         }
       } catch (error) {
-        failed.push({ id, error: error instanceof Error ? error.message : "删除失败" });
+        failed.push({ id, error: error instanceof Error ? error.message : "Delete failed" });
       }
     }
 
@@ -315,9 +315,9 @@ export async function handleKdmApi(
       action: "kdm.batch-delete",
       objectType: "kdm",
       objectId: ids.join(","),
-      objectName: `批量删除 ${deleted.length} 个 KDM`,
+      objectName: `Bulk delete ${deleted.length}  KDM`,
       status: failed.length === 0 ? "success" : "error",
-      resultMessage: `成功 ${deleted.length}，失败 ${failed.length}`,
+      resultMessage: `Success ${deleted.length}, failed ${failed.length}`,
       payload: { deleted: deleted.map((d) => d.id), failed },
     }).catch(() => undefined);
 
@@ -331,7 +331,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const ids = Array.isArray(body.ids) ? body.ids.filter((id: unknown) => typeof id === "string" && id) : [];
     if (ids.length === 0) {
-      throw new ApiError(400, "请至少选择一个可导入的 KDM。");
+      throw new ApiError(400, "Select at least one importable KDM.");
     }
 
     const uniqueIds = [...new Set(ids)];
@@ -356,12 +356,12 @@ export async function handleKdmApi(
     for (const id of uniqueIds) {
       const asset = assetsById.get(id);
       if (!asset) {
-        failed.push({ id, error: "未找到指定的 KDM 文件。" });
+        failed.push({ id, error: "KDM file not found." });
         continue;
       }
 
       if (isExpired(asset.validAfter)) {
-        failed.push({ id, error: "该 KDM 已过期，不能批量导入。" });
+        failed.push({ id, error: "This KDM has expired and cannot be bulk imported." });
         continue;
       }
 
@@ -369,7 +369,7 @@ export async function handleKdmApi(
         const result = await importKdmAsset(asset, session, "batch");
         imported.push(result);
       } catch (error) {
-        failed.push({ id, error: error instanceof Error ? error.message : "KDM 导入任务创建失败。" });
+        failed.push({ id, error: error instanceof Error ? error.message : "KDM Failed to create import task." });
       }
     }
 
@@ -381,9 +381,9 @@ export async function handleKdmApi(
       action: "kdm.batch-import",
       objectType: "kdm",
       objectId: uniqueIds.join(","),
-      objectName: `批量导入 ${imported.length} 个 KDM`,
+      objectName: `Bulk import ${imported.length}  KDM`,
       status: failed.length === 0 ? "success" : imported.length > 0 ? "success" : "error",
-      resultMessage: `成功 ${imported.length}，失败 ${failed.length}`,
+      resultMessage: `Success ${imported.length}, failed ${failed.length}`,
       payload: {
         imported: imported.map((item) => ({
           assetId: item.assetId,
@@ -415,7 +415,7 @@ export async function handleKdmApi(
 
     const deleted = await deleteKdmAsset(assetId);
     if (!deleted) {
-      throw new ApiError(404, "未找到指定的 KDM 文件。");
+      throw new ApiError(404, "KDM file not found.");
     }
 
     const deletedWithStatus = enrichedAsset ? { ...deleted, targetHall: enrichedAsset.targetHall } : deleted;
@@ -429,7 +429,7 @@ export async function handleKdmApi(
       objectId: deleted.messageId || deleted.id,
       objectName: deleted.contentTitleText || deleted.annotationText || deleted.fileName,
       status: "success",
-      resultMessage: `已删除 KDM: ${deleted.fileName}`,
+      resultMessage: `Deleted KDM: ${deleted.fileName}`,
       payload: buildKdmActivityPayload(deleted),
     }).catch(() => undefined);
 
@@ -445,7 +445,7 @@ export async function handleKdmApi(
     const body = await readJsonBody(request);
     const hallId = typeof body.hallId === "string" ? body.hallId : "";
     if (!hallId) {
-      throw new ApiError(400, "缺少 hallId 参数。");
+      throw new ApiError(400, "Missing hallId parameter.");
     }
 
     const uuid = typeof body.uuid === "string" ? body.uuid : assetId;
@@ -461,7 +461,7 @@ export async function handleKdmApi(
       objectName: typeof body.title === "string" ? body.title : uuid,
       hallId,
       status: "success",
-      resultMessage: `已从设备删除 KDM`,
+      resultMessage: `Deleted from device KDM`,
       payload: { hallId, uuid },
     }).catch(() => undefined);
 
@@ -474,7 +474,7 @@ export async function handleKdmApi(
     const assetId = decodeURIComponent(importMatch[1]);
     const asset = (await listAssetsWithRuntimeStatus()).find((item) => item.id === assetId || item.messageId === assetId);
     if (!asset) {
-      throw new ApiError(404, "未找到指定的 KDM 文件。");
+      throw new ApiError(404, "KDM file not found.");
     }
     const result = await importKdmAsset(asset, session, "single");
     sendJson(response, 200, {
@@ -500,23 +500,23 @@ async function importKdmAsset(
   reused?: boolean;
 }> {
   if (isExpired(asset.validAfter)) {
-    throw new ApiError(409, "该 KDM 已过期，无法导入。");
+    throw new ApiError(409, "This KDM has expired and cannot be imported.");
   }
 
   if (!asset.targetHall) {
-    throw new ApiError(409, `未找到设备码 ${asset.targetDeviceCode || "-"} 对应的已配置影厅。`);
+    throw new ApiError(409, `Device code not found ${asset.targetDeviceCode || "-"} matching configured hall.`);
   }
 
   if (!asset.targetHall.online) {
-    throw new ApiError(409, `目标设备 ${asset.targetHall.deviceCode} 当前离线，无法导入。`);
+    throw new ApiError(409, `Target device ${asset.targetHall.deviceCode} is offline, cannot import.`);
   }
 
   const existingKdmStatus = await readExistingKdmStatus(asset);
   if (existingKdmStatus === "present") {
-    throw new ApiError(409, `目标设备 ${asset.targetHall.deviceCode} 内已存在该 KDM，不能重复导入。`);
+    throw new ApiError(409, `Target device ${asset.targetHall.deviceCode} already has this KDM; it cannot be imported again.`);
   }
   if (existingKdmStatus === "unknown") {
-    throw new ApiError(409, `无法确认目标设备 ${asset.targetHall.deviceCode} 是否已存在该 KDM，请刷新后重试。`);
+    throw new ApiError(409, `Unable to confirm whether the target device ${asset.targetHall.deviceCode} already has this KDM; refresh and try again.`);
   }
 
   const activeTask = await readActiveIngestTask("KDM", asset.targetHall.hallId, asset.messageId || asset.id);
@@ -532,7 +532,7 @@ async function importKdmAsset(
       objectName: asset.contentTitleText || asset.annotationText || asset.fileName,
       hallId: asset.targetHall.hallId,
       status: "success",
-      resultMessage: "已有未完成的 KDM 摄取任务。",
+      resultMessage: "There is already an unfinished KDM ingest task.",
       payload: buildKdmActivityPayload(asset, refreshed ?? activeTask, { mode }),
     }).catch(() => undefined);
     return {
@@ -546,13 +546,13 @@ async function importKdmAsset(
 
   const ftp = getRepositoryFtpService().getStatus();
   if (ftp.state !== "running") {
-    throw new ApiError(409, "FTP 服务未运行，无法向 GDC 提供 KDM 文件。");
+    throw new ApiError(409, "FTP service is not running, cannot serve KDM files to GDC.");
   }
 
   const repository = await readRepositoryConfig();
   const endpointHost = repository.projectorAccessHost || ftp.passiveHost || (ftp.host !== "0.0.0.0" ? ftp.host : "");
   if (!endpointHost) {
-    throw new ApiError(409, "FTP 服务未配置放映机可访问地址，请先到系统设置中填写“放映机访问地址”。");
+    throw new ApiError(409, "FTP service has no address reachable by projectors; set “Projector access address” in System Settings first.");
   }
 
   const encodedRelativePath = encodeFtpPath(asset.relativePath);
@@ -567,6 +567,8 @@ async function importKdmAsset(
       // split exactly like the successful manual test command.
       path,
       assetType: "KDM",
+      // Named FTP account for Dolby/Barco if configured; GDC keeps its proven anonymous source format.
+      ...ftpCredentialsForHall(asset.targetHall.hallId, repository),
     });
   } catch (error) {
     await getActivityService().create({
@@ -579,7 +581,7 @@ async function importKdmAsset(
       objectName: asset.contentTitleText || asset.annotationText || asset.fileName,
       hallId: asset.targetHall.hallId,
       status: "error",
-      resultMessage: error instanceof Error ? error.message : "KDM 摄取任务创建失败。",
+      resultMessage: error instanceof Error ? error.message : "KDM Failed to create ingest task.",
       durationMs: Date.now() - startedAt,
       payload: buildKdmActivityPayload(asset, undefined, { source, path, mode }),
     }).catch(() => undefined);
@@ -612,7 +614,7 @@ async function importKdmAsset(
     objectName: asset.contentTitleText || asset.annotationText || asset.fileName,
     hallId: asset.targetHall.hallId,
     status: "success",
-    resultMessage: "已创建 KDM 摄取任务。",
+    resultMessage: "KDM ingest task created.",
     durationMs: Date.now() - startedAt,
     payload: buildKdmActivityPayload(asset, task ?? undefined, {
       ingestUuid: importResult.ingestUuid,
@@ -777,7 +779,7 @@ async function readZyhxDeviceKdmUuidsByHall(
     } catch (error) {
       result.set(hallId, {
         online: true,
-        error: error instanceof Error ? error.message : "读取影厅 KDM 列表失败。",
+        error: error instanceof Error ? error.message : "Failed to read hall KDM list.",
       });
     }
   }));
@@ -791,25 +793,25 @@ function resolveZyhxDeviceKdmStatus(
   deviceKdmUuidsByHallId: ReadonlyMap<string, ZyhxDeviceKdmStatus>,
 ): { status: "present" | "absent" | "offline" | "unknown" | "local-missing"; message: string } {
   if (!hallId) {
-    return { status: "unknown", message: "未匹配到影厅配置。" };
+    return { status: "unknown", message: "No matching hall configuration." };
   }
 
   const deviceStatus = deviceKdmUuidsByHallId.get(hallId);
   if (!deviceStatus?.online) {
-    return { status: "offline", message: "影厅离线，无法确认。" };
+    return { status: "offline", message: "Hall is offline, cannot confirm." };
   }
 
   if (deviceStatus.error || !deviceStatus.uuids) {
-    return { status: "unknown", message: deviceStatus.error || "无法读取影厅 KDM 列表。" };
+    return { status: "unknown", message: deviceStatus.error || "Unable to read the hall KDM list." };
   }
 
   if (!asset) {
-    return { status: "local-missing", message: "本地缺少该 KDM，无法确认设备内 UUID。" };
+    return { status: "local-missing", message: "This KDM is missing locally, so its UUID on the device cannot be confirmed." };
   }
 
   return deviceStatus.uuids.has(normalizeUuid(asset.messageId || asset.id))
-    ? { status: "present", message: "影厅内已存在。" }
-    : { status: "absent", message: "影厅内未找到。" };
+    ? { status: "present", message: "already exists in the hall." }
+    : { status: "absent", message: "not found in the hall." };
 }
 
 function isZyhxWorksheetAssetMatch(
@@ -877,7 +879,7 @@ async function buildHallKdmPayload(hallId: string): Promise<{
   const runtimeService = getRuntimeService();
   const runtime = runtimeService.getRuntimeRecord(hallId);
   if (!runtime) {
-    throw new ApiError(404, "未找到目标影厅。");
+    throw new ApiError(404, "Target hall not found.");
   }
 
   const online = runtime.snapshot.connectivity?.state === "online";
@@ -887,7 +889,7 @@ async function buildHallKdmPayload(hallId: string): Promise<{
     try {
       deviceKdms = await runtimeService.listKdmDetails(hallId);
     } catch (error) {
-      deviceReadError = error instanceof Error ? error.message : "读取设备内 KDM 失败。";
+      deviceReadError = error instanceof Error ? error.message : "Failed to read KDMs on the device.";
     }
   }
 
@@ -946,19 +948,19 @@ async function importHallKdmAssets(
   for (const id of uniqueIds) {
     const asset = assetsById.get(id);
     if (!asset) {
-      failed.push({ id, error: "未找到指定的 KDM 文件。" });
+      failed.push({ id, error: "KDM file not found." });
       continue;
     }
 
     if (asset.targetHall?.hallId !== hallId) {
-      failed.push({ id, error: "该 KDM 的目标设备不是当前影厅。" });
+      failed.push({ id, error: "This KDM’s target device is not the current hall." });
       continue;
     }
 
     try {
       imported.push(await importKdmAsset(asset, session, mode));
     } catch (error) {
-      failed.push({ id, error: error instanceof Error ? error.message : "KDM 导入任务创建失败。" });
+      failed.push({ id, error: error instanceof Error ? error.message : "KDM Failed to create import task." });
     }
   }
 
@@ -970,10 +972,10 @@ async function importHallKdmAssets(
     action: `kdm.${mode}`,
     objectType: "kdm",
     objectId: uniqueIds.join(","),
-    objectName: `影厅导入 ${imported.length} 个 KDM`,
+    objectName: `Hall import ${imported.length}  KDM`,
     hallId,
     status: failed.length === 0 ? "success" : imported.length > 0 ? "success" : "error",
-    resultMessage: `成功 ${imported.length}，失败 ${failed.length}`,
+    resultMessage: `Success ${imported.length}, failed ${failed.length}`,
     payload: {
       imported: imported.map((item) => ({
         assetId: item.assetId,
@@ -994,7 +996,7 @@ async function refreshKdmIngestTasks(): Promise<IngestTaskRecord[]> {
 
   for (const task of tasks) {
     if (!isTerminalIngestTaskStatus(task.status) && unreachableHalls.has(task.hallId)) {
-      refreshed.push(await markIngestTaskUnreachable(task, new Error("同影厅前序 GDC 请求失败。")) ?? task);
+      refreshed.push(await markIngestTaskUnreachable(task, new Error("A previous GDC request for the same hall failed.")) ?? task);
       continue;
     }
 
@@ -1042,7 +1044,7 @@ async function markIngestTaskUnreachable(
 
   return updateIngestTaskStatus(task, "unreachable", {
     remoteStatus: "Unreachable",
-    description: `影厅离线或 GDC 无响应，暂无法确认导入状态。${formatErrorSuffix(error)}`,
+    description: `Hall is offline or GDC is not responding; import status cannot be confirmed yet. ${formatErrorSuffix(error)}`,
   });
 }
 
@@ -1067,7 +1069,7 @@ async function resolveMissingKdmIngestTask(
     if (new Set(uuids.map(normalizeUuid)).has(normalizeUuid(task.assetId))) {
       return updateIngestTaskStatus(task, "complete", {
         remoteStatus: status.status || "Unknown",
-        description: "GDC 已移除摄取任务，设备内已存在对应 KDM。",
+        description: "GDC Ingest task removed; the KDM already exists on the device.",
         transferredSize: status.transferredSize,
         totalSize: status.totalSize,
       });
@@ -1078,7 +1080,7 @@ async function resolveMissingKdmIngestTask(
 
   return updateIngestTaskStatus(task, "removed", {
     remoteStatus: status.status || "Unknown",
-    description: "GDC 已移除或找不到该摄取任务。",
+    description: "GDC Ingest task removed or not found.",
     transferredSize: status.transferredSize,
     totalSize: status.totalSize,
   });
@@ -1090,16 +1092,16 @@ async function cancelKdmIngestTask(
 ): Promise<IngestTaskRecord> {
   const task = await readIngestTaskById(taskId);
   if (!task || task.type !== "KDM") {
-    throw new ApiError(404, "未找到指定的 KDM 导入任务。");
+    throw new ApiError(404, "KDM import task not found.");
   }
   if (isTerminalIngestTaskStatus(task.status)) {
-    throw new ApiError(409, "该导入任务已结束，无法取消。");
+    throw new ApiError(409, "This import task has finished and cannot be cancelled.");
   }
 
   await getRuntimeService().cancelIngest(task.hallId, task.ingestUuid);
   const updated = await updateIngestTaskStatus(task, "cancelled", {
     remoteStatus: "Cancelled",
-    description: "用户已从 TMS 取消该摄取任务。",
+    description: "User cancelled this ingest task from TMS.",
   });
 
   await getActivityService().create({
@@ -1112,7 +1114,7 @@ async function cancelKdmIngestTask(
     objectName: task.assetTitle,
     hallId: task.hallId,
     status: "success",
-    resultMessage: "已取消 KDM 摄取任务。",
+    resultMessage: "KDM ingest task cancelled.",
     payload: {
       taskId: task.id,
       ingestUuid: task.ingestUuid,
@@ -1216,7 +1218,7 @@ function normalizeUuid(value: string): string {
 
 function formatErrorSuffix(error: unknown): string {
   const message = error instanceof Error ? error.message.trim() : "";
-  return message ? `（${message}）` : "";
+  return message ? ` (${message})` : "";
 }
 
 function isExpired(value: string | undefined): boolean {

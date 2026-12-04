@@ -1,6 +1,6 @@
-import { GdcClientManager } from "../modules/gdc";
 import {
   GdcHallCommandGateway,
+  HallDeviceClientManager,
   HallCommandService,
   HallRuntimePoller,
   HallRuntimeRegistry,
@@ -8,7 +8,7 @@ import {
 
 async function main(): Promise<void> {
   const registry = new HallRuntimeRegistry();
-  const clientManager = new GdcClientManager();
+  const clientManager = new HallDeviceClientManager();
   const poller = new HallRuntimePoller(registry, clientManager);
   const gateway = new GdcHallCommandGateway(registry, clientManager);
   const commandService = new HallCommandService(registry, gateway);

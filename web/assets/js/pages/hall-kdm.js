@@ -134,13 +134,13 @@ function bindHallKdmEvents() {
 
 async function refreshHallKdmData() {
   if (!hallKdmState.hallId) {
-    setStatus("error", "请先从左侧选择一个影厅。");
+    setStatus("error", "Select a hall from the left first.");
     return;
   }
 
   hallKdmState.loading = true;
   renderAll();
-  setStatus("info", "正在加载影厅 KDM 信息...");
+  setStatus("info", "Loading hall KDM info...");
 
   try {
     const payload = await apiGet(`/api/kdm/halls/${encodeURIComponent(hallKdmState.hallId)}`);
@@ -150,10 +150,10 @@ async function refreshHallKdmData() {
     } else if (payload.deviceReadError) {
       setStatus("warning", payload.deviceReadError);
     } else {
-      setStatus("success", `已加载 ${hallKdmState.deviceKdms.length} 个设备内 KDM。`);
+      setStatus("success", `Loaded ${hallKdmState.deviceKdms.length} KDMs on device.`);
     }
   } catch (error) {
-    setStatus("error", getHallStatusErrorMessage(error, "加载影厅 KDM 失败。"));
+    setStatus("error", getHallStatusErrorMessage(error, "Failed to load hall KDMs."));
   } finally {
     hallKdmState.loading = false;
     renderAll();
@@ -180,14 +180,14 @@ async function importSelectedRepositoryKdms() {
 async function importRepositoryKdms(ids, button = null) {
   const cleanIds = [...new Set(ids.filter(Boolean))];
   if (cleanIds.length === 0) {
-    setStatus("warning", "请先选择可导入的 KDM。", { toast: true });
+    setStatus("warning", "Select importable KDMs first.", { toast: true });
     return;
   }
 
   if (button) {
     button.disabled = true;
   }
-  setStatus("info", `正在为 ${cleanIds.length} 个 KDM 创建导入任务...`);
+  setStatus("info", `Creating for ${cleanIds.length} KDMs...`);
 
   try {
     const payload = await apiPost(`/api/kdm/halls/${encodeURIComponent(hallKdmState.hallId)}/import`, { ids: cleanIds });
@@ -196,12 +196,12 @@ async function importRepositoryKdms(ids, button = null) {
     const imported = Array.isArray(payload.imported) ? payload.imported.length : 0;
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     if (failed.length > 0) {
-      setStatus("warning", `已创建 ${imported} 个导入任务，${failed.length} 个失败。`, { toast: true });
+      setStatus("warning", `Created ${imported} import tasks, ${failed.length} failed.`, { toast: true });
     } else {
-      setStatus("success", `已创建 ${imported} 个导入任务。`, { toast: true });
+      setStatus("success", `Created ${imported} import tasks.`, { toast: true });
     }
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "导入 KDM 失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to import KDM.", { toast: true });
   } finally {
     if (button) {
       button.disabled = false;
@@ -213,19 +213,19 @@ async function importRepositoryKdms(ids, button = null) {
 
 async function deleteDeviceKdm(assetUuid) {
   const kdm = hallKdmState.deviceKdms.find((item) => item.assetUuid === assetUuid);
-  const title = kdm?.contentTitleText || kdm?.annotationText || "所选 KDM";
-  if (!assetUuid || !confirm(`确定要从当前影厅设备删除以下 KDM 吗？\n\n${title}`)) {
+  const title = kdm?.contentTitleText || kdm?.annotationText || "Selected KDM";
+  if (!assetUuid || !confirm(`Delete the following KDMs from this hall’s device?\n\n${title}`)) {
     return;
   }
 
-  setStatus("info", "正在从影厅设备删除 KDM...");
+  setStatus("info", "Deleting from hall device KDM...");
   try {
     const payload = await apiDelete(`/api/kdm/halls/${encodeURIComponent(hallKdmState.hallId)}/device/${encodeURIComponent(assetUuid)}`);
     applyHallKdmPayload(payload);
     removeDeviceKdmFromState(assetUuid);
-    setStatus("success", "已从影厅设备删除 KDM。", { toast: true });
+    setStatus("success", "KDM deleted from the hall device.", { toast: true });
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "删除设备内 KDM 失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to delete KDM on device.", { toast: true });
   } finally {
     renderAll();
   }
@@ -265,7 +265,7 @@ function addUploadFiles(fileList) {
   for (const file of files) {
     const error = validateUploadFile(file);
     if (error) {
-      rejected.push(`${file.name}（${error}）`);
+      rejected.push(`${file.name} (${error})`);
       continue;
     }
 
@@ -283,7 +283,7 @@ function addUploadFiles(fileList) {
   }
 
   if (rejected.length > 0) {
-    setStatus("warning", `部分文件无法上传：${rejected.join("；")}`, { toast: true });
+    setStatus("warning", `Some files cannot be uploaded: ${rejected.join(";")}`, { toast: true });
   }
   openUploadModal();
 }
@@ -293,7 +293,7 @@ async function uploadAndImportKdms() {
     return;
   }
   if (hallKdmState.uploadFiles.length === 0) {
-    setStatus("warning", "请先添加 KDM 文件。", { toast: true });
+    setStatus("warning", "Add KDM files first.", { toast: true });
     return;
   }
 
@@ -303,7 +303,7 @@ async function uploadAndImportKdms() {
     item.error = "";
   }
   renderUploadModal();
-  setStatus("info", "正在上传 KDM 并导入当前影厅...");
+  setStatus("info", "Uploading KDMs and importing to this hall...");
 
   try {
     const files = [];
@@ -323,18 +323,18 @@ async function uploadAndImportKdms() {
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     const imported = Array.isArray(payload.imported) ? payload.imported.length : 0;
     if (rejected.length > 0 || failed.length > 0) {
-      setStatus("warning", `本地上传完成，已创建 ${imported} 个导入任务，${rejected.length + failed.length} 项未导入。`, { toast: true });
+      setStatus("warning", `Local upload complete, created ${imported} import tasks, ${rejected.length + failed.length} items not imported.`, { toast: true });
     } else {
-      setStatus("success", `本地上传完成，已创建 ${imported} 个导入任务。`, { toast: true });
+      setStatus("success", `Local upload complete, created ${imported} import tasks.`, { toast: true });
     }
 
     hallKdmState.uploadFiles = [];
     closeUploadModal();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "本地上传导入失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Local upload import failed.", { toast: true });
     for (const item of hallKdmState.uploadFiles) {
       item.status = "error";
-      item.error = error instanceof Error ? error.message : "上传失败";
+      item.error = error instanceof Error ? error.message : "Upload failed";
     }
   } finally {
     hallKdmState.uploading = false;
@@ -354,13 +354,13 @@ function renderAll() {
 }
 
 function renderHallSummary() {
-  const hallName = hallKdmState.hall?.hallName || hallKdmState.hallId || "当前影厅";
+  const hallName = hallKdmState.hall?.hallName || hallKdmState.hallId || "Current hall";
   setText("hall-name", hallName);
   const badge = document.getElementById("hallKdmOnlineBadge");
   if (badge) {
     const online = hallKdmState.hall?.online === true;
     badge.className = `badge ${online ? "badge-success" : "badge-warning"}`;
-    badge.textContent = online ? "设备在线" : "设备离线";
+    badge.textContent = online ? "Device online" : "Device offline";
   }
 }
 
@@ -374,7 +374,7 @@ function renderDeviceTable() {
   const table = document.getElementById("hallKdmDeviceTable");
   if (!table) return;
   if (hallKdmState.loading) {
-    table.innerHTML = '<tr><td colspan="4" class="text-center text-base-content/60">正在加载设备内 KDM...</td></tr>';
+    table.innerHTML = '<tr><td colspan="4" class="text-center text-base-content/60">Loading on-device KDM...</td></tr>';
     return;
   }
   if (!hallKdmState.hall?.online) {
@@ -382,12 +382,12 @@ function renderDeviceTable() {
     return;
   }
   if (hallKdmState.deviceKdms.length === 0) {
-    table.innerHTML = '<tr><td colspan="4" class="text-center text-base-content/60">设备内暂无 KDM。</td></tr>';
+    table.innerHTML = '<tr><td colspan="4" class="text-center text-base-content/60">No KDMs on the device.</td></tr>';
     return;
   }
 
   table.innerHTML = hallKdmState.deviceKdms.map((kdm) => {
-    const title = kdm.contentTitleText || kdm.annotationText || "未命名 KDM";
+    const title = kdm.contentTitleText || kdm.annotationText || "Untitled KDM";
     const status = getValidityStatus(kdm.validBefore, kdm.validAfter, kdm.error);
     const validity = formatValidity(kdm.validBefore, kdm.validAfter);
     return `
@@ -404,12 +404,12 @@ function renderDeviceTable() {
             <div class="collapse-content hall-kdm-mobile-card-content">
               <dl>
                 <div>
-                  <dt>有效期</dt>
+                  <dt>Validity</dt>
                   <dd>${validity}</dd>
                 </div>
                 ${kdm.error ? `
                   <div>
-                    <dt>状态说明</dt>
+                    <dt>Status details</dt>
                     <dd>${escapeHtml(kdm.error)}</dd>
                   </div>
                 ` : ""}
@@ -417,21 +417,21 @@ function renderDeviceTable() {
               <div class="hall-kdm-mobile-card-actions">
                 <button class="btn btn-sm btn-error btn-outline" data-hall-kdm-delete-device="${escapeHtml(kdm.assetUuid)}" ${kdm.error ? "disabled" : ""}>
                   <i class="fas fa-trash-can"></i>
-                  删除
+                  Delete
                 </button>
               </div>
             </div>
           </details>
         </td>
-        <td data-label="影片">
+        <td data-label="Film">
           <div class="font-medium">${escapeHtml(title)}</div>
         </td>
-        <td data-label="有效期">${validity}</td>
-        <td data-label="状态"><span class="badge ${status.className}">${status.label}</span></td>
-        <td data-label="操作">
+        <td data-label="Validity">${validity}</td>
+        <td data-label="Status"><span class="badge ${status.className}">${status.label}</span></td>
+        <td data-label="Actions">
           <button class="btn btn-sm btn-error btn-outline" data-hall-kdm-delete-device="${escapeHtml(kdm.assetUuid)}" ${kdm.error ? "disabled" : ""}>
             <i class="fas fa-trash-can"></i>
-            删除
+            Delete
           </button>
         </td>
       </tr>
@@ -443,11 +443,11 @@ function renderRepositoryTable() {
   const table = document.getElementById("hallKdmRepositoryTable");
   if (!table) return;
   if (hallKdmState.loading) {
-    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">正在加载存储库 KDM...</td></tr>';
+    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">Loading repository KDM...</td></tr>';
     return;
   }
   if (hallKdmState.repositoryAssets.length === 0) {
-    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">存储库中没有匹配当前影厅设备的 KDM。</td></tr>';
+    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">No KDMs in the repository match this hall’s device.</td></tr>';
     renderRepositoryActions();
     return;
   }
@@ -455,7 +455,7 @@ function renderRepositoryTable() {
   table.innerHTML = hallKdmState.repositoryAssets.map((asset) => {
     const status = getRepositoryAssetStatus(asset);
     const checked = hallKdmState.selectedRepositoryIds.has(asset.id);
-    const title = asset.contentTitleText || asset.annotationText || "未命名 KDM";
+    const title = asset.contentTitleText || asset.annotationText || "Untitled KDM";
     const validity = formatValidity(asset.validBefore, asset.validAfter);
     return `
       <tr>
@@ -481,20 +481,20 @@ function renderRepositoryTable() {
             <div class="collapse-content hall-kdm-mobile-card-content">
               <dl>
                 <div>
-                  <dt>有效期</dt>
+                  <dt>Validity</dt>
                   <dd>${validity}</dd>
                 </div>
               </dl>
               <div class="hall-kdm-mobile-card-actions">
                 <button class="btn btn-sm btn-primary" data-hall-kdm-import="${escapeHtml(asset.id)}" ${status.importDisabled ? "disabled" : ""}>
                   <i class="fas fa-download"></i>
-                  导入
+                  Import
                 </button>
               </div>
             </div>
           </details>
         </td>
-        <td data-label="选择">
+        <td data-label="Select">
           <input
             type="checkbox"
             class="checkbox checkbox-sm"
@@ -503,15 +503,15 @@ function renderRepositoryTable() {
             ${status.importDisabled ? "disabled" : ""}
           >
         </td>
-        <td data-label="影片">
+        <td data-label="Film">
           <div class="font-medium">${escapeHtml(title)}</div>
         </td>
-        <td data-label="有效期">${validity}</td>
-        <td data-label="状态"><span class="badge ${status.className}">${status.label}</span></td>
-        <td data-label="操作">
+        <td data-label="Validity">${validity}</td>
+        <td data-label="Status"><span class="badge ${status.className}">${status.label}</span></td>
+        <td data-label="Actions">
           <button class="btn btn-sm btn-primary" data-hall-kdm-import="${escapeHtml(asset.id)}" ${status.importDisabled ? "disabled" : ""}>
             <i class="fas fa-download"></i>
-            导入
+            Import
           </button>
         </td>
       </tr>
@@ -524,7 +524,7 @@ function renderTaskTable() {
   const table = document.getElementById("hallKdmTaskTable");
   if (!table) return;
   if (hallKdmState.tasks.length === 0) {
-    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">暂无 KDM 导入任务。</td></tr>';
+    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">No KDM import tasks.</td></tr>';
     return;
   }
 
@@ -548,16 +548,16 @@ function renderTaskTable() {
               <dl>
                 ${task.description ? `
                   <div>
-                    <dt>状态说明</dt>
+                    <dt>Status details</dt>
                     <dd>${escapeHtml(task.description)}</dd>
                   </div>
                 ` : ""}
                 <div>
-                  <dt>进度</dt>
+                  <dt>Progress</dt>
                   <dd>${progress}</dd>
                 </div>
                 <div>
-                  <dt>更新时间</dt>
+                  <dt>Updated at</dt>
                   <dd>${formatDateTime(task.updatedAt)}</dd>
                 </div>
               </dl>
@@ -566,28 +566,28 @@ function renderTaskTable() {
                 ${canCancel
                   ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-hall-kdm-task-cancel="${escapeHtml(task.id || "")}">
                       <i class="fas fa-ban"></i>
-                      取消
+                      Cancel
                     </button>`
                   : '<span class="text-sm text-base-content/45">-</span>'}
               </div>
             </div>
           </details>
         </td>
-        <td data-label="影片">
+        <td data-label="Film">
           <div class="font-medium">${escapeHtml(title)}</div>
           ${formatTaskError(task)}
         </td>
-        <td data-label="状态">
+        <td data-label="Status">
           <span class="badge ${status.className}">${status.label}</span>
           ${task.description ? `<div class="mt-1 text-xs text-base-content/60">${escapeHtml(task.description)}</div>` : ""}
         </td>
-        <td data-label="进度">${progress}</td>
-        <td data-label="更新时间">${formatDateTime(task.updatedAt)}</td>
-        <td data-label="操作">
+        <td data-label="Progress">${progress}</td>
+        <td data-label="Updated at">${formatDateTime(task.updatedAt)}</td>
+        <td data-label="Actions">
           ${canCancel
             ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-hall-kdm-task-cancel="${escapeHtml(task.id || "")}">
                 <i class="fas fa-ban"></i>
-                取消
+                Cancel
               </button>`
             : '<span class="text-sm text-base-content/45">-</span>'}
         </td>
@@ -605,16 +605,16 @@ function renderModalSummaries() {
 
   if (repositorySummary) {
     repositorySummary.textContent = hallKdmState.repositoryAssets.length === 0
-      ? "存储库中暂无匹配当前影厅的 KDM"
-      : `${hallKdmState.repositoryAssets.length} 个匹配当前影厅，${importableCount} 个可导入`;
+      ? "No items in the repository match this hall KDM"
+      : `${hallKdmState.repositoryAssets.length} match this hall, ${importableCount} importable`;
   }
   if (repositorySelection) {
-    repositorySelection.textContent = `已选 ${selectedCount} 项`;
+    repositorySelection.textContent = `Selected ${selectedCount} items`;
   }
   if (taskSummary) {
     taskSummary.textContent = hallKdmState.tasks.length === 0
-      ? "当前影厅暂无 KDM 导入任务"
-      : `当前影厅共有 ${hallKdmState.tasks.length} 条 KDM 导入任务`;
+      ? "No KDM import tasks for this hall"
+      : `This hall has ${hallKdmState.tasks.length} KDM import tasks`;
   }
 }
 
@@ -701,11 +701,11 @@ function renderUploadModal() {
   const files = hallKdmState.uploadFiles;
 
   if (summary) {
-    summary.textContent = files.length === 0 ? "暂无待上传文件" : `已选择 ${files.length} 个上传项`;
+    summary.textContent = files.length === 0 ? "No files waiting to upload" : `Selected ${files.length} upload items`;
   }
   if (list) {
     list.innerHTML = files.length === 0
-      ? '<div class="kdm-upload-queue-empty">请选择 XML KDM 文件或 ZIP 密钥包。</div>'
+      ? '<div class="kdm-upload-queue-empty">Select XML KDM files or ZIP key packages.</div>'
       : files.map((item) => `
         <div class="kdm-upload-queue-item">
           <div class="kdm-upload-queue-file">
@@ -717,7 +717,7 @@ function renderUploadModal() {
               <div class="text-xs text-base-content/60">${formatBytes(item.file.size)}${item.error ? ` · ${escapeHtml(item.error)}` : ""}</div>
             </div>
           </div>
-          <button class="btn btn-sm btn-ghost btn-circle" data-hall-kdm-upload-remove="${escapeHtml(item.id)}" ${hallKdmState.uploading ? "disabled" : ""} aria-label="移除">
+          <button class="btn btn-sm btn-ghost btn-circle" data-hall-kdm-upload-remove="${escapeHtml(item.id)}" ${hallKdmState.uploading ? "disabled" : ""} aria-label="Remove">
             <i class="fas fa-xmark"></i>
           </button>
         </div>
@@ -726,8 +726,8 @@ function renderUploadModal() {
   if (confirm) {
     confirm.disabled = hallKdmState.uploading || files.length === 0 || hallKdmState.hall?.online !== true;
     confirm.innerHTML = hallKdmState.uploading
-      ? '<span class="loading loading-spinner loading-xs"></span> 正在导入'
-      : '<i class="fas fa-cloud-arrow-up"></i> 上传并导入';
+      ? '<span class="loading loading-spinner loading-xs"></span> Importing'
+      : '<i class="fas fa-cloud-arrow-up"></i> Upload and import';
   }
   if (clear) clear.disabled = hallKdmState.uploading || files.length === 0;
   if (add) add.disabled = hallKdmState.uploading;
@@ -740,18 +740,18 @@ function getRepositoryAssetStatus(asset) {
     return { label: taskStatus.label, className: taskStatus.className, importDisabled: true };
   }
   if (hallKdmState.hall?.online !== true) {
-    return { label: "设备离线", className: "badge-warning", importDisabled: true };
+    return { label: "Device offline", className: "badge-warning", importDisabled: true };
   }
   if (asset.targetHall?.existingKdmStatus === "present") {
-    return { label: "已在设备内", className: "badge-info", importDisabled: true };
+    return { label: "On device", className: "badge-info", importDisabled: true };
   }
   if (asset.targetHall?.existingKdmStatus === "unknown") {
-    return { label: "无法确认", className: "badge-warning", importDisabled: true };
+    return { label: "Unconfirmed", className: "badge-warning", importDisabled: true };
   }
   if (isExpired(asset.validAfter)) {
-    return { label: "已过期", className: "badge-error", importDisabled: true };
+    return { label: "Expired", className: "badge-error", importDisabled: true };
   }
-  return { label: "可导入", className: "badge-success", importDisabled: false };
+  return { label: "Importable", className: "badge-success", importDisabled: false };
 }
 
 function getImportableAssets() {
@@ -782,23 +782,23 @@ function findActiveTaskForAsset(asset) {
 
 function getTaskStatus(task) {
   const status = String(task.status || "").toLowerCase();
-  if (status === "complete") return { label: "已完成", className: "badge-success" };
-  if (status === "failed") return { label: "失败", className: "badge-error" };
-  if (status === "cancelled" || status === "canceled") return { label: "已取消", className: "badge-neutral" };
-  if (status === "removed") return { label: "已移除", className: "badge-neutral" };
-  if (status === "paused") return { label: "已暂停", className: "badge-warning" };
-  if (status === "unreachable") return { label: "设备离线", className: "badge-warning" };
-  if (status === "running") return { label: "摄取中", className: "badge-warning" };
-  if (status === "queued" || status === "accepted") return { label: "排队中", className: "badge-info" };
-  return { label: "等待确认", className: "badge-ghost" };
+  if (status === "complete") return { label: "Completed", className: "badge-success" };
+  if (status === "failed") return { label: "Failed", className: "badge-error" };
+  if (status === "cancelled" || status === "canceled") return { label: "Cancelled", className: "badge-neutral" };
+  if (status === "removed") return { label: "Removed", className: "badge-neutral" };
+  if (status === "paused") return { label: "Paused", className: "badge-warning" };
+  if (status === "unreachable") return { label: "Device offline", className: "badge-warning" };
+  if (status === "running") return { label: "Ingesting", className: "badge-warning" };
+  if (status === "queued" || status === "accepted") return { label: "Queued", className: "badge-info" };
+  return { label: "Awaiting confirmation", className: "badge-ghost" };
 }
 
 function getValidityStatus(validBefore, validAfter, error) {
-  if (error) return { label: "读取失败", className: "badge-error" };
-  if (isExpired(validAfter)) return { label: "已过期", className: "badge-error" };
+  if (error) return { label: "Read failed", className: "badge-error" };
+  if (isExpired(validAfter)) return { label: "Expired", className: "badge-error" };
   const startsAt = Date.parse(validBefore || "");
-  if (Number.isFinite(startsAt) && startsAt > Date.now()) return { label: "尚未生效", className: "badge-warning" };
-  return { label: "有效", className: "badge-success" };
+  if (Number.isFinite(startsAt) && startsAt > Date.now()) return { label: "Not yet valid", className: "badge-warning" };
+  return { label: "Valid", className: "badge-success" };
 }
 
 function syncTaskPolling() {
@@ -859,11 +859,11 @@ async function cancelKdmTask(taskId, button) {
     if (Array.isArray(payload.tasks)) {
       applyTaskPayload(payload.tasks);
     }
-    setStatus("success", "已取消 KDM 导入任务。", { toast: true });
+    setStatus("success", "KDM import task cancelled.", { toast: true });
     renderAll();
     syncTaskPolling();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "取消 KDM 导入任务失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to cancel KDM import task.", { toast: true });
   } finally {
     if (button instanceof HTMLButtonElement) {
       button.disabled = false;
@@ -881,10 +881,10 @@ function isCancellableTaskStatus(status) {
 
 function validateUploadFile(file) {
   const extension = getFileExtension(file.name);
-  if (!KDM_UPLOAD_ALLOWED_EXTENSIONS.has(extension)) return "只允许上传 XML 文件或 ZIP 密钥包";
-  if (file.size <= 0) return "文件为空";
-  if (extension === ".zip" && file.size >= KDM_UPLOAD_ZIP_MAX_BYTES) return "ZIP 密钥包大小必须小于 5MB";
-  if (extension === ".xml" && file.size >= KDM_UPLOAD_MAX_BYTES) return "XML 文件大小必须小于 1MB";
+  if (!KDM_UPLOAD_ALLOWED_EXTENSIONS.has(extension)) return "Only XML files or ZIP key packages can be uploaded";
+  if (file.size <= 0) return "File is empty";
+  if (extension === ".zip" && file.size >= KDM_UPLOAD_ZIP_MAX_BYTES) return "ZIP Key package must be smaller than 5MB";
+  if (extension === ".xml" && file.size >= KDM_UPLOAD_MAX_BYTES) return "XML File size must be less than 1MB";
   return "";
 }
 
@@ -899,7 +899,7 @@ function readFileAsBase64(file) {
       const result = String(reader.result || "");
       resolve(result.includes(",") ? result.split(",").pop() || "" : result);
     };
-    reader.onerror = () => reject(reader.error || new Error("读取文件失败。"));
+    reader.onerror = () => reject(reader.error || new Error("Failed to read file."));
     reader.readAsDataURL(file);
   });
 }
@@ -916,26 +916,26 @@ function formatTaskProgress(task) {
       </div>
     `;
   }
-  return '<span class="text-sm text-base-content/60">等待 GDC 更新</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
 }
 
 function formatTaskError(task) {
   const errors = Array.isArray(task.errorList) ? task.errorList : [];
-  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join("；");
+  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join(";");
   return text ? `<div class="text-xs text-error mt-1">${escapeHtml(text)}</div>` : "";
 }
 
 function formatValidity(before, after) {
   return `
     <div class="text-sm">${formatDateTime(before)}</div>
-    <div class="text-xs text-base-content/60">至 ${formatDateTime(after)}</div>
+    <div class="text-xs text-base-content/60">to ${formatDateTime(after)}</div>
   `;
 }
 
 function formatDateTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

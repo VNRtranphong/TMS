@@ -111,20 +111,20 @@ export class FilmSchedulerEngine {
   ): Promise<FilmScheduleRuntimeRecord> {
     const normalizedScheduleId = scheduleId.trim();
     if (!normalizedScheduleId) {
-      throw new ApiError(400, "缺少排程 ID。");
+      throw new ApiError(400, "Missing schedule ID.");
     }
 
     const previousRuntime = await readFilmScheduleRuntime(normalizedScheduleId);
     if (!previousRuntime) {
-      throw new ApiError(404, "未找到当前排程运行状态。");
+      throw new ApiError(404, "Current schedule runtime state not found.");
     }
 
     if (options.hallId && previousRuntime.hallId !== options.hallId) {
-      throw new ApiError(409, "当前排程不属于所选影厅。");
+      throw new ApiError(409, "The current schedule does not belong to the selected hall.");
     }
 
     if (!EXITABLE_RUNTIME_STATUSES.has(previousRuntime.status)) {
-      throw new ApiError(409, "当前排程已结束，无需退出监控。");
+      throw new ApiError(409, "The current schedule has ended; no need to stop monitoring.");
     }
 
     const runtime = this.runtimeService.getRuntimeRecord(previousRuntime.hallId);
@@ -132,7 +132,7 @@ export class FilmSchedulerEngine {
     const positionSeconds = playback
       ? normalizePlaybackPosition(playback)
       : previousRuntime.lastPositionSeconds;
-    const message = options.reason?.trim() || "已人工退出排程监控，后续自动化动作将不会执行。";
+    const message = options.reason?.trim() || "Monitoring was stopped manually; no further automation actions will run.";
 
     const now = new Date().toISOString();
     return abortFilmScheduleRuntimeMonitoring(normalizedScheduleId, {
@@ -251,7 +251,7 @@ export class FilmSchedulerEngine {
       if (previousRuntime?.status === "monitor_lost") {
         return;
       }
-      await this.failBeforeStart(entry, "缺少影厅运行时或播放表引用。", { hasRuntime: Boolean(runtime), hasShowUuid: Boolean(showUuid) });
+      await this.failBeforeStart(entry, "Missing hall runtime or playlist reference.", { hasRuntime: Boolean(runtime), hasShowUuid: Boolean(showUuid) });
       return;
     }
 
@@ -310,8 +310,8 @@ export class FilmSchedulerEngine {
           playback,
           positionSeconds,
           activeShowUuid && !currentShowMatches
-            ? "播放表切换后未在过渡窗口内恢复，场次异常退出。"
-            : "播放停止状态超过过渡窗口，场次异常退出。",
+            ? "Playlist was switched and did not recover within the transition window; show exited abnormally."
+            : "Playback stayed stopped beyond the transition window; show exited abnormally.",
         );
       } else {
         await this.markPlaybackTransition(entry, playback, positionSeconds, context.previousRuntime);
@@ -324,7 +324,7 @@ export class FilmSchedulerEngine {
         entry,
         playback,
         this.resolvePlaybackPosition(context),
-        activeShowUuid ? "播放表已被切换，场次异常退出。" : "目标播放表已不在当前播放状态中，场次异常退出。",
+        activeShowUuid ? "Playlist was switched; show exited abnormally." : "Target playlist is no longer playing; show exited abnormally.",
       );
       return;
     }
@@ -435,8 +435,8 @@ export class FilmSchedulerEngine {
             await this.createScheduleNotification(entry, {
               severity: "warning",
               type: "FILM_SCHEDULE_SHOW_UUID_CORRECTED",
-              title: "播放表已自动修正",
-              message: "原播放表无法载入，系统已在 GDC 内找到与快照完全一致的播放表并改用该播放表。",
+              title: "Playlist auto-fixed",
+              message: "The original playlist could not be loaded; an identical playlist was found on the GDC and used instead.",
               dedupeKey: `film-scheduler:${entry.id}:show-uuid-corrected:${normalizeUuid(equivalentShow.showUuid)}`,
               payload: {
                 originalShowUuid: showUuid,
@@ -445,7 +445,7 @@ export class FilmSchedulerEngine {
             });
             return equivalentShow.showUuid;
           }
-          recoveryErrors.push("未找到与快照完全一致的播放表。");
+          recoveryErrors.push("No playlist identical to the snapshot was found.");
         } catch (recoveryError) {
           recoveryErrors.push(recoveryError instanceof Error ? recoveryError.message : String(recoveryError));
         }
@@ -459,10 +459,10 @@ export class FilmSchedulerEngine {
           await this.createScheduleNotification(entry, {
             severity: "warning",
             type: "FILM_SCHEDULE_TEMPORARY_SHOW_CREATED",
-            title: "已创建临时播放表",
+            title: "Temporary playlist created",
             message: recoverySettings.autoCorrectShowUuid
-              ? "原播放表无法载入，且未能自动修正；系统已根据排期快照创建临时播放表并载入。"
-              : "原播放表无法载入；系统已根据排期快照创建临时播放表并载入。",
+              ? "The original playlist could not be loaded or auto-fixed; a temporary playlist was created from the schedule snapshot and loaded."
+              : "The original playlist could not be loaded; a temporary playlist was created from the schedule snapshot and loaded.",
             dedupeKey: `film-scheduler:${entry.id}:temporary-show:${normalizeUuid(temporaryShow.showUuid)}`,
             payload: {
               originalShowUuid: showUuid,
@@ -476,7 +476,7 @@ export class FilmSchedulerEngine {
       }
 
       if (recoveryErrors.length > 0) {
-        throw new Error(`${error instanceof Error ? error.message : String(error)}；恢复失败：${recoveryErrors.join("；")}`);
+        throw new Error(`${error instanceof Error ? error.message : String(error)}; recovery failed: ${recoveryErrors.join(";")}`);
       }
       throw error;
     }
@@ -497,7 +497,7 @@ export class FilmSchedulerEngine {
     }
 
     if (!isIdlePlaybackState(state)) {
-      await this.failBeforeStart(entry, "开场时影厅处于非空闲播放状态，排期未执行。", {
+      await this.failBeforeStart(entry, "Hall was not idle at showtime; schedule not run.", {
         playbackState: playback?.state,
         activeShowUuid: playback?.showUuid,
         expectedShowUuid: showUuid,
@@ -507,7 +507,7 @@ export class FilmSchedulerEngine {
 
     if (!currentShowMatches) {
       if (previousRuntime?.loadedAt || previousRuntime?.status === "ready") {
-        await this.failBeforeStart(entry, "开场时目标播放表已不在当前载入状态中，排期未执行。", {
+        await this.failBeforeStart(entry, "Target playlist was no longer loaded at showtime; schedule not run.", {
           playbackState: playback?.state,
           activeShowUuid: playback?.showUuid,
           expectedShowUuid: showUuid,
@@ -536,8 +536,8 @@ export class FilmSchedulerEngine {
         await this.createScheduleNotification(entry, {
           severity: "info",
           type: "FILM_SCHEDULE_PLAY_STARTED",
-          title: "开始播放",
-          message: "排期已成功开始播放。",
+          title: "Start playback",
+          message: "Schedule started playback successfully.",
           dedupeKey: `film-scheduler:${entry.id}:play:started`,
           payload: { showUuid },
         });
@@ -628,7 +628,7 @@ export class FilmSchedulerEngine {
         this.assertPreflightReady(runtime, playback, showUuid);
         const inspection = await this.runtimeService.inspectShow(entry.hallId, showUuid, { force: true });
         if (!inspection.allValid) {
-          throw new Error("播放表校验未通过，排期未执行。");
+          throw new Error("Playlist failed validation; schedule not run.");
         }
         preflightSucceeded = true;
         return { showUuid };
@@ -645,16 +645,16 @@ export class FilmSchedulerEngine {
     showUuid: string,
   ): void {
     if (runtime.snapshot.connectivity.state !== "online") {
-      throw new Error("影厅放映服务器不在线，排期未执行。");
+      throw new Error("Hall projection server is offline; schedule not run.");
     }
 
     if (runtime.snapshot.serverInfo.projectorStatus?.connectionState !== "Connected") {
-      throw new Error("放映机未连接，排期未执行。");
+      throw new Error("Projector not connected; schedule not run.");
     }
 
     const state = normalizePlaybackState(playback?.state);
     if (!isIdlePlaybackState(state)) {
-      throw new Error("影厅处于非空闲播放状态，排期未执行。");
+      throw new Error("Hall is not idle; schedule not run.");
     }
   }
 
@@ -690,7 +690,7 @@ export class FilmSchedulerEngine {
     if (type === "executeCommand") {
       const eventLabel = String(action.eventLabel || "").trim();
       if (!eventLabel) {
-        throw new Error("时间点指令缺少 eventLabel。");
+        throw new Error("Cue command is missing eventLabel.");
       }
       await this.runtimeService.triggerAutomation(context.entry.hallId, eventLabel);
       return { eventLabel };
@@ -713,7 +713,7 @@ export class FilmSchedulerEngine {
     if (type === "seek") {
       const rawSeconds = normalizePositiveInteger(action.durationSeconds, 0);
       if (rawSeconds <= 0) {
-        throw new Error("跳转动作缺少有效秒数。");
+        throw new Error("Seek action is missing a valid number of seconds.");
       }
       const offset = action.direction === "backward" ? -rawSeconds : rawSeconds;
       await this.runtimeService.movePlayback(context.entry.hallId, { offset });
@@ -731,7 +731,7 @@ export class FilmSchedulerEngine {
     if (type === "skipRange") {
       const rangeEnd = Number(point.endSeconds);
       if (!Number.isFinite(rangeEnd) || rangeEnd <= point.startSeconds) {
-        throw new Error("跳过时间段缺少有效结束时间。");
+        throw new Error("Skip range is missing a valid end time.");
       }
       const targetSeconds = Math.ceil(rangeEnd);
       await this.runtimeService.movePlayback(context.entry.hallId, {
@@ -744,14 +744,14 @@ export class FilmSchedulerEngine {
       return this.runHttpRequest(action);
     }
 
-    throw new Error(`未知时间点动作：${type || "空"}`);
+    throw new Error(`Unknown cue action: ${type || "Empty"}`);
   }
 
   private async runHttpRequest(action: PlaybackTimePointAction): Promise<Record<string, unknown>> {
     const url = buildHttpUrl(action);
     const method = String(action.method || "GET").trim().toUpperCase();
     if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-      throw new Error(`不支持的 HTTP 方法：${method}`);
+      throw new Error(`Unsupported HTTP method: ${method}`);
     }
 
     const timeoutSeconds = Math.min(Math.max(normalizePositiveInteger(action.timeoutSeconds, 10), 1), 30);
@@ -847,7 +847,7 @@ export class FilmSchedulerEngine {
       await this.createScheduleNotification(entry, {
         severity: failStatus === "failed" ? "error" : "warning",
         type: notifyOnlyOnFailure ? "FILM_SCHEDULE_ACTION_FAILED" : "FILM_SCHEDULE_FAILED",
-        title: notifyOnlyOnFailure ? `${entry.hallName}排程动作失败` : `${entry.hallName}排期未执行`,
+        title: notifyOnlyOnFailure ? `${entry.hallName} Schedule action failed` : `${entry.hallName} Schedule not run`,
         message,
         dedupeKey: `film-scheduler:${entry.id}:${execution.actionKey}:failed`,
         payload: {
@@ -960,14 +960,14 @@ export class FilmSchedulerEngine {
     runtime: FilmScheduleRuntimeRecord,
   ): Promise<void> {
     const timeoutLabel = formatDurationLabel(MONITOR_LOST_TIMEOUT_MS);
-    const message = `场次监控中断超过 ${timeoutLabel}，播放状态已失真，系统停止恢复该场次。`;
+    const message = `Show monitoring interrupted for more than ${timeoutLabel}; playback state is no longer reliable, so the system stopped recovering this show.`;
     await this.recordRuntime(entry, "aborted", undefined, runtime.lastPositionSeconds, message, {
       interruptedAt: new Date().toISOString(),
     });
     await this.createScheduleNotification(entry, {
       severity: "critical",
       type: "FILM_SCHEDULE_MONITOR_TIMEOUT",
-      title: `${entry.hallName}场次监控超时`,
+      title: `${entry.hallName} Show monitoring timed out`,
       message,
       dedupeKey: `film-scheduler:${entry.id}:monitor-timeout`,
       payload: {
@@ -984,14 +984,14 @@ export class FilmSchedulerEngine {
     playback: GdcPlaybackStatus | undefined,
     positionSeconds: number,
   ): Promise<void> {
-    const message = "放映服务器状态不可用，场次监控中断；恢复连接后将重新判定场次状态。";
+    const message = "Projection server status unavailable, show monitoring interrupted; show status will be re-evaluated once the connection recovers.";
     await this.recordRuntime(entry, "monitor_lost", playback, positionSeconds, message, {
       interruptedAt: new Date().toISOString(),
     });
     await this.createScheduleNotification(entry, {
       severity: "warning",
       type: "FILM_SCHEDULE_MONITOR_LOST",
-      title: `${entry.hallName}场次监控中断`,
+      title: `${entry.hallName} Show monitoring interrupted`,
       message,
       dedupeKey: `film-scheduler:${entry.id}:monitor-lost`,
       payload: {
@@ -1015,7 +1015,7 @@ export class FilmSchedulerEngine {
     await this.createScheduleNotification(entry, {
       severity: "critical",
       type: "FILM_SCHEDULE_ABORTED",
-      title: `${entry.hallName}场次异常退出`,
+      title: `${entry.hallName} Show exited abnormally`,
       message,
       dedupeKey: `film-scheduler:${entry.id}:aborted`,
       payload: {
@@ -1035,7 +1035,7 @@ export class FilmSchedulerEngine {
     await this.createScheduleNotification(entry, {
       severity: "error",
       type: "FILM_SCHEDULE_FAILED",
-      title: `${entry.hallName}排期未执行`,
+      title: `${entry.hallName} Schedule not run`,
       message,
       dedupeKey: `film-scheduler:${entry.id}:failed`,
       payload,
@@ -1180,7 +1180,7 @@ export class FilmSchedulerEngine {
 
     const durations = readPlaylistSegmentDurations(rule);
     if (durations.length === 0 || targetIndex >= durations.length) {
-      throw new Error("无法根据播放表快照定位指定 CPL。");
+      throw new Error("Cannot locate the CPL from the playlist snapshot.");
     }
 
     return durations.slice(0, targetIndex).reduce((sum, seconds) => sum + seconds, 0);
@@ -1270,11 +1270,11 @@ function readPlaylistSegmentDurations(rule: Record<string, unknown>): number[] {
 function buildHttpUrl(action: PlaybackTimePointAction): string {
   const rawUrl = String(action.url || "").trim();
   if (!rawUrl) {
-    throw new Error("HTTP 请求缺少 URL。");
+    throw new Error("HTTP Request is missing a URL.");
   }
   const url = new URL(rawUrl);
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("HTTP 请求 URL 只支持 http/https。");
+    throw new Error("HTTP Request URL must be http/https.");
   }
   for (const [key, value] of Object.entries(action.query || {})) {
     if (key) {
@@ -1326,7 +1326,7 @@ function buildScheduleNotificationTitle(entry: FilmScheduleEntry, title: string)
 }
 
 function buildScheduleNotificationLabel(entry: FilmScheduleEntry): string {
-  const hallName = entry.hallName.trim() || `影厅 ${entry.hallId}`;
+  const hallName = entry.hallName.trim() || `Hall ${entry.hallId}`;
   return `${formatClockTime(entry.startTime)} ${hallName}`;
 }
 
@@ -1375,12 +1375,12 @@ function normalizePlaybackState(value: unknown): string {
 function formatDurationLabel(milliseconds: number): string {
   const totalSeconds = Math.max(1, Math.round(milliseconds / 1_000));
   if (totalSeconds % 3_600 === 0) {
-    return `${totalSeconds / 3_600} 小时`;
+    return `${totalSeconds / 3_600} h`;
   }
   if (totalSeconds % 60 === 0) {
-    return `${totalSeconds / 60} 分钟`;
+    return `${totalSeconds / 60} min`;
   }
-  return `${totalSeconds} 秒`;
+  return `${totalSeconds} s`;
 }
 
 function isIdlePlaybackState(state: string): boolean {

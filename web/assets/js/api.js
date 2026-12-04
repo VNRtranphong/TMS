@@ -102,7 +102,7 @@ export function openRealtimeSocket(path = "/api/realtime/ws") {
 async function readApiResponse(response) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok === false) {
-    throw new Error(payload.error || `请求失败：HTTP ${response.status}`);
+    throw new Error(payload.error || `Request failed: HTTP ${response.status}`);
   }
   return payload;
 }

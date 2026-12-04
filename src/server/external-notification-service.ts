@@ -47,11 +47,11 @@ export class ExternalNotificationService {
 
   async testChannel(channel: ExternalNotificationChannel): Promise<void> {
     await this.sendServerChan(channel, {
-      title: "CineTMS 外部通知测试",
+      title: "CineTMS External notification test",
       markdown: [
-        "这是一条来自 CineTMS 的测试通知。",
+        "This is a test notification from CineTMS.",
         "",
-        `发送时间：${new Date().toLocaleString("zh-CN", { hour12: false })}`,
+        `Sent at: ${new Date().toLocaleString("en-GB", { hour12: false })}`,
       ].join("\n"),
     });
   }
@@ -133,7 +133,7 @@ export class ExternalNotificationService {
 
     const code = Number(payload?.code ?? 0);
     if (Number.isFinite(code) && code !== 0) {
-      throw new Error(String(payload?.message || payload?.msg || "ServerChan 返回发送失败。"));
+      throw new Error(String(payload?.message || payload?.msg || "ServerChan reported a send failure."));
     }
   }
 }
@@ -141,13 +141,13 @@ export class ExternalNotificationService {
 function resolveServerChanEndpoint(channel: ExternalNotificationChannel): string {
   const sendKey = channel.config.sendKey.trim();
   if (!sendKey) {
-    throw new Error("ServerChan SendKey 不能为空。");
+    throw new Error("ServerChan SendKey cannot be empty.");
   }
 
   if (channel.type === "serverchan-v3") {
     const uid = extractServerChanUid(sendKey);
     if (!uid) {
-      throw new Error("ServerChan v3 需要填写 sctp... 格式的 SendKey，以便从 key 中提取 uid。");
+      throw new Error("ServerChan v3 A SendKey in sctp... format is required so the uid can be extracted from it.");
     }
     return `https://${encodeURIComponent(uid)}.push.ft07.com/send/${encodeURIComponent(sendKey)}.send`;
   }
@@ -170,12 +170,12 @@ function buildServerChanMessage(
     "",
     notification.message,
     "",
-    `- 策略：${policy.name}`,
-    `- 级别：${severityLabel}`,
-    `- 来源：${sourceText(notification.source)}`,
-    `- 类型：${notification.type}`,
-    notification.hallId ? `- 影厅：${notification.hallId}` : "",
-    `- 时间：${formatDateTime(notification.occurredAt)}`,
+    `- Policy: ${policy.name}`,
+    `- Level: ${severityLabel}`,
+    `- Source: ${sourceText(notification.source)}`,
+    `- Type: ${notification.type}`,
+    notification.hallId ? `- Hall: ${notification.hallId}` : "",
+    `- Time: ${formatDateTime(notification.occurredAt)}`,
   ].filter(Boolean);
 
   return { title, markdown: lines.join("\n") };
@@ -225,20 +225,20 @@ function severityRank(severity: NotificationSeverity): number {
 
 function severityText(severity: string): string {
   const map: Record<string, string> = {
-    info: "提示",
-    warning: "警告",
-    error: "错误",
-    critical: "严重",
+    info: "Info",
+    warning: "Warning",
+    error: "Error",
+    critical: "Critical",
   };
   return map[severity] || severity;
 }
 
 function sourceText(source: string): string {
   const map: Record<string, string> = {
-    runtime: "放映运行",
-    ticketing: "售票系统",
+    runtime: "Show runtime",
+    ticketing: "Ticketing system",
     kdm: "KDM",
-    system: "系统",
+    system: "System",
   };
   return map[source] || source;
 }
@@ -248,7 +248,7 @@ function formatDateTime(value: string): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

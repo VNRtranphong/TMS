@@ -28,7 +28,7 @@ async function loadUserList() {
 
 function renderUserList(container, users) {
   if (!users || users.length === 0) {
-    container.innerHTML = `<p class="text-sm text-base-content/60">暂无用户</p>`;
+    container.innerHTML = `<p class="text-sm text-base-content/60">No users</p>`;
     return;
   }
 
@@ -36,11 +36,11 @@ function renderUserList(container, users) {
     const isSelf = user.id === currentUserId;
     return `
       <tr>
-        <td class="text-sm">${escapeHtml(user.username)}${isSelf ? ' <span class="badge badge-xs badge-primary">当前</span>' : ""}</td>
+        <td class="text-sm">${escapeHtml(user.username)}${isSelf ? ' <span class="badge badge-xs badge-primary">Current</span>' : ""}</td>
         <td class="text-sm text-base-content/60">${formatDate(user.createdAt)}</td>
         <td class="text-right">
-          <button class="btn btn-ghost btn-xs" data-reset-id="${user.id}" data-reset-name="${escapeHtml(user.username)}" ${isSelf ? "disabled" : ""}>重置密码</button>
-          <button class="btn btn-ghost btn-xs text-error" data-delete-id="${user.id}" ${isSelf ? "disabled" : ""}>删除</button>
+          <button class="btn btn-ghost btn-xs" data-reset-id="${user.id}" data-reset-name="${escapeHtml(user.username)}" ${isSelf ? "disabled" : ""}>Reset password</button>
+          <button class="btn btn-ghost btn-xs text-error" data-delete-id="${user.id}" ${isSelf ? "disabled" : ""}>Delete</button>
         </td>
       </tr>
     `;
@@ -51,9 +51,9 @@ function renderUserList(container, users) {
       <table class="table table-sm">
         <thead>
           <tr>
-            <th>用户名</th>
-            <th>创建时间</th>
-            <th class="text-right">操作</th>
+            <th>Username</th>
+            <th>Created at</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -91,14 +91,14 @@ function bindChangePassword() {
     const confirmPassword = document.getElementById("confirmPassword").value;
 
     if (newPassword !== confirmPassword) {
-      errorEl.textContent = "两次输入的新密码不一致。";
+      errorEl.textContent = "The new passwords do not match.";
       errorEl.classList.remove("hidden");
       return;
     }
 
     try {
       await apiPost(`/api/users/${currentUserId}/password`, { oldPassword, newPassword });
-      successEl.textContent = "密码修改成功。";
+      successEl.textContent = "Password changed.";
       successEl.classList.remove("hidden");
       form.reset();
     } catch (error) {
@@ -150,7 +150,7 @@ function bindResetPassword() {
 }
 
 async function handleDeleteUser(userId) {
-  if (!confirm("确定要删除该用户吗？此操作不可撤销。")) {
+  if (!confirm("Delete this user? This cannot be undone.")) {
     return;
   }
   try {
@@ -164,7 +164,7 @@ async function handleDeleteUser(userId) {
 function formatDate(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="">
+<html lang="en" data-theme="">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>CineTMS影院管理系统</title>
+  <title>CineTMS Cinema Management System</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
   <link href="./assets/vendor/daisyui/daisyui.min.css" rel="stylesheet" type="text/css">
@@ -44,7 +44,7 @@
             <img src="./assets/images/header_logo.png" alt="CineTMS" class="brand-banner-image brand-banner-image-light">
             <img src="./assets/images/header_logo_dark.png" alt="CineTMS" class="brand-banner-image brand-banner-image-dark">
           </div>
-          <button id="sidebarClose" class="btn btn-ghost btn-sm btn-circle md:hidden" aria-label="关闭侧边栏">
+          <button id="sidebarClose" class="btn btn-ghost btn-sm btn-circle md:hidden" aria-label="Close sidebar">
             <i class="fas fa-angle-left"></i>
           </button>
         </div>
@@ -55,18 +55,18 @@
           <li>
             <a href="#/home" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors active:scale-95" data-page="home">
               <i class="fas fa-home flex-shrink-0"></i>
-              <span>首页</span>
+              <span>Home</span>
             </a>
           </li>
           <li>
             <details id="cinemaNavGroup" open>
               <summary class="flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors">
                 <i class="fas fa-video flex-shrink-0"></i>
-                <span>影厅管理</span>
+                <span>Hall Management</span>
               </summary>
               <ul id="cinemaHallNav" class="ml-2 mt-1 space-y-1">
                 <li class="cinema-nav-empty">
-                  <span>正在加载影厅...</span>
+                  <span>Loading halls...</span>
                 </li>
               </ul>
             </details>
@@ -75,19 +75,19 @@
             <details id="assetsNavGroup">
               <summary class="flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors">
                 <i class="fas fa-box flex-shrink-0"></i>
-                <span>资产管理</span>
+                <span>Asset Management</span>
               </summary>
               <ul class="ml-2 mt-1 space-y-1">
                 <li>
                   <a href="#/kdm" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="kdm">
                     <i class="fas fa-key flex-shrink-0 text-sm"></i>
-                    <span>KDM 管理</span>
+                    <span>KDM Management</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/dcp" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="dcp">
                     <i class="fas fa-hard-drive flex-shrink-0 text-sm"></i>
-                    <span>DCP 管理</span>
+                    <span>DCP Management</span>
                   </a>
                 </li>
               </ul>
@@ -98,19 +98,19 @@
             <details id="autoPlaybackNavGroup">
               <summary class="flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors">
                 <i class="fas fa-circle-play flex-shrink-0"></i>
-                <span>自动放映</span>
+                <span>Automated Shows</span>
               </summary>
               <ul class="ml-2 mt-1 space-y-1">
                 <li>
                   <a href="#/film-playback" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="film-playback">
                     <i class="fas fa-film flex-shrink-0 text-sm"></i>
-                    <span>影片放映模板</span>
+                    <span>Film Show Templates</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/film-schedule" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="film-schedule">
                     <i class="fas fa-calendar-days flex-shrink-0 text-sm"></i>
-                    <span>影片排期</span>
+                    <span>Film Schedule</span>
                   </a>
                 </li>
               </ul>
@@ -121,37 +121,37 @@
             <details id="settingsNavGroup">
               <summary class="flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors">
                 <i class="fas fa-cog flex-shrink-0"></i>
-                <span>系统设置</span>
+                <span>System Settings</span>
               </summary>
               <ul class="ml-2 mt-1 space-y-1">
                 <li>
                   <a href="#/settings-storage" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="settings-storage">
                     <i class="fas fa-folder-tree flex-shrink-0 text-sm"></i>
-                    <span>存储库与 FTP</span>
+                    <span>Repository & FTP</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/settings-halls" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="settings-halls">
                     <i class="fas fa-clapperboard flex-shrink-0 text-sm"></i>
-                    <span>影厅连接</span>
+                    <span>Hall Connections</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/settings-ticketing" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="settings-ticketing">
                     <i class="fas fa-ticket flex-shrink-0 text-sm"></i>
-                    <span>售票系统连接</span>
+                    <span>Ticketing Connection</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/settings-notifications" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="settings-notifications">
                     <i class="fas fa-paper-plane flex-shrink-0 text-sm"></i>
-                    <span>外部通知</span>
+                    <span>External Notifications</span>
                   </a>
                 </li>
                 <li>
                   <a href="#/settings" class="nav-item flex items-center space-x-3 p-2.5 rounded-lg hover:bg-base-200 transition-colors text-sm active:scale-95" data-page="settings">
                     <i class="fas fa-ellipsis flex-shrink-0 text-sm"></i>
-                    <span>其它设置</span>
+                    <span>Other Settings</span>
                   </a>
                 </li>
               </ul>
@@ -160,14 +160,14 @@
           <li>
             <a href="#/about" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-base-200 transition-colors active:scale-95" data-page="about">
               <i class="fas fa-info-circle flex-shrink-0"></i>
-              <span>关于系统</span>
+              <span>About</span>
             </a>
           </li>
         </ul>
       </nav>
 
       <div class="sidebar-user-zone p-3 md:p-4 border-t border-base-300">
-        <div id="sidebarVersion" class="sidebar-version hidden" title="系统版本"></div>
+        <div id="sidebarVersion" class="sidebar-version hidden" title="System version"></div>
         <a href="#/user" id="sidebarUser" class="sidebar-user-card flex items-center space-x-3 rounded-lg p-2 hover:bg-base-200 transition-colors cursor-pointer no-underline text-inherit">
           <div class="avatar placeholder flex-shrink-0">
             <div class="bg-primary text-primary-content rounded-full w-10 h-10 flex items-center justify-center">
@@ -175,11 +175,11 @@
             </div>
           </div>
           <div class="flex-1 min-w-0">
-            <p id="sidebarUserName" class="text-sm font-medium truncate">加载中...</p>
-            <p class="text-xs text-base-content/60 truncate">用户管理</p>
+            <p id="sidebarUserName" class="text-sm font-medium truncate">Loading...</p>
+            <p class="text-xs text-base-content/60 truncate">User Management</p>
           </div>
         </a>
-        <button id="sidebarLogout" class="btn btn-ghost btn-sm btn-circle sidebar-logout-button" type="button" aria-label="退出登录" title="退出登录">
+        <button id="sidebarLogout" class="btn btn-ghost btn-sm btn-circle sidebar-logout-button" type="button" aria-label="Log out" title="Log out">
           <i class="fas fa-right-from-bracket"></i>
         </button>
       </div>
@@ -189,19 +189,19 @@
       <header class="bg-base-100 shadow-sm border-b border-base-300">
         <div class="flex items-center justify-between px-3 md:px-6 py-3 md:py-4">
           <div class="flex items-center space-x-2 md:space-x-4 flex-1 min-w-0">
-            <button id="menuToggle" class="btn btn-ghost btn-sm md:hidden flex-shrink-0" aria-label="打开侧边栏">
+            <button id="menuToggle" class="btn btn-ghost btn-sm md:hidden flex-shrink-0" aria-label="Open sidebar">
               <i class="fas fa-bars"></i>
             </button>
             <div class="breadcrumbs text-xs md:text-sm min-w-0">
               <ul id="breadcrumb" class="truncate">
-                <li>首页</li>
+                <li>Home</li>
               </ul>
             </div>
           </div>
 
           <div class="flex items-center space-x-1 md:space-x-2 flex-shrink-0">
             <div class="dropdown dropdown-end theme-dropdown">
-              <button tabindex="0" class="btn btn-ghost btn-sm theme-menu-trigger" type="button" aria-label="切换主题">
+              <button tabindex="0" class="btn btn-ghost btn-sm theme-menu-trigger" type="button" aria-label="Switch theme">
                 <span class="theme-trigger-swatch" data-theme="light" aria-hidden="true">
                   <span class="bg-primary"></span>
                   <span class="bg-secondary"></span>
@@ -211,11 +211,11 @@
                 <i class="fas fa-chevron-down theme-trigger-chevron" aria-hidden="true"></i>
               </button>
               <div tabindex="0" class="dropdown-content theme-menu-panel z-[30] mt-3">
-                <div class="theme-menu-title">主题</div>
-                <ul class="theme-menu-list" aria-label="主题列表">
+                <div class="theme-menu-title">Theme</div>
+                <ul class="theme-menu-list" aria-label="Theme list">
                   <li><button type="button" class="theme-option theme-menu-item" data-theme-value="system">
                     <span class="theme-swatch theme-swatch-system" aria-hidden="true"><i class="fas fa-desktop"></i></span>
-                    <span>跟随系统</span>
+                    <span>Follow system</span>
                     <i class="fas fa-check theme-check" aria-hidden="true"></i>
                   </button></li>
                   <li><button type="button" class="theme-option theme-menu-item" data-theme-value="light">
@@ -398,7 +398,7 @@
             </div>
 
             <div id="topNotificationDropdown" class="dropdown dropdown-end">
-              <button id="topNotificationButton" tabindex="0" class="btn btn-ghost btn-sm btn-circle" type="button" aria-label="通知">
+              <button id="topNotificationButton" tabindex="0" class="btn btn-ghost btn-sm btn-circle" type="button" aria-label="Notifications">
                 <div class="indicator">
                   <i class="fas fa-bell"></i>
                   <span id="topNotificationBadge" class="badge badge-xs badge-primary indicator-item hidden">0</span>
@@ -407,11 +407,11 @@
               <div tabindex="0" class="dropdown-content top-notification-panel z-[30] mt-3 bg-base-100 shadow-2xl">
                 <div class="top-notification-head">
                   <div>
-                    <div class="top-notification-title">系统通知</div>
-                    <div id="topNotificationSummary" class="top-notification-summary">正在加载...</div>
+                    <div class="top-notification-title">System notifications</div>
+                    <div id="topNotificationSummary" class="top-notification-summary">Loading...</div>
                   </div>
                   <button id="topNotificationReadAll" class="btn btn-ghost btn-xs" type="button">
-                    全部已读
+                    Mark all read
                   </button>
                 </div>
                 <div id="topNotificationList" class="top-notification-list">
@@ -422,7 +422,7 @@
               </div>
             </div>
 
-            <button id="fullscreenToggle" class="btn btn-ghost btn-sm btn-circle hidden lg:flex" aria-label="全屏">
+            <button id="fullscreenToggle" class="btn btn-ghost btn-sm btn-circle hidden lg:flex" aria-label="Fullscreen">
               <i class="fas fa-expand"></i>
             </button>
           </div>

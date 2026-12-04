@@ -255,7 +255,7 @@ async function loadPageData(force = false, options = {}) {
       apiGet(`/api/film-schedule/entries${query}`),
       apiGet(`/api/film-schedule/gdc${query}`).catch((error) => ({
         schedules: [],
-        warnings: [{ message: error.message || "GDC排期拉取失败。" }],
+        warnings: [{ message: error.message || "GDC Failed to fetch schedule." }],
       })),
       getRuntimeHalls(force).catch(() => []),
       apiGet("/api/film-scheduler/managed-halls").catch(() => ({ managedHalls: [] })),
@@ -283,7 +283,7 @@ async function loadPageData(force = false, options = {}) {
 
     renderAll({ preserveScroll });
   } catch (error) {
-    renderError(error.message || "排期加载失败。");
+    renderError(error.message || "Failed to load schedule.");
     state.ticketingSessions = [];
     state.ticketingWarnings = [];
     state.entries = [];
@@ -311,7 +311,7 @@ async function refreshScheduleDataSilently() {
       apiGet(`/api/film-schedule/entries${query}`),
       apiGet(`/api/film-schedule/gdc${query}`).catch((error) => ({
         schedules: [],
-        warnings: [{ message: error.message || "GDC排期拉取失败。" }],
+        warnings: [{ message: error.message || "GDC Failed to fetch schedule." }],
       })),
     ]);
 
@@ -372,9 +372,9 @@ function renderPendingTimelineRefresh() {
 function formatTicketingFetchWarning(error) {
   const message = error instanceof Error ? error.message : String(error || "");
   if (!message || message === "fetch failed") {
-    return "售票系统排期拉取失败，请检查售票系统连接。";
+    return "Failed to fetch the ticketing schedule; check the ticketing system connection.";
   }
-  return `售票系统排期拉取失败：${message}`;
+  return `Failed to fetch the ticketing schedule: ${message}`;
 }
 
 function isAnyScheduleDialogOpen() {
@@ -397,16 +397,16 @@ function renderAll(options = {}) {
 
 function renderTicketingTimeline(range) {
   dom.ticketingMeta.textContent = [
-    `${state.ticketingSessions.length} 个售票场次`,
-    state.ticketingWarnings.length ? `${state.ticketingWarnings.length} 个拉取失败` : "",
+    `${state.ticketingSessions.length} ticketing sessions`,
+    state.ticketingWarnings.length ? `${state.ticketingWarnings.length} failed to fetch` : "",
   ].filter(Boolean).join(" · ");
   dom.ticketingMeta.title = state.ticketingWarnings.map((item) => item.message || String(item)).join("\n");
-  dom.ticketingStatus.textContent = state.busy ? "加载中" : `${state.showDate}`;
+  dom.ticketingStatus.textContent = state.busy ? "Loading" : `${state.showDate}`;
   dom.ticketingStatus.classList.toggle("badge-warning", state.ticketingWarnings.length > 0);
   dom.ticketingStatus.classList.toggle("badge-ghost", state.ticketingWarnings.length === 0);
   dom.ticketingTimeline.innerHTML = renderTimeline({
     kind: "ticketing",
-    emptyText: "暂无售票系统排期",
+    emptyText: "No ticketing schedule",
     items: state.ticketingSessions,
     halls: groupHalls(state.ticketingSessions),
     range,
@@ -416,14 +416,14 @@ function renderTicketingTimeline(range) {
 
 function renderPreviewTimeline(range) {
   dom.previewMeta.textContent = [
-    `${state.entries.length} 个已保存排期`,
-    `${state.gdcSchedules.length} 个GDC占用`,
-    state.gdcWarnings.length ? `${state.gdcWarnings.length} 个影厅拉取失败` : "",
+    `${state.entries.length} saved schedules`,
+    `${state.gdcSchedules.length} GDC occupied`,
+    state.gdcWarnings.length ? `${state.gdcWarnings.length} halls failed to fetch` : "",
   ].filter(Boolean).join(" · ");
-  dom.previewMeta.title = state.gdcWarnings.map((item) => `${item.hallName || "GDC"}：${item.message}`).join("\n");
+  dom.previewMeta.title = state.gdcWarnings.map((item) => `${item.hallName || "GDC"}: ${item.message}`).join("\n");
   dom.previewTimeline.innerHTML = renderTimeline({
     kind: "preview",
-    emptyText: "暂无排期预览",
+    emptyText: "No schedule preview",
     items: [...state.entries, ...state.gdcSchedules],
     halls: getPreviewHalls(),
     range,
@@ -707,9 +707,9 @@ function renderTicketingItem(session, range) {
       <span class="film-schedule-block-tags">
         ${session.filmVisual ? `<b>${escapeHtml(session.filmVisual)}</b>` : ""}
         ${session.filmLanguage ? `<b>${escapeHtml(session.filmLanguage)}</b>` : ""}
-        ${session.soldSeatsCount !== undefined ? `<em>${escapeHtml(String(session.soldSeatsCount))}人</em>` : ""}
-        ${session.leastPrice !== undefined ? `<em>${escapeHtml(String(session.leastPrice))}元</em>` : ""}
-        ${scheduled ? "<i>已加</i>" : ""}
+        ${session.soldSeatsCount !== undefined ? `<em>${escapeHtml(String(session.soldSeatsCount))} people</em>` : ""}
+        ${session.leastPrice !== undefined ? `<em>${escapeHtml(String(session.leastPrice))} CNY</em>` : ""}
+        ${scheduled ? "<i>Added</i>" : ""}
       </span>
     </button>
   `;
@@ -744,7 +744,7 @@ function renderGdcScheduleItem(schedule, range) {
   const left = toPercent(readItemStartMinutes(schedule), range);
   const width = toWidthPercent(readItemStartMinutes(schedule), readItemEndMinutes(schedule), range);
   const color = getFilmColor(schedule.filmCd);
-  const durationHint = schedule.durationEstimated ? " · 时长估算" : "";
+  const durationHint = schedule.durationEstimated ? " · Estimated duration" : "";
   const title = buildScheduleBlockTitle(schedule.filmName, schedule.filmVisual, schedule.filmLanguage, `${schedule.playlistName}${durationHint}`);
   return `
     <div
@@ -817,12 +817,12 @@ function isTicketingSessionRecord(value) {
 function renderCustomDialogHeading() {
   const session = state.selectedSession;
   if (session) {
-    dom.customTitle.textContent = "添加售票场次";
+    dom.customTitle.textContent = "Add ticketing session";
     dom.customSubtitle.textContent = `${session.hallName} · ${formatClock(session.startTime)}-${formatClock(session.endTime)}`;
     return;
   }
-  dom.customTitle.textContent = "自定义排期";
-  dom.customSubtitle.textContent = "选择影片放映模板和开始时间";
+  dom.customTitle.textContent = "Custom schedule";
+  dom.customSubtitle.textContent = "Select a film show template and start time";
 }
 
 function renderCustomSessionSummary() {
@@ -838,7 +838,7 @@ function renderCustomSessionSummary() {
     notices.push(`
       <div class="film-schedule-notice is-muted">
         <i class="fas fa-circle-check"></i>
-        <span>该售票场次已经添加到排期预览。</span>
+        <span>This ticketing session has already been added to the schedule preview.</span>
       </div>
     `);
   }
@@ -846,14 +846,14 @@ function renderCustomSessionSummary() {
     notices.push(`
       <div class="film-schedule-notice is-warning">
         <i class="fas fa-triangle-exclamation"></i>
-        <span>未找到该影片版本对应的影片放映模板，<a href="#/film-playback">前往影片放映模板</a>。</span>
+        <span>No film show template found for this film version,<a href="#/film-playback">Go to film show templates</a>.</span>
       </div>
     `);
   } else if (shouldRequireManualHallSelection(session)) {
     notices.push(`
       <div class="film-schedule-notice is-warning">
         <i class="fas fa-triangle-exclamation"></i>
-        <span>该售票场次原影厅未配置当前影片放映模板，请手动选择实际放映画厅。</span>
+        <span>The session’s original hall has no show template for this film; choose the actual projection hall manually.</span>
       </div>
     `);
   }
@@ -867,20 +867,20 @@ function renderCustomSessionSummary() {
 
 function renderRuleOptions() {
   const rules = [...state.rules].sort((left, right) => (
-    left.filmName.localeCompare(right.filmName, "zh-Hans-CN")
-    || left.playlistName.localeCompare(right.playlistName, "zh-Hans-CN")
+    left.filmName.localeCompare(right.filmName, "en")
+    || left.playlistName.localeCompare(right.playlistName, "en")
   ));
   const options = rules.map((rule) => `<option value="${escapeAttr(rule.id)}">${escapeHtmlPreservingSpaces(formatRuleSelectLabel(rule))}</option>`);
   if (state.selectedSession && !findRuleForSession(state.selectedSession)) {
-    options.unshift(`<option value="">未找到对应影片放映模板</option>`);
+    options.unshift(`<option value="">No matching film show template</option>`);
   }
-  dom.ruleSelect.innerHTML = options.length ? options.join("") : `<option value="">暂无影片放映模板</option>`;
+  dom.ruleSelect.innerHTML = options.length ? options.join("") : `<option value="">No film show templates</option>`;
 }
 
 function renderEditRuleOptions(entry) {
   const rules = [...state.rules].sort((left, right) => (
-    left.filmName.localeCompare(right.filmName, "zh-Hans-CN")
-    || left.playlistName.localeCompare(right.playlistName, "zh-Hans-CN")
+    left.filmName.localeCompare(right.filmName, "en")
+    || left.playlistName.localeCompare(right.playlistName, "en")
   ));
   const hasCurrentRule = rules.some((rule) => rule.id === entry.ruleId);
   const options = rules.map((rule) => (
@@ -891,24 +891,24 @@ function renderEditRuleOptions(entry) {
       `<option value="${escapeAttr(entry.ruleId)}">${escapeHtmlPreservingSpaces(formatRuleSelectLabel(entry.ruleSnapshot || entry))}</option>`,
     );
   }
-  dom.editRuleSelect.innerHTML = options.length ? options.join("") : `<option value="">暂无影片放映模板</option>`;
+  dom.editRuleSelect.innerHTML = options.length ? options.join("") : `<option value="">No film show templates</option>`;
   dom.editRuleSelect.value = entry.ruleId || "";
 }
 
 function renderRuleHallOptions() {
   const rule = getSelectedCustomRule();
   if (!rule) {
-    dom.ruleHallSelect.innerHTML = `<option value="">请先选择影片放映模板</option>`;
+    dom.ruleHallSelect.innerHTML = `<option value="">Select a film show template first</option>`;
     return;
   }
   const hallIds = Array.isArray(rule.hallIds) ? rule.hallIds : [];
   const requiresManualHall = shouldRequireManualHallSelection(state.selectedSession, rule);
   const hallOptions = hallIds.map((hallId) => (
-    `<option value="${escapeAttr(hallId)}">${escapeHtml(getHallName(hallId))}${isHallOffline(hallId) ? "（离线）" : ""}</option>`
+    `<option value="${escapeAttr(hallId)}">${escapeHtml(getHallName(hallId))}${isHallOffline(hallId) ? "(offline)" : ""}</option>`
   ));
   dom.ruleHallSelect.innerHTML = hallIds.length
-    ? `${requiresManualHall ? `<option value="">请选择影厅（售票影厅未配置该模板）</option>` : ""}${hallOptions.join("")}`
-    : `<option value="">该影片放映模板未配置影厅</option>`;
+    ? `${requiresManualHall ? `<option value="">Select a hall (the ticketing hall has no such template)</option>` : ""}${hallOptions.join("")}`
+    : `<option value="">This film show template has no halls configured</option>`;
   if (state.selectedSession && ruleIncludesHall(rule, state.selectedSession.hallId)) {
     dom.ruleHallSelect.value = state.selectedSession.hallId;
   } else if (requiresManualHall) {
@@ -920,7 +920,7 @@ function renderEditHallOptions() {
   if (!state.editingEntry) return;
   const rule = getSelectedEditRule();
   if (!rule) {
-    dom.editHallSelect.innerHTML = `<option value="">请先选择影片放映模板</option>`;
+    dom.editHallSelect.innerHTML = `<option value="">Select a film show template first</option>`;
     return;
   }
 
@@ -934,9 +934,9 @@ function renderEditHallOptions() {
   }
   dom.editHallSelect.innerHTML = hallIds.length
     ? hallIds.map((hallId) => (
-      `<option value="${escapeAttr(hallId)}">${escapeHtml(getHallName(hallId))}${isHallOffline(hallId) ? "（离线）" : ""}</option>`
+      `<option value="${escapeAttr(hallId)}">${escapeHtml(getHallName(hallId))}${isHallOffline(hallId) ? "(offline)" : ""}</option>`
     )).join("")
-    : `<option value="">该影片放映模板未配置影厅</option>`;
+    : `<option value="">This film show template has no halls configured</option>`;
   dom.editHallSelect.value = hallIds.includes(state.editingEntry.hallId)
     ? state.editingEntry.hallId
     : (hallIds[0] || "");
@@ -1030,11 +1030,11 @@ async function saveCustomEntry(event) {
   const rule = getSelectedCustomRule();
   const hallId = dom.ruleHallSelect.value;
   if (!rule || !hallId) {
-    showDialogError(dom.customError, "请选择影片放映模板和影厅。");
+    showDialogError(dom.customError, "Select a film show template and hall.");
     return;
   }
   if (session && isSessionScheduled(session)) {
-    showDialogError(dom.customError, "该售票场次已经添加到排期预览。");
+    showDialogError(dom.customError, "This ticketing session has already been added to the schedule preview.");
     return;
   }
   const actualStartTime = getAlignedScheduleStartTime(dom.customStartInput.value, rule, isCustomFeatureAlignChecked());
@@ -1073,11 +1073,11 @@ async function saveCustomEntry(event) {
   clearDialogError(dom.customError);
   try {
     await apiPost("/api/film-schedule/entries", payload);
-    toast.success(session ? "排期已添加" : "自定义排期已保存");
+    toast.success(session ? "Schedule added" : "Custom schedule saved");
     dom.customDialog.close();
     await reloadEntries();
   } catch (error) {
-    showDialogError(dom.customError, error.message || (session ? "排期保存失败。" : "自定义排期保存失败。"));
+    showDialogError(dom.customError, error.message || (session ? "Failed to save schedule." : "Failed to save custom schedule."));
   } finally {
     setButtonLoading(dom.customSaveBtn, false);
     syncCustomSaveButtonState();
@@ -1115,7 +1115,7 @@ async function saveEntryAdjustment(event) {
     const rule = getSelectedEditRule();
     const hallId = dom.editHallSelect.value;
     if (!rule || !hallId) {
-      throw new Error("请选择影片放映模板和影厅。");
+      throw new Error("Select a film show template and hall.");
     }
     const nextStartTime = dom.editStartInput.value;
     const nextEndTime = estimateEndTime(nextStartTime, rule);
@@ -1142,11 +1142,11 @@ async function saveEntryAdjustment(event) {
       ruleId: rule.id,
       notes: dom.editNotesInput.value.trim(),
     });
-    toast.success("排期已调整");
+    toast.success("Schedule adjusted");
     dom.editDialog.close();
     await reloadEntries();
   } catch (error) {
-    showDialogError(dom.editError, error.message || "排期调整失败。");
+    showDialogError(dom.editError, error.message || "Failed to adjust schedule.");
   } finally {
     setButtonLoading(dom.editSaveBtn, false);
   }
@@ -1165,7 +1165,7 @@ async function deleteEditingEntry() {
     }
     await performDeleteEditingEntry(dom.deleteBtn);
   } catch (error) {
-    showDialogError(dom.editError, error.message || "排期删除失败。");
+    showDialogError(dom.editError, error.message || "Failed to delete schedule.");
   } finally {
     setButtonLoading(dom.deleteBtn, false);
   }
@@ -1177,12 +1177,12 @@ async function performDeleteEditingEntry(button) {
   clearDialogError(dom.editError);
   try {
     await apiDelete(`/api/film-schedule/entries/${encodeURIComponent(state.editingEntry.id)}`);
-    toast.success(state.pendingDeleteRuntime ? "排期已删除，播放监控已退出" : "排期已删除");
+    toast.success(state.pendingDeleteRuntime ? "Schedule deleted; playback monitoring stopped" : "Schedule deleted");
     state.pendingDeleteRuntime = null;
     dom.editDialog.close();
     await reloadEntries();
   } catch (error) {
-    showDialogError(dom.editError, error.message || "排期删除失败。");
+    showDialogError(dom.editError, error.message || "Failed to delete schedule.");
   } finally {
     setButtonLoading(button, false);
     renderDeleteMonitorWarning();
@@ -1219,20 +1219,20 @@ function renderDeleteMonitorWarning() {
     ? formatSeconds(runtime.lastPositionSeconds)
     : "--:--:--";
   if (dom.deleteMonitorMeta && entry) {
-    dom.deleteMonitorMeta.textContent = `${entry.hallName} · ${entry.filmName} · ${status} · 位置 ${position}`;
+    dom.deleteMonitorMeta.textContent = `${entry.hallName} · ${entry.filmName} · ${status} · Position ${position}`;
   }
 }
 
 function getScheduleRuntimeStatusLabel(status) {
   return {
-    pending: "待执行",
-    preparing: "准备载入",
-    ready: "待开场",
-    playing: "场次进行中",
-    manual_hold: "人工干预",
-    monitor_lost: "监控中断",
-    transitioning: "检测中",
-  }[status] || "监控中";
+    pending: "Pending",
+    preparing: "Preparing to load",
+    ready: "Upcoming",
+    playing: "Show in progress",
+    manual_hold: "Manual intervention",
+    monitor_lost: "Monitoring interrupted",
+    transitioning: "Checking",
+  }[status] || "Monitoring";
 }
 
 async function reloadEntries() {
@@ -1257,7 +1257,7 @@ function renderRulePreview(rule) {
   if (!rule) {
     return `
       <div class="film-schedule-rule-preview is-empty">
-        <span>请选择影片放映模板</span>
+        <span>Select a film show template</span>
       </div>
     `;
   }
@@ -1289,10 +1289,10 @@ function renderRuleTimePointTimeline(rule) {
   return `
     <div class="film-schedule-timepoint-preview">
       <div class="film-schedule-timepoint-preview-head">
-        <span>时间点预览</span>
+        <span>Cue preview</span>
         <strong>${escapeHtml(formatSecondsClock(durationSeconds))}</strong>
       </div>
-      <div class="film-schedule-rule-timeline" style="--rule-timeline-width: ${Math.round(timeline.totalPixelWidth)}px" aria-label="时间点预览">
+      <div class="film-schedule-rule-timeline" style="--rule-timeline-width: ${Math.round(timeline.totalPixelWidth)}px" aria-label="Cue preview">
         <div class="film-schedule-rule-segments">
           ${timeline.segments.map((segment) => `
             <span
@@ -1317,7 +1317,7 @@ function renderRuleTimePointTimeline(rule) {
       <div class="film-schedule-rule-point-list">
         ${points.length
           ? points.map((point) => `<span class="is-${escapeAttr(point.type)}">${escapeHtml(formatRulePoint(point))}</span>`).join("")
-          : "<span>无时间点</span>"}
+          : "<span>No cues</span>"}
       </div>
     </div>
   `;
@@ -1339,7 +1339,7 @@ function renderRuleRangeMarker(point, index, timeline) {
   const right = timelinePositionPixels(end, timeline);
   return `
     <span class="film-schedule-rule-range" style="left: ${left}px; width: ${Math.max(right - left, 4)}px">
-      <span>${escapeHtml(point.note || `时间段 ${index + 1}`)}</span>
+      <span>${escapeHtml(point.note || `Time range ${index + 1}`)}</span>
     </span>
   `;
 }
@@ -1411,13 +1411,13 @@ function getAlignedScheduleStartTime(startTime, rule, alignFeatureStart) {
 
 function getFeatureAlignHelpText(rule, intendedStartTime, checked) {
   if (!canAlignFeatureStart(rule)) {
-    return "影片放映模板未设置正片开始时间";
+    return "Film show template has no feature start time";
   }
   if (!checked) {
-    return "按填写时间创建排期";
+    return "Create schedule at the entered time";
   }
   const actualStartTime = getAlignedScheduleStartTime(intendedStartTime, rule, true);
-  return `实际会在 ${formatDateTimeText(actualStartTime)} 创建排期`;
+  return `It will actually ${formatDateTimeText(actualStartTime)} Create schedule`;
 }
 
 function getSelectedEditRule() {
@@ -1441,7 +1441,7 @@ function getSelectedEditRule() {
 
 function getEntryPlaylistName(entry) {
   const rule = state.rules.find((item) => item.id === entry.ruleId);
-  return entry.ruleSnapshot?.playlistName || rule?.playlistName || "未命名播放表";
+  return entry.ruleSnapshot?.playlistName || rule?.playlistName || "Untitled playlist";
 }
 
 function isSessionScheduled(session) {
@@ -1457,9 +1457,9 @@ function getOverlapWarning(hallId, startTime, endTime, ignoreEntryId = "") {
     return "";
   }
   if (conflict.source === "gdc") {
-    return `该影厅 ${formatClock(startTime)}-${formatClock(endTime)} 已与 GDC内置排期 ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} 重叠。`;
+    return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with GDC built-in schedule ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
   }
-  return `该影厅 ${formatClock(startTime)}-${formatClock(endTime)} 已与 ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} 重叠。`;
+  return `This hall ${formatClock(startTime)}-${formatClock(endTime)} overlaps with ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(getEntryEstimatedEndTime(conflict))} .`;
 }
 
 function findScheduleOverlap(hallId, startTime, endTime, ignoreEntryId = "") {
@@ -1490,7 +1490,7 @@ function groupHalls(items) {
       finixxHallId: item.finixxHallId || getFinixxHallId(item.hallId),
       online: getHallOnline(item.hallId),
     },
-  ])).values()].sort((left, right) => left.name.localeCompare(right.name, "zh-Hans-CN"));
+  ])).values()].sort((left, right) => left.name.localeCompare(right.name, "en"));
 }
 
 function getPreviewHalls() {
@@ -1498,7 +1498,7 @@ function getPreviewHalls() {
   const missingEntryHalls = groupHalls([...state.entries, ...state.gdcSchedules])
     .filter((hall) => !configured.some((item) => item.id === hall.id));
   return [...configured, ...missingEntryHalls]
-    .sort((left, right) => left.name.localeCompare(right.name, "zh-Hans-CN"));
+    .sort((left, right) => left.name.localeCompare(right.name, "en"));
 }
 
 function getTimelineRange(items) {
@@ -1605,7 +1605,7 @@ function getRuleTimelineLayout(ruleLike, fallbackDurationSeconds) {
   if (!items.length) {
     const widthPixels = getRuleSegmentPixelWidth(fallbackDurationSeconds);
     return {
-      segments: [{ durationSeconds: fallbackDurationSeconds, title: ruleLike?.playlistName || "播放表", widthPixels }],
+      segments: [{ durationSeconds: fallbackDurationSeconds, title: ruleLike?.playlistName || "Playlist", widthPixels }],
       totalPixelWidth: widthPixels,
     };
   }
@@ -1671,7 +1671,7 @@ function clusterRuleCommands(commands, durationSeconds, cpl) {
       return {
         command: {
           ...command,
-          label: command.label || command.annotationText || "命令",
+          label: command.label || command.annotationText || "Command",
         },
         offsetSeconds,
         percent,
@@ -1744,11 +1744,11 @@ function formatScheduleEstimate(startTime, ruleLike) {
   const minutes = Math.floor((durationSeconds % 3600) / 60);
   const seconds = durationSeconds % 60;
   const durationText = [
-    hours > 0 ? `${hours}小时` : "",
-    minutes > 0 ? `${minutes}分` : "",
-    seconds > 0 ? `${seconds}秒` : "",
-  ].filter(Boolean).join("") || "0秒";
-  return `约 ${durationText}（至 ${formatClock(estimateEndTime(startTime, ruleLike))}）`;
+    hours > 0 ? `${hours} h` : "",
+    minutes > 0 ? `${minutes} min` : "",
+    seconds > 0 ? `${seconds} s` : "",
+  ].filter(Boolean).join("") || "0 s";
+  return `approx. ${durationText} (to ${formatClock(estimateEndTime(startTime, ruleLike))})`;
 }
 
 function minutesFromDateTime(value) {
@@ -1770,7 +1770,7 @@ function toWidthPercent(start, end, range) {
 function normalizeRuntimeHalls(halls) {
   return halls.map((hall) => ({
     id: hall?.registration?.hallId || hall?.id || "",
-    name: hall?.registration?.hallName || hall?.name || hall?.registration?.hallId || "未命名影厅",
+    name: hall?.registration?.hallName || hall?.name || hall?.registration?.hallId || "Untitled hall",
     finixxHallId: hall?.registration?.finixxHallId || hall?.finixxHallId || hall?.registration?.hallId || "",
     online: hall?.snapshot?.connectivity?.state === "online",
   })).filter((hall) => hall.id);
@@ -1795,7 +1795,7 @@ function isHallOffline(hallId) {
 
 function renderHallStatus(hall) {
   const online = hall.online === true;
-  const label = online ? "在线" : "离线";
+  const label = online ? "Online" : "Offline";
   return `<span class="film-schedule-hall-status ${online ? "is-online" : "is-offline"}">${escapeHtml(label)}</span>`;
 }
 
@@ -1803,10 +1803,10 @@ function renderManagedHallToggle(hall) {
   const enabled = state.managedHallIds.has(hall.id);
   const saving = state.managedHallSavingIds.has(hall.id);
   const options = state.managedHallOptions.get(hall.id);
-  const autoDisableText = options?.autoDisableAt ? `，自动关闭：${formatDateTimeText(options.autoDisableAt)}` : "";
+  const autoDisableText = options?.autoDisableAt ? `, auto-off: ${formatDateTimeText(options.autoDisableAt)}` : "";
   const title = enabled
-    ? `自动托管售票排期${options?.alignFeatureStart === false ? "" : "，对齐正片时间"}${autoDisableText}`
-    : "自动托管售票排期";
+    ? `Auto-manage ticketing schedule ${options?.alignFeatureStart === false ? "" : ", aligned to feature start"}${autoDisableText}`
+    : "Auto-manage ticketing schedule";
   return `
     <label class="film-schedule-managed-toggle ${enabled ? "is-enabled" : ""}" title="${escapeAttr(title)}">
       <input
@@ -1817,7 +1817,7 @@ function renderManagedHallToggle(hall) {
         ${enabled ? "checked" : ""}
         ${saving ? "disabled" : ""}
       >
-      <span>${enabled ? "托管中" : "托管"}</span>
+      <span>${enabled ? "Managed" : "Managed"}</span>
     </label>
   `;
 }
@@ -1873,7 +1873,7 @@ async function saveManagedHallOptions(event) {
     });
     closeManagedDialog();
   } catch (error) {
-    showDialogError(dom.managedError, error.message || "托管设置保存失败。");
+    showDialogError(dom.managedError, error.message || "Failed to save auto-management settings.");
   } finally {
     setButtonLoading(dom.managedSaveBtn, false);
   }
@@ -1906,16 +1906,16 @@ async function toggleManagedHall(hallId, enabled, options = {}) {
     }
     if (payload.managedHall?.enabled) {
       state.managedHallIds.add(hallId);
-      toast.success(`${getHallName(hallId)} 已开启自动托管`);
+      toast.success(`${getHallName(hallId)} Auto-management turned on`);
     } else {
       state.managedHallIds.delete(hallId);
-      toast.info(`${getHallName(hallId)} 已关闭自动托管`);
+      toast.info(`${getHallName(hallId)} Auto-management turned off`);
     }
   } catch (error) {
     if (options.suppressRender) {
       throw error;
     }
-    toast.error(error.message || "托管设置保存失败。");
+    toast.error(error.message || "Failed to save auto-management settings.");
   } finally {
     state.managedHallSavingIds.delete(hallId);
     if (!options.suppressRender) {
@@ -1931,10 +1931,10 @@ function readManagedAutoDisableAtOrEmpty() {
   }
   const value = normalizeDateTimeLocalValue(dom.managedAutoDisableInput.value || "");
   if (!value) {
-    throw new Error("请选择自动关闭时间。");
+    throw new Error("Select an auto-off time.");
   }
   if (new Date(value).getTime() <= Date.now()) {
-    throw new Error("自动关闭时间必须晚于当前时间。");
+    throw new Error("Auto-off time must be later than now.");
   }
   state.lastManagedAutoDisableAt = value;
   return value;
@@ -1969,7 +1969,7 @@ function getOfflineWarningText(hallId) {
   if (!hallId || !isHallOffline(hallId)) {
     return "";
   }
-  return `${getHallName(hallId)} 当前离线，仍可保存排期；实际执行需要确保影厅在线。`;
+  return `${getHallName(hallId)} is offline; the schedule can still be saved, but the hall must be online for it to run.`;
 }
 
 function renderOfflineWarning(hallId) {
@@ -2010,12 +2010,12 @@ function formatRuleLabel(rule) {
 }
 
 function formatRuleSelectLabel(rule) {
-  const playlistName = rule.playlistName || "未命名播放表";
+  const playlistName = rule.playlistName || "Untitled playlist";
   return `${formatRuleLabel(rule)} (${playlistName})`;
 }
 
 function formatRulePoint(point) {
-  const note = point.note || "时间点";
+  const note = point.note || "Cue";
   if (point.type === "range") {
     return `${note} ${formatSeconds(point.startSeconds)}-${formatSeconds(point.endSeconds)}`;
   }
@@ -2023,9 +2023,9 @@ function formatRulePoint(point) {
 }
 
 function getRulePointShortLabel(point) {
-  if (point.type === "head") return "正片";
-  if (point.type === "tail") return "片尾";
-  return point.note || "时间点";
+  if (point.type === "head") return "Feature";
+  if (point.type === "tail") return "Ending";
+  return point.note || "Cue";
 }
 
 function formatSeconds(value) {
@@ -2081,10 +2081,10 @@ function getScheduleTimeWarning(startTime) {
   const start = new Date(startTime);
   const minimum = new Date(Date.now() + 60_000);
   if (Number.isNaN(start.getTime())) {
-    return "排期开始时间格式不正确。";
+    return "Invalid schedule start time format.";
   }
   if (start.getTime() < minimum.getTime()) {
-    return "只能添加未来排期，开始时间不得早于当前时间 1 分钟后。";
+    return "Only future schedules can be added; the start time must be at least 1 minute from now.";
   }
   return "";
 }
@@ -2124,7 +2124,7 @@ function refreshFilmColorMap() {
     },
   ])).values()]
     .filter((film) => film.filmCd)
-    .sort((left, right) => left.filmName.localeCompare(right.filmName, "zh-Hans-CN") || left.filmCd.localeCompare(right.filmCd));
+    .sort((left, right) => left.filmName.localeCompare(right.filmName, "en") || left.filmCd.localeCompare(right.filmCd));
 
   state.filmColors = new Map(films.map((film, index) => [
     film.filmCd,
@@ -2152,7 +2152,7 @@ function hashFilmCode(filmCd) {
 function setBusy(busy) {
   state.busy = busy;
   dom.refreshBtn.disabled = busy;
-  dom.ticketingStatus.textContent = busy ? "加载中" : state.showDate;
+  dom.ticketingStatus.textContent = busy ? "Loading" : state.showDate;
 }
 
 function setButtonLoading(button, loading) {

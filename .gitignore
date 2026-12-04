@@ -8,3 +8,9 @@ web-server-*.log
 tms-*.tar
 debug_yolo_*.png
 *_failed_captcha_montage.png
+# Created by the Ubuntu installer when the app is built in place (/TMS)
+/.tms
+/build-info.json
+/.npm/
+/.playwright/
+scripts/kdm-auto-download-ts/.state/

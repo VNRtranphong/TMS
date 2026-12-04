@@ -27,6 +27,7 @@ import {
   saveRepositoryConfig,
   saveZyhxKdmAccountConfig,
   upsertSingleHall,
+  type HallConfig,
 } from "./setup-store";
 
 const windowsRootPath = "__windows_drives__";
@@ -82,6 +83,7 @@ export async function handleSystemApi(
       ok: true,
       repositoryPath: repository.path,
       projectorAccessHost: repository.projectorAccessHost || "",
+      ftpAccount: describeFtpAccount(repository),
       repositoryCapacity,
       ftp: ftpService.getStatus(),
       automation: {
@@ -102,6 +104,7 @@ export async function handleSystemApi(
     const body = await readJsonBody(request);
     const hasRepositoryPath = typeof body.repositoryPath === "string" && body.repositoryPath.trim().length > 0;
     const hasProjectorAccessHost = typeof body.projectorAccessHost === "string";
+    const hasFtpAccount = typeof body.ftpUsername === "string" || typeof body.ftpPassword === "string";
     const hasDangerousFilter = typeof body.hideDangerousAutomationCommands === "boolean";
     const hasAutoCorrectShowUuid = typeof body.autoCorrectShowUuid === "boolean";
     const hasAllowTemporaryShow = typeof body.allowTemporaryShow === "boolean";
@@ -110,12 +113,13 @@ export async function handleSystemApi(
     if (
       !hasRepositoryPath
       && !hasProjectorAccessHost
+      && !hasFtpAccount
       && !hasDangerousFilter
       && !hasAutoCorrectShowUuid
       && !hasAllowTemporaryShow
       && !hasZyhxKdmAccount
     ) {
-      sendJson(response, 400, { ok: false, error: "至少需要提供一项系统设置。" });
+      sendJson(response, 400, { ok: false, error: "Provide at least one system setting." });
       return true;
     }
 
@@ -128,12 +132,19 @@ export async function handleSystemApi(
       objectType: "system-settings",
       payload: sanitizeActivityPayload(body),
     }, async () => {
-      if (hasRepositoryPath || hasProjectorAccessHost) {
+      if (hasRepositoryPath || hasProjectorAccessHost || hasFtpAccount) {
+        const ftpUsername = typeof body.ftpUsername === "string" ? body.ftpUsername.trim() : repository.ftpUsername;
+        // Blank password = keep the stored one (unless the account is being removed or renamed).
+        const ftpPassword = typeof body.ftpPassword === "string" && body.ftpPassword
+          ? body.ftpPassword
+          : ftpUsername && ftpUsername === repository.ftpUsername ? repository.ftpPassword : undefined;
         repository = await saveRepositoryConfig({
           path: hasRepositoryPath ? readRequiredString(body, "repositoryPath") : repository.path,
           projectorAccessHost: hasProjectorAccessHost
             ? String(body.projectorAccessHost ?? "")
             : repository.projectorAccessHost,
+          ftpUsername,
+          ftpPassword,
         });
       }
 
@@ -163,7 +174,7 @@ export async function handleSystemApi(
       return { hideDangerousCommands, schedulerRecovery, zyhxKdmAccount };
     });
 
-    if (hasRepositoryPath || hasProjectorAccessHost) {
+    if (hasRepositoryPath || hasProjectorAccessHost || hasFtpAccount) {
       try {
         await ftpService.reconfigure(repository);
       } catch (error) {
@@ -171,6 +182,7 @@ export async function handleSystemApi(
           ok: true,
           repositoryPath: repository.path,
           projectorAccessHost: repository.projectorAccessHost || "",
+          ftpAccount: describeFtpAccount(repository),
           repositoryCapacity: await readRepositoryCapacity(),
           ftp: ftpService.getStatus(),
           automation: {
@@ -183,7 +195,7 @@ export async function handleSystemApi(
             username: settingsResult.zyhxKdmAccount?.username || "",
             hasPassword: Boolean(settingsResult.zyhxKdmAccount?.password),
           },
-          warning: error instanceof Error ? error.message : "FTP 服务重载失败。",
+          warning: error instanceof Error ? error.message : "FTP service reload failed.",
         });
         return true;
       }
@@ -193,6 +205,7 @@ export async function handleSystemApi(
       ok: true,
       repositoryPath: repository.path,
       projectorAccessHost: repository.projectorAccessHost || "",
+      ftpAccount: describeFtpAccount(repository),
       repositoryCapacity: await readRepositoryCapacity(),
       ftp: ftpService.getStatus(),
       automation: {
@@ -240,13 +253,13 @@ export async function handleSystemApi(
 
   if (request.method === "GET" && pathname === "/api/system/halls") {
     const halls = await readConfiguredHalls();
-    sendJson(response, 200, { ok: true, halls });
+    sendJson(response, 200, { ok: true, halls: halls.map(sanitizeHallConfig) });
     return true;
   }
 
   if (request.method === "POST" && pathname === "/api/system/halls") {
     const body = await readJsonBody(request);
-    const halls = normalizeHallConfigList(body.halls);
+    const halls = await keepStoredHallPasswords(normalizeHallConfigList(body.halls));
     await activityService.capture({
       actorType: "user",
       actorId: String(session.userId),
@@ -264,7 +277,7 @@ export async function handleSystemApi(
 
   if (request.method === "POST" && pathname === "/api/system/halls/save") {
     const body = await readJsonBody(request);
-    const halls = normalizeHallConfigList([body]);
+    const halls = await keepStoredHallPasswords(normalizeHallConfigList([body]));
     if (halls.length !== 1) {
       sendJson(response, 400, { ok: false, error: "Invalid hall data" });
       return true;
@@ -282,6 +295,7 @@ export async function handleSystemApi(
         finixxHallId: halls[0].finixxHallId,
         host: halls[0].host,
         port: halls[0].port,
+        serverType: halls[0].serverType,
       },
     }, async () => {
       await upsertSingleHall(halls[0]);
@@ -311,6 +325,26 @@ export async function handleSystemApi(
   }
 
   return false;
+}
+
+function describeFtpAccount(repository: { ftpUsername?: string; ftpPassword?: string }) {
+  return { username: repository.ftpUsername || "", hasPassword: Boolean(repository.ftpPassword) };
+}
+
+/** Hall settings as sent to the browser: the device password is replaced by a flag. */
+function sanitizeHallConfig(hall: HallConfig) {
+  const { password, ...rest } = hall;
+  return { ...rest, hasPassword: Boolean(password) };
+}
+
+/** A blank password in the hall form means "keep the stored one". */
+async function keepStoredHallPasswords(halls: HallConfig[]): Promise<HallConfig[]> {
+  const stored = await readConfiguredHalls().catch(() => [] as HallConfig[]);
+  return halls.map((hall) => {
+    if (hall.password || !hall.serverType || hall.serverType === "gdc") return hall;
+    const previous = stored.find((item) => item.finixxHallId === hall.finixxHallId);
+    return previous?.password ? { ...hall, password: previous.password } : hall;
+  });
 }
 
 async function readSystemVersion(): Promise<{
@@ -395,7 +429,7 @@ async function listServerDirectory(requestedPath: string): Promise<DirectoryList
       path: join(currentPath, entry.name),
       type: "directory" as const,
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN", { numeric: true, sensitivity: "base" }));
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }));
 
   return {
     path: currentPath,
@@ -420,7 +454,7 @@ async function listWindowsDriveRootDirectory(): Promise<DirectoryListing> {
 
   return {
     path: windowsRootPath,
-    displayPath: "此电脑",
+    displayPath: "This PC",
     rootPath: windowsRootPath,
     parentPath: null,
     selectable: false,
@@ -435,18 +469,18 @@ async function readInitialRepositoryPath(): Promise<string> {
 
 async function createServerDirectory(parentPath: string, folderName: string): Promise<string> {
   if (isWindowsRootPath(parentPath)) {
-    throw new Error("请先进入某个盘符后再新建文件夹。");
+    throw new Error("Open a drive before creating a folder.");
   }
 
   const parent = normalizePath(parentPath);
   if (!parent) {
-    throw new Error("请选择一个父目录。");
+    throw new Error("Select a parent directory.");
   }
 
   const safeName = normalizeFolderName(folderName);
   const parentInfo = await stat(parent).catch(() => null);
   if (!parentInfo?.isDirectory()) {
-    throw new Error("父目录不存在或不可访问。");
+    throw new Error("Parent directory does not exist or is not accessible.");
   }
 
   const targetPath = normalize(join(parent, safeName));
@@ -457,10 +491,10 @@ async function createServerDirectory(parentPath: string, folderName: string): Pr
 function normalizeFolderName(value: string): string {
   const name = value.trim();
   if (!name) {
-    throw new Error("请输入文件夹名称。");
+    throw new Error("Enter a folder name.");
   }
   if (name === "." || name === ".." || name.includes("/") || name.includes("\\") || parse(name).root) {
-    throw new Error("文件夹名称不能包含路径分隔符。");
+    throw new Error("Folder name cannot contain path separators.");
   }
   return name;
 }

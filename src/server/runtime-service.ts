@@ -5,7 +5,6 @@ import {
   type GdcIngestFileResult,
   type GdcIngestStatus,
   type GdcKdmDetail,
-  GdcClientManager,
   type GdcCplDetail,
   type GdcMovePlaybackInput,
   type GdcPutShowInput,
@@ -20,6 +19,8 @@ import {
 } from "../modules/gdc";
 import {
   GdcHallCommandGateway,
+  HallDeviceClientManager,
+  normalizeServerType,
   HallCommandService,
   HallRuntimePoller,
   HallRuntimeRegistry,
@@ -124,7 +125,7 @@ export interface RuntimeKdmRecord extends GdcKdmDetail {
 
 export class TmsRuntimeService {
   readonly registry = new HallRuntimeRegistry();
-  readonly clientManager = new GdcClientManager();
+  readonly clientManager = new HallDeviceClientManager();
   readonly gateway = new GdcHallCommandGateway(this.registry, this.clientManager);
   readonly commandService = new HallCommandService(this.registry, this.gateway);
 
@@ -192,7 +193,9 @@ export class TmsRuntimeService {
         auditoriumId: hall.id,
         host: hall.host,
         port: Number(hall.port),
-        profile: "gdc",
+        profile: normalizeServerType(hall.serverType),
+        username: hall.username,
+        password: hall.password,
       });
 
       const persistedSnapshot = persistedSnapshotByHallId.get(hall.id);
@@ -262,7 +265,7 @@ export class TmsRuntimeService {
   }
 
   async listShows(hallId: string): Promise<RuntimeShowSummary[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取放映表");
+    this.assertHallDeviceReachable(hallId, "Unable to read show playlist");
     const client = this.resolveClient(hallId);
     const shows = await client.getShowList();
     const detailedShows = await Promise.all(
@@ -280,7 +283,7 @@ export class TmsRuntimeService {
   }
 
   async listCpls(hallId: string): Promise<RuntimeCplCatalogItem[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取 CPL 列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read CPL list");
     const client = this.resolveClient(hallId);
     const cpls = await client.getCplList({ listAll: false, storage: "all" });
 
@@ -299,15 +302,23 @@ export class TmsRuntimeService {
     );
   }
 
+  /** Show playlist ids only (no per-show detail requests). */
+  async listShowUuids(hallId: string): Promise<string[]> {
+    this.assertHallDeviceReachable(hallId, "Unable to read show playlist");
+    const client = this.resolveClient(hallId);
+    const shows = await client.getShowList();
+    return shows.map((show) => show.showUuid).filter(Boolean);
+  }
+
   async listCplUuids(hallId: string): Promise<string[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取 CPL 列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read CPL list");
     const client = this.resolveClient(hallId);
     const cpls = await client.getCplList({ listAll: false, storage: "all" });
     return cpls.map((cpl) => cpl.cplUuid).filter(Boolean);
   }
 
   async listDeviceSchedules(hallId: string): Promise<GdcScheduleSummary[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取 GDC 排期");
+    this.assertHallDeviceReachable(hallId, "Unable to read GDC schedule");
     const client = this.resolveClient(hallId);
     return client.getSchedules();
   }
@@ -325,7 +336,7 @@ export class TmsRuntimeService {
   }
 
   async getShowForEditor(hallId: string, showUuid: string): Promise<RuntimeShowEditorDetail> {
-    this.assertHallDeviceReachable(hallId, "无法读取播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to read playlist");
     const client = this.resolveClient(hallId);
     const detail = await client.getShow(showUuid);
     const segmentDetails = await Promise.all(
@@ -363,7 +374,7 @@ export class TmsRuntimeService {
   }
 
   async saveShow(hallId: string, input: GdcPutShowInput): Promise<GdcPutShowResult> {
-    this.assertHallDeviceReachable(hallId, "无法保存播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to save playlist");
     const client = this.resolveClient(hallId);
     const normalizedInput = await this.normalizeShowCommandOffsets(client, input);
     const result = await client.putShow(normalizedInput);
@@ -377,7 +388,7 @@ export class TmsRuntimeService {
     targetHallId: string,
   ): Promise<RuntimeShowCopyCheck> {
     if (sourceHallId === targetHallId) {
-      throw new Error("请选择其它影厅作为目标影厅。");
+      throw new Error("Select a different hall as the target.");
     }
 
     const sourceShow = await this.getShowForEditor(sourceHallId, showUuid);
@@ -387,7 +398,7 @@ export class TmsRuntimeService {
       ? targetShows.filter((show) => (show.title || "").trim() === title.trim())
       : [];
 
-    this.assertHallDeviceReachable(targetHallId, "无法读取目标影厅 CPL 列表");
+    this.assertHallDeviceReachable(targetHallId, "Unable to read the target hall CPL list");
     const targetClient = this.resolveClient(targetHallId);
     const targetCplUuids = new Set(
       (await targetClient.getCplList({ listAll: false, storage: "all" })).map((cpl) => cpl.cplUuid),
@@ -430,7 +441,7 @@ export class TmsRuntimeService {
   ): Promise<GdcPutShowResult> {
     const check = await this.checkShowCopy(sourceHallId, showUuid, targetHallId);
     if (!check.canImport) {
-      throw new Error("目标影厅缺少必要内容或存在同名放映表，无法导入。");
+      throw new Error("Target hall is missing required content or already has a show playlist with the same name; cannot import.");
     }
 
     const sourceShow = await this.getShowForEditor(sourceHallId, showUuid);
@@ -445,14 +456,14 @@ export class TmsRuntimeService {
   }
 
   async deleteShow(hallId: string, showUuid: string): Promise<void> {
-    this.assertHallDeviceReachable(hallId, "无法删除播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to delete playlist");
     const client = this.resolveClient(hallId);
     await client.deleteShow(showUuid);
     this.showInspectionCache.delete(this.buildShowInspectionCacheKey(hallId, showUuid));
   }
 
   async validateShow(hallId: string, showUuid: string): Promise<GdcValidateShowResult> {
-    this.assertHallDeviceReachable(hallId, "无法校验播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to validate playlist");
     const client = this.resolveClient(hallId);
     return client.validateShow(showUuid);
   }
@@ -466,7 +477,7 @@ export class TmsRuntimeService {
       return undefined;
     }
 
-    this.assertHallDeviceReachable(hallId, "无法自动修正播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to auto-fix playlist");
     const client = this.resolveClient(hallId);
     const normalizedExpected = await this.normalizeRecoverySnapshotCommandOffsets(client, expected);
     const shows = await client.getShowList();
@@ -492,10 +503,10 @@ export class TmsRuntimeService {
   ): Promise<GdcPutShowResult> {
     const expected = this.readShowRecoverySnapshot(snapshot, hallId);
     if (!expected) {
-      throw new Error("播放表快照不完整，无法创建临时播放表。");
+      throw new Error("Playlist snapshot is incomplete; cannot create a temporary playlist.");
     }
 
-    this.assertHallDeviceReachable(hallId, "无法创建临时播放表");
+    this.assertHallDeviceReachable(hallId, "Unable to create temporary playlist");
     const client = this.resolveClient(hallId);
     const [validations, automationLabels] = await Promise.all([
       Promise.all(expected.segments.map((segment) => client.validateCpl(segment.cplUuid))),
@@ -503,7 +514,7 @@ export class TmsRuntimeService {
     ]);
 
     if (validations.some((validation) => !validation.ok)) {
-      throw new Error("播放表快照中的 CPL 未通过校验，无法创建临时播放表。");
+      throw new Error("A CPL in the playlist snapshot failed validation; cannot create a temporary playlist.");
     }
 
     const availableLabels = new Set(automationLabels);
@@ -514,7 +525,7 @@ export class TmsRuntimeService {
         .filter((label) => label && !availableLabels.has(label)),
     );
     if (missingCommands.length > 0) {
-      throw new Error(`播放表快照中的自动化命令不可用：${missingCommands.join("、")}`);
+      throw new Error(`Automation command in the playlist snapshot is unavailable: ${missingCommands.join(",")}`);
     }
 
     const titleSuffix = formatTemporaryShowTimestamp(new Date());
@@ -537,7 +548,7 @@ export class TmsRuntimeService {
   }
 
   async ingestContent(hallId: string, input: GdcIngestContentInput): Promise<GdcIngestFileResult> {
-    this.assertHallDeviceReachable(hallId, "无法导入 DCP 内容");
+    this.assertHallDeviceReachable(hallId, "Unable to import DCP content");
     const client = this.resolveClient(hallId);
     const result = await client.ingestContent(input);
     await this.poller.pollHall(hallId, { sections: ["ingest"], force: true }).catch(() => undefined);
@@ -545,14 +556,14 @@ export class TmsRuntimeService {
   }
 
   async listKdmAssetUuids(hallId: string): Promise<string[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取 KDM 列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read KDM list");
     const client = this.resolveClient(hallId);
     const kdms = await client.getKdmList();
     return kdms.map((kdm) => kdm.assetUuid).filter(Boolean);
   }
 
   async listKdmDetails(hallId: string): Promise<RuntimeKdmRecord[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取 KDM 列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read KDM list");
     const client = this.resolveClient(hallId);
     const kdms = await client.getKdmList();
 
@@ -571,7 +582,7 @@ export class TmsRuntimeService {
             return {
               assetUuid,
               rawKdmXml: "",
-              error: error instanceof Error ? error.message : "读取 KDM 明细失败。",
+              error: error instanceof Error ? error.message : "Failed to read KDM details.",
             };
           }
         }),
@@ -579,14 +590,14 @@ export class TmsRuntimeService {
   }
 
   async deleteKdmFromDevice(hallId: string, assetUuid: string): Promise<void> {
-    this.assertHallDeviceReachable(hallId, "无法删除设备内 KDM");
+    this.assertHallDeviceReachable(hallId, "Unable to delete on device KDM");
     const client = this.resolveClient(hallId);
     const normalizedUuid = assetUuid.startsWith("urn:uuid:") ? assetUuid : `urn:uuid:${assetUuid}`;
     await client.deleteFile(normalizedUuid);
   }
 
   async deleteCplContentFromDevice(hallId: string, cplUuid: string): Promise<void> {
-    this.assertHallDeviceReachable(hallId, "无法删除设备内 CPL");
+    this.assertHallDeviceReachable(hallId, "Unable to delete on device CPL");
     const client = this.resolveClient(hallId);
     const normalizedUuid = cplUuid.startsWith("urn:uuid:") ? cplUuid : `urn:uuid:${cplUuid}`;
     await client.deleteContent(normalizedUuid);
@@ -594,20 +605,20 @@ export class TmsRuntimeService {
   }
 
   async getIngestStatus(hallId: string, ingestUuid: string): Promise<GdcIngestStatus> {
-    this.assertHallDeviceReachable(hallId, "无法读取摄取任务状态");
+    this.assertHallDeviceReachable(hallId, "Unable to read ingest task status");
     const client = this.resolveClient(hallId);
     return client.getIngestStatus(ingestUuid);
   }
 
   async listIngestUuids(hallId: string): Promise<string[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取摄取任务列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read ingest task list");
     const client = this.resolveClient(hallId);
     const ingests = await client.getIngestList();
     return ingests.map((item) => item.ingestUuid).filter(Boolean);
   }
 
   async cancelIngest(hallId: string, ingestUuid: string): Promise<void> {
-    this.assertHallDeviceReachable(hallId, "无法取消摄取任务");
+    this.assertHallDeviceReachable(hallId, "Unable to cancel ingest task");
     const client = this.resolveClient(hallId);
     await client.cancelIngest(ingestUuid);
     await this.poller.pollHall(hallId, { sections: ["ingest"], force: true }).catch(() => undefined);
@@ -624,7 +635,7 @@ export class TmsRuntimeService {
       return cached.inspection;
     }
 
-    this.assertHallDeviceReachable(hallId, "无法读取 CPL 列表");
+    this.assertHallDeviceReachable(hallId, "Unable to read CPL list");
     const client = this.resolveClient(hallId);
     const detail = await this.getShowDetail(client, showUuid);
     const segments = this.normalizeShowSegments(detail);
@@ -674,7 +685,7 @@ export class TmsRuntimeService {
   async loadShow(hallId: string, showUuid: string): Promise<void> {
     const inspection = await this.inspectShow(hallId, showUuid, { force: true });
     if (!inspection.allValid) {
-      throw new Error("所选放映表存在未通过校验的 CPL，无法载入。");
+      throw new Error("The selected show playlist has CPLs that failed validation; cannot load.");
     }
 
     const client = this.resolveClient(hallId);
@@ -693,7 +704,7 @@ export class TmsRuntimeService {
     const runtime = this.registry.getRuntimeOrThrow(hallId);
     const currentShowUuid = runtime.snapshot.playback.status?.showUuid;
     if (!currentShowUuid) {
-      throw new Error("当前没有已加载的放映表，无法直接播放。");
+      throw new Error("No show playlist is loaded, cannot play.");
     }
 
     await this.commandService.playShow(hallId);
@@ -735,7 +746,7 @@ export class TmsRuntimeService {
     hallId: string,
     options: { force?: boolean } = {},
   ): Promise<string[]> {
-    this.assertHallDeviceReachable(hallId, "无法读取自动化指令");
+    this.assertHallDeviceReachable(hallId, "Unable to read automation commands");
     const runtime = this.registry.getRuntimeOrThrow(hallId);
     const shouldRefresh =
       options.force
@@ -749,7 +760,7 @@ export class TmsRuntimeService {
   }
 
   async getEventLogs(hallId: string, date: string): Promise<GdcEventLogResult> {
-    this.assertHallDeviceReachable(hallId, "无法读取 GDC 日志");
+    this.assertHallDeviceReachable(hallId, "Unable to read GDC logs");
     const client = this.resolveClient(hallId);
     return client.getEventLogs({ date });
   }
@@ -757,7 +768,7 @@ export class TmsRuntimeService {
   async triggerAutomation(hallId: string, eventLabel: string): Promise<void> {
     const normalizedEventLabel = eventLabel.trim();
     if (!normalizedEventLabel) {
-      throw new Error("自动化指令不能为空。");
+      throw new Error("Automation command cannot be empty.");
     }
 
     await this.commandService.triggerAutomation(hallId, normalizedEventLabel);
@@ -836,6 +847,9 @@ export class TmsRuntimeService {
       auditoriumId: runtime.registration.auditoriumId,
       host: runtime.registration.host,
       port: runtime.registration.port,
+      serverType: runtime.registration.profile,
+      username: runtime.registration.username,
+      password: runtime.registration.password,
     });
   }
 
@@ -992,7 +1006,7 @@ export class TmsRuntimeService {
   private assertHallDeviceReachable(hallId: string, action: string): void {
     const runtime = this.registry.getRuntimeOrThrow(hallId);
     if (runtime.snapshot.connectivity.state !== "online") {
-      throw new Error(`${action}：放映服务器当前不在线。`);
+      throw new Error(`${action}: projection server is currently offline.`);
     }
   }
 
@@ -1227,4 +1241,14 @@ let runtimeServiceSingleton: TmsRuntimeService | null = null;
 export function getRuntimeService(): TmsRuntimeService {
   runtimeServiceSingleton ??= new TmsRuntimeService();
   return runtimeServiceSingleton;
+}
+
+/** FTP login to send with an ingest command: the named account for Dolby/Barco halls, if one is set. */
+export function ftpCredentialsForHall(
+  hallId: string,
+  repository: { readonly ftpUsername?: string; readonly ftpPassword?: string },
+): { username?: string; password?: string } {
+  const profile = getRuntimeService().getRuntimeRecord(hallId)?.registration.profile ?? "gdc";
+  if (profile === "gdc" || !repository.ftpUsername || !repository.ftpPassword) return {};
+  return { username: repository.ftpUsername, password: repository.ftpPassword };
 }

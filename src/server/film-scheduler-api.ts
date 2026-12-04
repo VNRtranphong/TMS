@@ -87,7 +87,7 @@ export async function handleFilmSchedulerApi(
 function readDateParam(value: string | null | undefined): string {
   const raw = value || formatLocalDate(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    throw new Error("日期格式不正确。");
+    throw new Error("Invalid date format.");
   }
   return raw;
 }
@@ -99,10 +99,10 @@ function resolveManagedAutoDisableAt(value: unknown): string {
   }
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) {
-    throw new ApiError(400, "自动关闭时间格式不正确。");
+    throw new ApiError(400, "Invalid auto-off time format.");
   }
   if (date.getTime() <= Date.now()) {
-    throw new ApiError(400, "自动关闭时间必须晚于当前时间。");
+    throw new ApiError(400, "Auto-off time must be later than now.");
   }
   return raw;
 }

@@ -100,7 +100,7 @@ export async function handleRuntimeApi(
       const sourceHallId = decodeURIComponent(showCopyCheckMatch[1]);
       const showUuid = decodeURIComponent(showCopyCheckMatch[2]);
       const body = await readJsonBody(request);
-      const targetHallId = readRequiredString(body.targetHallId, "目标影厅");
+      const targetHallId = readRequiredString(body.targetHallId, "Target hall");
       const check = await runtimeService.checkShowCopy(sourceHallId, showUuid, targetHallId);
       sendJson(response, 200, { ok: true, check });
       return true;
@@ -111,7 +111,7 @@ export async function handleRuntimeApi(
       const sourceHallId = decodeURIComponent(showCopyImportMatch[1]);
       const showUuid = decodeURIComponent(showCopyImportMatch[2]);
       const body = await readJsonBody(request);
-      const targetHallId = readRequiredString(body.targetHallId, "目标影厅");
+      const targetHallId = readRequiredString(body.targetHallId, "Target hall");
       const result = await activityService.capture({
         actorType: "user",
         actorId: String(session.userId),
@@ -406,7 +406,7 @@ export async function handleRuntimeApi(
 function normalizeShowSavePayload(body: Record<string, unknown>) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (!title) {
-    throw new Error("播放表名称不能为空。");
+    throw new Error("Playlist name cannot be empty.");
   }
   assertValidShowTitle(title);
 
@@ -430,7 +430,7 @@ function normalizeShowSavePayload(body: Record<string, unknown>) {
 
 function normalizeSegments(value: unknown) {
   if (!Array.isArray(value)) {
-    throw new Error("播放表至少需要一个 CPL。");
+    throw new Error("A playlist needs at least one CPL.");
   }
 
   const segments = value.map((raw) => {
@@ -442,7 +442,7 @@ function normalizeSegments(value: unknown) {
   });
 
   if (segments.length === 0) {
-    throw new Error("播放表至少需要一个 CPL。");
+    throw new Error("A playlist needs at least one CPL.");
   }
 
   return segments;
@@ -455,10 +455,10 @@ function normalizeCommands(value: unknown) {
 
   return value.map((raw) => {
     const record = asRecord(raw);
-    const label = readRequiredString(record.label, "自动化指令");
+    const label = readRequiredString(record.label, "Automation command");
     const annotationText = readOptionalString(record.annotationText) || label;
-    assertNoChineseXmlText(label, "自动化指令");
-    assertNoChineseXmlText(annotationText, "自动化指令备注");
+    assertNoChineseXmlText(label, "Automation command");
+    assertNoChineseXmlText(annotationText, "Automation command note");
     return {
       markerUuid: readOptionalString(record.markerUuid),
       label,
@@ -470,15 +470,15 @@ function normalizeCommands(value: unknown) {
 }
 
 function assertValidShowTitle(value: string): void {
-  assertNoChineseXmlText(value, "播放表名称");
+  assertNoChineseXmlText(value, "Playlist name");
   if (!/^[A-Za-z0-9 ,./\-_@#%]+$/.test(value)) {
-    throw new Error("播放表名称只能包含英文、数字、空格以及 ,./-_@#%。");
+    throw new Error("Playlist name can only contain English letters, digits, spaces and ,./-_@#%.");
   }
 }
 
 function assertNoChineseXmlText(value: string, label: string): void {
   if (/[\u3400-\u9fff\uf900-\ufaff]/u.test(value)) {
-    throw new Error(`${label}不能包含中文，播放表 XML 内不允许中文字符。`);
+    throw new Error(`${label} cannot contain Chinese; Chinese characters are not allowed in playlist XML.`);
   }
 }
 
@@ -487,9 +487,9 @@ function readOptionalString(value: unknown): string | undefined {
 }
 
 function readLogDate(value: unknown): string {
-  const date = readRequiredString(value, "日志日期");
+  const date = readRequiredString(value, "Log date");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error("日志日期格式必须为 YYYY-MM-DD。");
+    throw new Error("Log date must be in YYYY-MM-DD format.");
   }
   return date;
 }
@@ -497,7 +497,7 @@ function readLogDate(value: unknown): string {
 function readRequiredString(value: unknown, label: string): string {
   const text = readOptionalString(value);
   if (!text) {
-    throw new Error(`${label}不能为空。`);
+    throw new Error(`${label} cannot be empty.`);
   }
   return text;
 }
@@ -611,8 +611,11 @@ function sanitizeRuntimeRecord(
     return undefined;
   }
 
+  // Never send device login credentials to the browser.
+  const { password: _password, username: _username, ...registration } = record.registration;
   return {
     ...record,
+    registration,
     snapshot: {
       ...record.snapshot,
       automation: {
@@ -650,11 +653,11 @@ function writeSseEvent(response: ServerResponse, eventName: string, payload: unk
 function getHallControlUnavailableReason(runtime: HallRuntimeRecord): string {
   const connectivityState = runtime.snapshot.connectivity?.state;
   if (connectivityState !== "online") {
-    return describeConnectivityUnavailableReason(connectivityState, "播放控制");
+    return describeConnectivityUnavailableReason(connectivityState, "Playback control");
   }
 
   if (runtime.snapshot.serverInfo?.projectorStatus?.connectionState !== "Connected") {
-    return "放映机未连接，播放控制已禁用。";
+    return "Projector not connected; playback control disabled.";
   }
 
   return "";
@@ -663,11 +666,11 @@ function getHallControlUnavailableReason(runtime: HallRuntimeRecord): string {
 function getHallAutomationUnavailableReason(runtime: HallRuntimeRecord): string {
   const connectivityState = runtime.snapshot.connectivity?.state;
   if (connectivityState !== "online") {
-    return describeConnectivityUnavailableReason(connectivityState, "自动化指令");
+    return describeConnectivityUnavailableReason(connectivityState, "Automation command");
   }
 
   if (runtime.snapshot.serverInfo?.projectorStatus?.connectionState !== "Connected") {
-    return "放映机未连接，自动化指令已禁用。";
+    return "Projector not connected; automation commands disabled.";
   }
 
   return "";
@@ -678,8 +681,8 @@ function describeConnectivityUnavailableReason(
   capability: string,
 ): string {
   if (state === "unknown") {
-    return `放映服务器连接状态尚未确认，${capability}已禁用。`;
+    return `Projection server connection not yet confirmed, ${capability} is disabled.`;
   }
 
-  return `放映服务器离线，${capability}已禁用。`;
+  return `Projection server offline, ${capability} is disabled.`;
 }

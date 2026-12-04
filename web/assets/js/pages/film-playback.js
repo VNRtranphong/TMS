@@ -7,22 +7,22 @@ const MIN_SEGMENT_WIDTH = 118;
 const MAX_SEGMENT_WIDTH = 620;
 const MARKER_CLUSTER_THRESHOLD_PERCENT = 4;
 const TIME_POINT_TYPES = [
-  { value: "head", label: "片头" },
-  { value: "tail", label: "片尾" },
-  { value: "point", label: "时间点" },
-  { value: "range", label: "时间段" },
+  { value: "head", label: "Opening" },
+  { value: "tail", label: "Ending" },
+  { value: "point", label: "Cue" },
+  { value: "range", label: "Time range" },
 ];
 const TIME_POINT_ACTIONS = [
-  { value: "", label: "无操作" },
-  { value: "executeCommand", label: "执行指令" },
-  { value: "pausePlayback", label: "暂停播放" },
-  { value: "stopPlayback", label: "停止播放" },
-  { value: "seek", label: "快进/快退" },
-  { value: "switchCpl", label: "切换 CPL" },
-  { value: "httpRequest", label: "HTTP 请求" },
+  { value: "", label: "No action" },
+  { value: "executeCommand", label: "Run command" },
+  { value: "pausePlayback", label: "Pause playback" },
+  { value: "stopPlayback", label: "Stop playback" },
+  { value: "seek", label: "Fast forward/rewind" },
+  { value: "switchCpl", label: "Switch CPL" },
+  { value: "httpRequest", label: "HTTP Request" },
 ];
 const RANGE_ONLY_ACTIONS = [
-  { value: "skipRange", label: "跳过该时间段" },
+  { value: "skipRange", label: "Skip this time range" },
 ];
 
 const state = {
@@ -263,8 +263,8 @@ async function loadPageData(force = false) {
     renderFilters();
     renderRules();
   } catch (error) {
-    renderPageError(error.message || "影片放映模板加载失败。");
-    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">${escapeHtml(error.message || "加载失败")}</div>`;
+    renderPageError(error.message || "Failed to load film show templates.");
+    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">${escapeHtml(error.message || "Failed to load")}</div>`;
     renderPagination(getPaginationState(0, 1, state.pageSize), 0);
   } finally {
     setBusy(false);
@@ -274,20 +274,20 @@ async function loadPageData(force = false) {
 function normalizeRuntimeHalls(halls) {
   return halls.map((hall) => ({
     id: hall?.registration?.hallId || hall?.id || "",
-    name: hall?.registration?.hallName || hall?.name || hall?.registration?.hallId || "未命名影厅",
+    name: hall?.registration?.hallName || hall?.name || hall?.registration?.hallId || "Untitled hall",
     online: hall?.snapshot?.connectivity?.state === "online",
   })).filter((hall) => hall.id);
 }
 
 function renderFilters() {
-  dom.hallFilter.innerHTML = `<option value="">全部影厅</option>${state.halls.map((hall) => (
+  dom.hallFilter.innerHTML = `<option value="">All halls</option>${state.halls.map((hall) => (
     `<option value="${escapeAttr(hall.id)}">${escapeHtml(hall.name)}</option>`
   )).join("")}`;
   dom.hallFilter.value = state.filters.hallId;
 
   const films = [...new Map(state.filterFilms.map((film) => [film.filmCd, film])).values()]
-    .sort((left, right) => left.filmName.localeCompare(right.filmName, "zh-Hans-CN"));
-  dom.filmFilter.innerHTML = `<option value="">全部影片版本</option>${films.map((film) => (
+    .sort((left, right) => left.filmName.localeCompare(right.filmName, "en"));
+  dom.filmFilter.innerHTML = `<option value="">All film versions</option>${films.map((film) => (
     `<option value="${escapeAttr(film.filmCd)}">${escapeHtml(formatFilmLabel(film))}</option>`
   )).join("")}`;
   dom.filmFilter.value = state.filters.filmCd;
@@ -302,7 +302,7 @@ function renderRules() {
   renderPagination(pagination, state.totalRules);
 
   if (state.rules.length === 0) {
-    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">暂无匹配的放映模板</div>`;
+    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">No matching show templates</div>`;
     return;
   }
 
@@ -310,12 +310,12 @@ function renderRules() {
     <table class="table table-sm data-table">
       <thead>
         <tr>
-          <th>影片版本</th>
-          <th>适用影厅</th>
-          <th>播放表</th>
-          <th>时间点信息</th>
-          <th>更新</th>
-          <th class="text-right">操作</th>
+          <th>Film version</th>
+          <th>Applicable halls</th>
+          <th>Playlist</th>
+          <th>Cues</th>
+          <th>Updated</th>
+          <th class="text-right">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -354,8 +354,8 @@ function renderPagination(pagination, total) {
   const mobileSummary = document.getElementById("filmPlaybackMobileFilterSummary");
   if (mobileSummary) {
     mobileSummary.textContent = total > 0
-      ? `${firstItem}-${lastItem} / ${total} 个模板`
-      : "暂无匹配模板";
+      ? `${firstItem}-${lastItem} / ${total} templates`
+      : "No matching templates";
   }
 }
 
@@ -367,8 +367,8 @@ async function loadRulesData() {
     renderFilters();
     renderRules();
   } catch (error) {
-    renderPageError(error.message || "影片放映模板加载失败。");
-    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">${escapeHtml(error.message || "加载失败")}</div>`;
+    renderPageError(error.message || "Failed to load film show templates.");
+    dom.tableWrap.innerHTML = `<div class="film-playback-table-empty">${escapeHtml(error.message || "Failed to load")}</div>`;
     renderPagination(getPaginationState(0, 1, state.pageSize), 0);
   } finally {
     setBusy(false);
@@ -435,13 +435,13 @@ function renderRuleRow(rule) {
           <summary class="collapse-title film-playback-mobile-card-title">
             <div class="min-w-0">
               <div class="film-playback-mobile-card-name">${escapeHtml(rule.filmName)}</div>
-              <div class="film-playback-mobile-card-meta">${escapeHtml(rule.playlistName || "未绑定播放表")}</div>
+              <div class="film-playback-mobile-card-meta">${escapeHtml(rule.playlistName || "No playlist bound")}</div>
             </div>
           </summary>
           <div class="collapse-content film-playback-mobile-card-content">
             <dl>
               <div>
-                <dt>影片版本</dt>
+                <dt>Film version</dt>
                 <dd>
                   <div class="film-playback-pill-row">
                     <span class="badge badge-ghost badge-sm">${escapeHtml(rule.filmCd)}</span>
@@ -451,33 +451,33 @@ function renderRuleRow(rule) {
                 </dd>
               </div>
               <div>
-                <dt>适用影厅</dt>
+                <dt>Applicable halls</dt>
                 <dd>${renderHallBadges(rule.hallIds)}</dd>
               </div>
               <div>
-                <dt>播放表</dt>
+                <dt>Playlist</dt>
                 <dd>
                   <div class="font-medium">${escapeHtmlPreservingSpaces(rule.playlistName)}</div>
                   <div class="text-xs text-base-content/50">${escapeHtml(playlistIds)}</div>
                 </dd>
               </div>
               <div>
-                <dt>时间点</dt>
+                <dt>Cue</dt>
                 <dd>${timeSummary}</dd>
               </div>
               <div>
-                <dt>更新</dt>
+                <dt>Updated</dt>
                 <dd>${escapeHtml(formatDate(rule.updatedAt))}</dd>
               </div>
             </dl>
             <div class="film-playback-mobile-card-actions">
-              <button class="btn btn-ghost btn-sm" data-edit-rule="${escapeAttr(rule.id)}">编辑</button>
-              <button class="btn btn-ghost btn-sm text-error" data-delete-rule="${escapeAttr(rule.id)}">删除</button>
+              <button class="btn btn-ghost btn-sm" data-edit-rule="${escapeAttr(rule.id)}">Edit</button>
+              <button class="btn btn-ghost btn-sm text-error" data-delete-rule="${escapeAttr(rule.id)}">Delete</button>
             </div>
           </div>
         </details>
       </td>
-      <td class="film-playback-film-cell" data-label="影片版本">
+      <td class="film-playback-film-cell" data-label="Film version">
         <div class="film-playback-film-name">${escapeHtml(rule.filmName)}</div>
         <div class="film-playback-pill-row">
           <span class="badge badge-ghost badge-sm">${escapeHtml(rule.filmCd)}</span>
@@ -485,17 +485,17 @@ function renderRuleRow(rule) {
           ${rule.filmLanguage ? `<span class="badge badge-outline badge-sm">${escapeHtml(rule.filmLanguage)}</span>` : ""}
         </div>
       </td>
-      <td data-label="适用影厅">${renderHallBadges(rule.hallIds)}</td>
-      <td data-label="播放表">
+      <td data-label="Applicable halls">${renderHallBadges(rule.hallIds)}</td>
+      <td data-label="Playlist">
         <div class="font-medium">${escapeHtmlPreservingSpaces(rule.playlistName)}</div>
         <div class="text-xs text-base-content/50">${escapeHtml(playlistIds)}</div>
       </td>
-      <td data-label="时间点信息">${timeSummary}</td>
-      <td class="text-xs text-base-content/60" data-label="更新">${escapeHtml(formatDate(rule.updatedAt))}</td>
-      <td data-label="操作">
+      <td data-label="Cues">${timeSummary}</td>
+      <td class="text-xs text-base-content/60" data-label="Updated">${escapeHtml(formatDate(rule.updatedAt))}</td>
+      <td data-label="Actions">
         <div class="film-playback-rule-actions justify-end">
-          <button class="btn btn-ghost btn-xs" data-edit-rule="${escapeAttr(rule.id)}">编辑</button>
-          <button class="btn btn-ghost btn-xs text-error" data-delete-rule="${escapeAttr(rule.id)}">删除</button>
+          <button class="btn btn-ghost btn-xs" data-edit-rule="${escapeAttr(rule.id)}">Edit</button>
+          <button class="btn btn-ghost btn-xs text-error" data-delete-rule="${escapeAttr(rule.id)}">Delete</button>
         </div>
       </td>
     </tr>
@@ -511,7 +511,7 @@ function renderHallBadges(hallIds = []) {
 function renderTimePointSummary(rule) {
   const points = normalizeRuleTimePoints(rule).filter((point) => !(isFixedTimePoint(point) && point.startSeconds === 0));
   if (!points.length) {
-    return `<span class="text-xs text-base-content/50">无</span>`;
+    return `<span class="text-xs text-base-content/50">None</span>`;
   }
   return `<div class="film-playback-time-summary-list">${points.map((point) => (
     `<span class="badge badge-ghost badge-sm">${escapeHtml(formatTimePointSummary(point))}</span>`
@@ -531,7 +531,7 @@ function openRuleDialog(rule = null) {
   dom.form.reset();
   dom.formError.classList.add("hidden");
   dom.ruleId.value = rule?.id || "";
-  dom.dialogTitle.textContent = rule ? "编辑放映模板" : "新增放映模板";
+  dom.dialogTitle.textContent = rule ? "Edit show template" : "New show template";
   state.selectedPlaylistCheck = null;
   state.timeEditTouched = false;
   state.timeEditError = "";
@@ -569,7 +569,7 @@ function renderFilmOptions(rule = null) {
   dom.filmSelect.value = rule?.filmCd || "";
   dom.filmList.innerHTML = options.length
     ? options.map((film) => renderFilmOption(film)).join("")
-    : `<div class="film-playback-film-empty">暂无可选影片版本</div>`;
+    : `<div class="film-playback-film-empty">No film versions available</div>`;
   renderSelectedFilmButton();
 }
 
@@ -588,7 +588,7 @@ function renderFilmOption(film) {
 function renderSelectedFilmButton() {
   const film = getSelectedFilm();
   if (!film) {
-    dom.filmButtonLabel.textContent = "请选择影片版本";
+    dom.filmButtonLabel.textContent = "Select a film version";
     dom.filmButtonTags.innerHTML = "";
     dom.filmList.querySelectorAll("[data-film-option]").forEach((node) => node.classList.remove("is-selected"));
     return;
@@ -645,13 +645,13 @@ function renderHallChoices(rule = state.editingRule) {
   const occupied = getOccupiedHallIds(filmCd, rule?.id);
 
   if (state.halls.length === 0) {
-    dom.hallList.innerHTML = `<div class="film-playback-muted">暂无已配置影厅。</div>`;
+    dom.hallList.innerHTML = `<div class="film-playback-muted">No halls configured yet.</div>`;
     return;
   }
 
   dom.hallList.innerHTML = state.halls.map((hall) => {
     const disabled = (!hall.online && !selected.has(hall.id)) || occupied.has(hall.id) && !selected.has(hall.id);
-    const meta = !hall.online ? "未在线/未知" : disabled ? "该影片版本已配置" : "在线";
+    const meta = !hall.online ? "Offline/unknown" : disabled ? "This film version is already configured" : "Online";
     return `
       <label class="film-playback-check-item ${disabled ? "is-disabled" : ""}">
         <input type="checkbox" class="checkbox checkbox-sm" value="${escapeAttr(hall.id)}" ${selected.has(hall.id) ? "checked" : ""} ${disabled ? "disabled" : ""}>
@@ -670,8 +670,8 @@ async function loadPlaylistChoices(rule = state.editingRule) {
   state.selectedPlaylistCheck = null;
   renderPlaylistCheck();
   dom.playlistSelect.disabled = true;
-  dom.playlistSelect.innerHTML = `<option value="">${selectedHallIds.length ? "正在加载播放表..." : "请先选择影厅"}</option>`;
-  renderPlaylistHint(selectedHallIds.length ? "正在读取所选影厅的播放表。" : "选择影厅后加载可用播放表。");
+  dom.playlistSelect.innerHTML = `<option value="">${selectedHallIds.length ? "Loading playlists..." : "Select a hall first"}</option>`;
+  renderPlaylistHint(selectedHallIds.length ? "Reading playlists for the selected halls." : "Select halls to load available playlists.");
 
   if (selectedHallIds.length === 0) {
     return;
@@ -692,27 +692,27 @@ async function loadPlaylistChoices(rule = state.editingRule) {
     }
 
     if (choices.length === 0) {
-      dom.playlistSelect.innerHTML = `<option value="">所选影厅没有共同播放表</option>`;
+      dom.playlistSelect.innerHTML = `<option value="">The selected halls have no common playlist</option>`;
       renderPlaylistHint(selectedHallIds.some((hallId) => !isHallOnline(hallId))
-        ? "部分影厅离线，无法读取共同播放表。"
-        : "所选影厅没有同名播放表，请拆分规则或先复制播放表。");
+        ? "Some halls are offline; common playlists cannot be read."
+        : "The selected halls have no playlist with the same name; split the rule or copy the playlist first.");
       return;
     }
 
-    dom.playlistSelect.innerHTML = `<option value="">请选择播放表</option>${choices.map((choice) => (
-      `<option value="${escapeAttr(choice.key)}" data-name="${escapeAttr(choice.name)}" data-refs="${escapeAttr(JSON.stringify(choice.refs))}">${escapeHtmlPreservingSpaces(choice.name)}${choice.stale ? "（当前保存，未在设备中找到）" : ""}</option>`
+    dom.playlistSelect.innerHTML = `<option value="">Select a playlist</option>${choices.map((choice) => (
+      `<option value="${escapeAttr(choice.key)}" data-name="${escapeAttr(choice.name)}" data-refs="${escapeAttr(JSON.stringify(choice.refs))}">${escapeHtmlPreservingSpaces(choice.name)}${choice.stale ? "(saved, not found on the device)" : ""}</option>`
     )).join("")}`;
     dom.playlistSelect.value = selectedChoiceKey || (rule ? getRulePlaylistKey(rule) : "");
     dom.playlistSelect.disabled = false;
     renderPlaylistHint(selectedHallIds.some((hallId) => !isHallOnline(hallId))
-      ? "离线影厅使用已保存的播放表快照。"
-      : selectedHallIds.length === 1 ? "显示所选影厅的播放表。" : "仅显示所有所选影厅中同名的播放表。");
+      ? "Offline halls use the saved playlist snapshot."
+      : selectedHallIds.length === 1 ? "Shows playlists for the selected halls." : "Only playlists with the same name in all selected halls are shown.");
     if (dom.playlistSelect.value) {
       void inspectSelectedPlaylistChoice();
     }
   } catch (error) {
-    dom.playlistSelect.innerHTML = `<option value="">播放表加载失败</option>`;
-    renderPlaylistHint(error.message || "播放表加载失败。");
+    dom.playlistSelect.innerHTML = `<option value="">Failed to load playlist</option>`;
+    renderPlaylistHint(error.message || "Failed to load playlist.");
     renderPlaylistCheck();
   }
 }
@@ -740,7 +740,7 @@ function buildPlaylistChoicesForSelectedHalls(selectedHallIds, onlineHallIds, ru
   if (onlineHallIds.length === 0) {
     return [{
       key: `title:${offlineKey}`,
-      name: offlineRefs[0]?.playlistName || rule?.playlistName || "已保存播放表",
+      name: offlineRefs[0]?.playlistName || rule?.playlistName || "Saved playlist",
       refs: offlineRefs,
       snapshotOnly: true,
     }];
@@ -804,7 +804,7 @@ function buildPlaylistChoices(hallIds) {
 }
 
 function comparePlaylistChoice(left, right) {
-  return left.name.localeCompare(right.name, "zh-Hans-CN");
+  return left.name.localeCompare(right.name, "en");
 }
 
 async function inspectSelectedPlaylistChoice() {
@@ -854,7 +854,7 @@ async function inspectSelectedPlaylistChoice() {
       consistent: false,
       refs,
       refsSignature,
-      issues: [error.message || "播放表详情读取失败。"],
+      issues: [error.message || "Failed to read playlist details."],
       warnings: [],
       details: [],
     };
@@ -873,7 +873,7 @@ async function loadPlaylistDetailsWithSnapshot(refs) {
     const snapshotDetail = getSnapshotDetailForRef(snapshot, ref);
     if (!isHallOnline(ref.hallId)) {
       if (!snapshotDetail) {
-        throw new Error(`${getHallName(ref.hallId)} 离线且没有可用播放表快照。`);
+        throw new Error(`${getHallName(ref.hallId)} is offline and has no playlist snapshot.`);
       }
       details.push({ ...snapshotDetail, hallId: ref.hallId, snapshotSource: true });
       continue;
@@ -883,14 +883,14 @@ async function loadPlaylistDetailsWithSnapshot(refs) {
       const liveDetail = await loadShowDetail(ref.hallId, ref.playlistId);
       details.push(liveDetail);
       if (snapshotDetail && !isSamePlaylistDetail(liveDetail, snapshotDetail)) {
-        throw new Error(`${getHallName(ref.hallId)} 播放表与上次保存快照不一致。`);
+        throw new Error(`${getHallName(ref.hallId)} Playlist does not match the last saved snapshot.`);
       }
     } catch (error) {
       if (snapshotDetail) {
         if (isSnapshotDriftError(error)) {
           throw error;
         }
-        warnings.push(`${getHallName(ref.hallId)} 当前无法读取播放表，下列播放表信息来自于上次保存的快照。`);
+        warnings.push(`${getHallName(ref.hallId)} Cannot read the playlist right now; the playlist info below comes from the last saved snapshot.`);
         details.push({ ...snapshotDetail, hallId: ref.hallId, snapshotSource: true });
         continue;
       }
@@ -968,7 +968,7 @@ function comparePlaylistDetails(refs, details) {
   const issues = [];
   const base = details[0];
   if (!base) {
-    return { consistent: false, issues: ["没有读取到播放表详情。"] };
+    return { consistent: false, issues: ["No playlist details were read."] };
   }
 
   const baseSignature = buildPlaylistSignature(base);
@@ -977,10 +977,10 @@ function comparePlaylistDetails(refs, details) {
     const hallName = getHallName(ref?.hallId || detail.hallId);
     const signature = buildPlaylistSignature(detail);
     if (signature.cplUuids.join("|") !== baseSignature.cplUuids.join("|")) {
-      issues.push(`${hallName} 的 CPL 顺序或数量不一致。`);
+      issues.push(`${hallName} has a different CPL order or count.`);
     }
     if (JSON.stringify(signature.commands) !== JSON.stringify(baseSignature.commands)) {
-      issues.push(`${hallName} 的命令或命令时间点不一致。`);
+      issues.push(`${hallName} has different commands or command cues.`);
     }
   });
 
@@ -1029,7 +1029,7 @@ function isCurrentPlaylistInspectRequest(requestSeq, selectedKey, refsSignature)
 
 function isSnapshotDriftError(error) {
   const message = error instanceof Error ? error.message : String(error || "");
-  return message.includes("播放表与上次保存快照不一致");
+  return message.includes("Playlist does not match the last saved snapshot");
 }
 
 function renderPlaylistCheck() {
@@ -1047,7 +1047,7 @@ function renderPlaylistCheck() {
     dom.playlistCheck.innerHTML = `
       <div class="film-playback-playlist-summary is-loading">
         <span class="loading loading-spinner loading-xs"></span>
-        <span>正在检查同名播放表内容...</span>
+        <span>Checking playlists with the same name...</span>
       </div>
     `;
     return;
@@ -1059,7 +1059,7 @@ function renderPlaylistCheck() {
     ${check.consistent ? "" : `
       <div class="film-playback-playlist-summary is-blocked">
         <i class="fas fa-circle-exclamation"></i>
-        <span>播放表检查未通过，请先处理下方问题。</span>
+        <span>Playlist check failed; fix the issues below first.</span>
       </div>
     `}
     ${check.warnings?.length ? `
@@ -1086,7 +1086,7 @@ function updateTimeEditingState(referenceShow) {
     try {
       error = validateRuleTimes(referenceShow);
     } catch (validationError) {
-      error = validationError.message || "时间格式不正确。";
+      error = validationError.message || "Invalid time format.";
     }
   }
   state.timeEditError = error;
@@ -1177,7 +1177,7 @@ function markInvalidTimeInputs(error) {
     });
   };
 
-  if (error.includes("片尾字幕") && !error.includes("彩蛋")) {
+  if (error.includes("End credits") && !error.includes("Post-credits scene")) {
     dom.timePointList.querySelectorAll("[data-time-point-id]").forEach((row) => {
       const point = state.timePoints.find((item) => item.id === row.dataset.timePointId);
       if (point?.type === "head" || point?.type === "tail") {
@@ -1187,7 +1187,7 @@ function markInvalidTimeInputs(error) {
     return;
   }
 
-  if (error.includes("播放表总时长")) {
+  if (error.includes("total playlist duration")) {
     getEditorTimeInputs().forEach((input) => {
       const seconds = readTimeInputSafe(input);
       const maxSeconds = parseClockSeconds(input?.max);
@@ -1198,7 +1198,7 @@ function markInvalidTimeInputs(error) {
     return;
   }
 
-  if (error.includes("结束时间")) {
+  if (error.includes("Time range end")) {
     dom.timePointList.querySelectorAll("[data-time-point-id]").forEach((row) => {
       const endInput = row.querySelector("[data-time-point-field='endSeconds']");
       if (endInput) mark(endInput);
@@ -1261,12 +1261,12 @@ function renderPlaylistTimeline(detail) {
   return `
     <div class="playlist-section-head">
       <div>
-        <h2><i class="fas fa-timeline"></i> 播放表时间轴</h2>
+        <h2><i class="fas fa-timeline"></i> Playlist timeline</h2>
         <p>${detail.segments.length} CPL · ${escapeHtml(formatSecondsClock(totalDuration))}</p>
       </div>
     </div>
     <div class="film-playback-playlist-timeline" style="--timeline-width: ${Math.round(timelineWidth)}px">
-      ${detail.segments.length ? detail.segments.map((segment, index) => renderPlaylistSegment(detail, segment, index)).join("") : '<div class="playlist-empty playlist-timeline-empty">播放表没有 CPL。</div>'}
+      ${detail.segments.length ? detail.segments.map((segment, index) => renderPlaylistSegment(detail, segment, index)).join("") : '<div class="playlist-empty playlist-timeline-empty">Playlist has no CPLs.</div>'}
       ${detail.segments.length ? renderRuleTimelineAnnotations(detail) : ""}
     </div>
   `;
@@ -1344,7 +1344,7 @@ function renderTimelineRangeMarker(range, index, detail) {
   const width = Math.max(right - left, 0.8);
   return `
     <span class="film-playback-time-range" style="left: ${left}%; width: ${width}%">
-      <span>${escapeHtml(range.note || `时间段 ${index + 1}`)}</span>
+      <span>${escapeHtml(range.note || `Time range ${index + 1}`)}</span>
     </span>
   `;
 }
@@ -1402,7 +1402,7 @@ async function saveRule(event) {
       playlistCheck = await inspectSelectedPlaylistChoice();
     }
     if (!playlistCheck?.consistent) {
-      throw new Error("请选择内容一致的播放表。");
+      throw new Error("Select playlists with identical content.");
     }
     const timeError = validateRuleTimes(playlistCheck.details?.[0]);
     if (timeError) {
@@ -1413,16 +1413,16 @@ async function saveRule(event) {
     syncSaveButtonState();
     if (state.editingRule) {
       await apiPost(`/api/film-playback/rules/${encodeURIComponent(state.editingRule.id)}`, payload);
-      toast.success("放映模板已更新");
+      toast.success("Show template updated");
     } else {
       await apiPost("/api/film-playback/rules", payload);
       state.page = 1;
-      toast.success("放映模板已创建");
+      toast.success("Show template created");
     }
     dom.dialog.close();
     await loadRulesData();
   } catch (error) {
-    dom.formError.textContent = error.message || "保存失败。";
+    dom.formError.textContent = error.message || "Save failed.";
     dom.formError.classList.remove("hidden");
   } finally {
     state.saving = false;
@@ -1432,11 +1432,11 @@ async function saveRule(event) {
 
 function buildRulePayload() {
   const film = getSelectedFilm();
-  if (!film) throw new Error("请选择影片版本。");
+  if (!film) throw new Error("Select a film version.");
   const hallIds = getSelectedHallIds();
-  if (hallIds.length === 0) throw new Error("请至少选择一个适用影厅。");
+  if (hallIds.length === 0) throw new Error("Select at least one applicable hall.");
   const selectedOption = dom.playlistSelect.selectedOptions[0];
-  if (!selectedOption?.value) throw new Error("请选择对应播放表。");
+  if (!selectedOption?.value) throw new Error("Select the matching playlist.");
   const playlistRefs = JSON.parse(selectedOption.dataset.refs || "[]");
   const timePoints = readTimePointsFromEditor();
 
@@ -1446,7 +1446,7 @@ function buildRulePayload() {
     filmVisual: film.visual,
     filmLanguage: film.language,
     hallIds,
-    playlistName: selectedOption.dataset.name || selectedOption.textContent.replace("（当前保存，未在设备中找到）", "").trim(),
+    playlistName: selectedOption.dataset.name || selectedOption.textContent.replace("(saved, not found on the device)", "").trim(),
     playlistRefs,
     timePoints,
     playlistSnapshot: buildPlaylistSnapshot(playlistRefs),
@@ -1463,7 +1463,7 @@ function buildPlaylistSnapshot(playlistRefs) {
   return {
     capturedAt: new Date().toISOString(),
     playlistName: dom.playlistSelect.selectedOptions[0]?.dataset.name
-      || dom.playlistSelect.selectedOptions[0]?.textContent?.replace("（当前保存，未在设备中找到）", "").trim()
+      || dom.playlistSelect.selectedOptions[0]?.textContent?.replace("(saved, not found on the device)", "").trim()
       || "",
     refs: playlistRefs,
     details: details.map(sanitizePlaylistDetailForSnapshot),
@@ -1510,27 +1510,27 @@ function validateRuleTimes(referenceShow) {
   const headStartSeconds = getFixedTimePointSeconds(timePoints, "head");
   const tailStartSeconds = getFixedTimePointSeconds(timePoints, "tail");
   if (timePoints.filter((point) => point.type === "head").length > 1) {
-    return "片头时间点不能重复。";
+    return "Opening cues cannot be duplicated.";
   }
   if (timePoints.filter((point) => point.type === "tail").length > 1) {
-    return "片尾时间点不能重复。";
+    return "Ending cues cannot be duplicated.";
   }
 
   const overLimit = timePoints.flatMap((point) => [
-    { label: `${point.note || getDefaultTimePointNote(point.type)}${point.type === "range" ? "开始时间" : ""}`, seconds: point.startSeconds },
-    ...(point.type === "range" ? [{ label: `${point.note || "时间段"}结束时间`, seconds: point.endSeconds }] : []),
+    { label: `${point.note || getDefaultTimePointNote(point.type)}${point.type === "range" ? "Start time" : ""}`, seconds: point.startSeconds },
+    ...(point.type === "range" ? [{ label: `${point.note || "Time range"} End time`, seconds: point.endSeconds }] : []),
   ]).find((item) => totalDuration > 0 && item.seconds > totalDuration);
   if (overLimit) {
-    return `${overLimit.label}不能超过播放表总时长 ${formatSecondsClock(totalDuration)}。`;
+    return `${overLimit.label} cannot exceed the total playlist duration ${formatSecondsClock(totalDuration)}.`;
   }
 
   if (headStartSeconds > 0 && tailStartSeconds > 0 && tailStartSeconds <= headStartSeconds) {
-    return "片尾字幕出现时间必须晚于正片出现时间。";
+    return "End credits start time must be after the feature start time.";
   }
 
   for (const point of timePoints) {
     if (point.type === "range" && point.endSeconds <= point.startSeconds) {
-      return `${point.note || "时间段"}结束时间必须晚于开始时间。`;
+      return `${point.note || "Time range"} End time must be after start time.`;
     }
     const actionError = validateTimePointAction(point);
     if (actionError) {
@@ -1548,30 +1548,30 @@ function validateTimePointAction(point) {
     return "";
   }
   if (action.type === "executeCommand" && !String(action.eventLabel || "").trim()) {
-    markInvalidActionInput(point.id, "[data-time-point-action-field='eventLabel']", `${note}的执行指令不能为空。`);
-    return `${note}的执行指令不能为空。`;
+    markInvalidActionInput(point.id, "[data-time-point-action-field='eventLabel']", `${note} command cannot be empty.`);
+    return `${note} command cannot be empty.`;
   }
   if (action.type === "seek" && Math.round(Number(action.durationSeconds) || 0) <= 0) {
-    markInvalidActionInput(point.id, "[data-time-point-action-field='durationSeconds']", `${note}的快进/快退时长必须大于 0。`);
-    return `${note}的快进/快退时长必须大于 0。`;
+    markInvalidActionInput(point.id, "[data-time-point-action-field='durationSeconds']", `${note} fast forward/rewind duration must be greater than 0.`);
+    return `${note} fast forward/rewind duration must be greater than 0.`;
   }
   if (action.type === "switchCpl" && Math.round(Number(action.cplIndex) || 0) <= 0) {
-    markInvalidActionInput(point.id, "[data-time-point-action-field='cplIndex']", `${note}的 CPL 序号不能为空。`);
-    return `${note}的 CPL 序号不能为空。`;
+    markInvalidActionInput(point.id, "[data-time-point-action-field='cplIndex']", `${note} CPL number cannot be empty.`);
+    return `${note} CPL number cannot be empty.`;
   }
   if (action.type === "httpRequest") {
     if (!String(action.method || "").trim()) {
-      markInvalidActionInput(point.id, "[data-configure-http]", `${note}的 HTTP 请求方法不能为空。`);
-      return `${note}的 HTTP 请求方法不能为空。`;
+      markInvalidActionInput(point.id, "[data-configure-http]", `${note} HTTP request method cannot be empty.`);
+      return `${note} HTTP request method cannot be empty.`;
     }
     const url = String(action.url || "").trim();
     if (!url) {
-      markInvalidActionInput(point.id, "[data-configure-http]", `${note}的 HTTP 请求 URL 不能为空。`);
-      return `${note}的 HTTP 请求 URL 不能为空。`;
+      markInvalidActionInput(point.id, "[data-configure-http]", `${note} HTTP request URL cannot be empty.`);
+      return `${note} HTTP request URL cannot be empty.`;
     }
     if (!isValidHttpUrl(url)) {
-      markInvalidActionInput(point.id, "[data-configure-http]", `${note}的 HTTP 请求 URL 格式不正确。`);
-      return `${note}的 HTTP 请求 URL 格式不正确。`;
+      markInvalidActionInput(point.id, "[data-configure-http]", `${note} HTTP request URL is invalid.`);
+      return `${note} HTTP request URL is invalid.`;
     }
   }
   return "";
@@ -1588,15 +1588,15 @@ function isValidHttpUrl(value) {
 
 async function deleteRule(id) {
   const rule = state.rules.find((item) => item.id === id);
-  if (!rule || !confirm(`确定要删除《${rule.filmName}》的放映模板吗？`)) {
+  if (!rule || !confirm(`Delete the show template for “${rule.filmName}“?`)) {
     return;
   }
   try {
     await apiDelete(`/api/film-playback/rules/${encodeURIComponent(id)}`);
     await loadRulesData();
-    toast.success("放映模板已删除");
+    toast.success("Show template deleted");
   } catch (error) {
-    toast.error(error.message || "删除失败");
+    toast.error(error.message || "Delete failed");
   }
 }
 
@@ -1632,7 +1632,7 @@ function renderTimePoints() {
     return;
   }
   if (!state.timePoints.length) {
-    dom.timePointList.innerHTML = `<div class="film-playback-muted">暂无时间点信息。</div>`;
+    dom.timePointList.innerHTML = `<div class="film-playback-muted">No cues yet.</div>`;
     return;
   }
   dom.timePointList.innerHTML = state.timePoints.map((point, index) => renderTimePointRow(point, index)).join("");
@@ -1645,34 +1645,34 @@ function renderTimePointRow(point, index) {
     <article class="film-playback-time-point-row" data-time-point-id="${escapeAttr(point.id)}">
       <div class="film-playback-time-point-main">
         <label>
-          <span>类型</span>
+          <span>Type</span>
           <select class="select select-bordered select-sm" data-time-point-field="type">
             ${renderTimePointTypeOptions(point)}
           </select>
         </label>
         <label>
-          <span>备注</span>
+          <span>Note</span>
           <input type="text" class="input input-bordered input-sm" data-time-point-field="note" value="${escapeAttr(point.note)}" ${noteLocked ? "disabled" : ""}>
         </label>
         <div class="film-playback-time-point-times">
           <label>
-            <span>${point.type === "range" ? "开始时间" : "时间点"}</span>
+            <span>${point.type === "range" ? "Start time" : "Cue"}</span>
             <input type="time" step="1" class="input input-bordered input-sm" data-time-point-field="startSeconds" value="${escapeAttr(formatSecondsClock(point.startSeconds))}">
           </label>
         ${point.type === "range" ? `
           <label>
-            <span>结束时间</span>
+            <span>End time</span>
             <input type="time" step="1" class="input input-bordered input-sm" data-time-point-field="endSeconds" value="${escapeAttr(formatSecondsClock(point.endSeconds ?? point.startSeconds + 1))}">
           </label>
         ` : ""}
         </div>
-        <button type="button" class="btn btn-ghost btn-sm text-error" data-remove-time-point="${escapeAttr(point.id)}" aria-label="删除时间点信息">
+        <button type="button" class="btn btn-ghost btn-sm text-error" data-remove-time-point="${escapeAttr(point.id)}" aria-label="Delete cue">
           <i class="fas fa-trash"></i>
         </button>
       </div>
       <div class="film-playback-time-point-action-row">
         <label>
-          <span>操作</span>
+          <span>Actions</span>
           <select class="select select-bordered select-sm" data-time-point-field="actionType">
             ${getActionOptionsForPoint(point).map((action) => (
               `<option value="${escapeAttr(action.value)}" ${actionType === action.value ? "selected" : ""}>${escapeHtml(action.label)}</option>`
@@ -1708,20 +1708,20 @@ function renderActionFields(point, index) {
     case "executeCommand":
       return `${timingField}${renderAutomationSelect(action.eventLabel || "")}`;
     case "pausePlayback":
-      return `${timingField}${renderActionField("暂停时长（单位:秒, 0表示永久暂停）", "durationSeconds", action.durationSeconds ?? 0, "number")}`;
+      return `${timingField}${renderActionField("Pause duration (seconds, 0 means pause indefinitely)", "durationSeconds", action.durationSeconds ?? 0, "number")}`;
     case "seek":
       return `
         ${timingField}
         <div class="film-playback-action-params">
           <label>
-            <span>方向</span>
+            <span>Direction</span>
             <select class="select select-bordered select-sm" data-time-point-action-field="direction">
-              <option value="forward" ${action.direction !== "backward" ? "selected" : ""}>快进</option>
-              <option value="backward" ${action.direction === "backward" ? "selected" : ""}>快退</option>
+              <option value="forward" ${action.direction !== "backward" ? "selected" : ""}>Fast forward</option>
+              <option value="backward" ${action.direction === "backward" ? "selected" : ""}>Rewind</option>
             </select>
           </label>
           <label>
-            <span>时长（秒）</span>
+            <span>Duration (s)</span>
             <input type="number" min="0" step="1" class="input input-bordered input-sm" data-time-point-action-field="durationSeconds" value="${escapeAttr(action.durationSeconds ?? 0)}">
           </label>
         </div>
@@ -1733,10 +1733,10 @@ function renderActionFields(point, index) {
         ${timingField}
         <div class="film-playback-action-params">
           <label>
-            <span>请求参数</span>
+            <span>Request parameters</span>
             <button type="button" class="btn btn-ghost btn-sm" data-configure-http="${escapeAttr(point.id)}">
               <i class="fas fa-sliders"></i>
-              配置请求参数
+              Configure request parameters
             </button>
           </label>
           <span class="film-playback-http-summary">${escapeHtml(formatHttpSummary(action))}</span>
@@ -1753,10 +1753,10 @@ function renderRangeExecutionTiming(value) {
   return `
     <div class="film-playback-action-params">
       <label>
-        <span>执行时间</span>
+        <span>Run time</span>
         <select class="select select-bordered select-sm" data-time-point-action-field="executeAt">
-          <option value="start" ${value !== "end" ? "selected" : ""}>开始</option>
-          <option value="end" ${value === "end" ? "selected" : ""}>结束</option>
+          <option value="start" ${value !== "end" ? "selected" : ""}>Start</option>
+          <option value="end" ${value === "end" ? "selected" : ""}>End</option>
         </select>
       </label>
     </div>
@@ -1778,11 +1778,11 @@ function renderAutomationSelect(value) {
   const options = state.commonAutomationLabels.map((label) => (
     `<option value="${escapeAttr(label)}" ${value === label ? "selected" : ""}>${escapeHtml(label)}</option>`
   )).join("");
-  const placeholder = state.commonAutomationLabelsLoading ? "正在读取共有 Automation 标签..." : "请选择共有 Automation 标签";
+  const placeholder = state.commonAutomationLabelsLoading ? "Reading common Automation labels..." : "Select a common Automation label";
   return `
     <div class="film-playback-action-params">
       <label>
-        <span>Automation 标签</span>
+        <span>Automation Label</span>
         <select class="select select-bordered select-sm" data-time-point-action-field="eventLabel" ${state.commonAutomationLabelsLoading ? "disabled" : ""}>
           <option value="">${escapeHtml(placeholder)}</option>
           ${options}
@@ -1797,9 +1797,9 @@ function renderCplSelect(value) {
   return `
     <div class="film-playback-action-params">
       <label>
-        <span>CPL 序号</span>
+        <span>CPL No.</span>
         <select class="select select-bordered select-sm" data-time-point-action-field="cplIndex">
-          <option value="">${cpls.length ? "请选择 CPL" : "请先选择播放表"}</option>
+          <option value="">${cpls.length ? "Select CPL" : "Select a playlist first"}</option>
           ${cpls.map((cpl) => (
             `<option value="${escapeAttr(cpl.index)}" ${Number(value) === cpl.index ? "selected" : ""}>${escapeHtml(cpl.label)}</option>`
           )).join("")}
@@ -1826,7 +1826,7 @@ function getPlaylistCplOptions() {
 
 function formatHttpSummary(action) {
   const method = action.method || "GET";
-  const url = action.url || "未配置 URL";
+  const url = action.url || "Not configured URL";
   return `${method} ${url}`;
 }
 
@@ -1863,10 +1863,10 @@ function saveHttpConfig(event) {
   try {
     const url = dom.httpUrl.value.trim();
     if (!url) {
-      throw new Error("请填写 HTTP 请求 URL。");
+      throw new Error("Enter the HTTP request URL.");
     }
     if (!isValidHttpUrl(url)) {
-      throw new Error("HTTP 请求 URL 格式不正确。");
+      throw new Error("HTTP Invalid request URL.");
     }
     const timeoutSeconds = Math.max(1, Math.round(Number(dom.httpTimeout.value) || 10));
     state.timePoints[index] = {
@@ -1876,8 +1876,8 @@ function saveHttpConfig(event) {
         method: dom.httpMethod.value || "GET",
         url,
         timeoutSeconds,
-        headers: parseKeyValueLines(dom.httpHeaders.value, "请求头"),
-        query: parseKeyValueLines(dom.httpQuery.value, "Query 参数"),
+        headers: parseKeyValueLines(dom.httpHeaders.value, "Request headers"),
+        query: parseKeyValueLines(dom.httpQuery.value, "Query Parameters"),
         body: dom.httpBody.value,
       },
     };
@@ -1886,7 +1886,7 @@ function saveHttpConfig(event) {
     renderTimePoints();
     renderPlaylistCheck();
   } catch (error) {
-    dom.httpError.textContent = error.message || "HTTP 请求配置不正确。";
+    dom.httpError.textContent = error.message || "HTTP Invalid request configuration.";
     dom.httpError.classList.remove("hidden");
   }
 }
@@ -1896,12 +1896,12 @@ function parseKeyValueLines(value, label) {
   String(value || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).forEach((line) => {
     const separatorIndex = line.includes(":") ? line.indexOf(":") : line.indexOf("=");
     if (separatorIndex <= 0) {
-      throw new Error(`${label}格式应为 key: value 或 key=value。`);
+      throw new Error(`${label} Format must be key: value or key=value.`);
     }
     const key = line.slice(0, separatorIndex).trim();
     const itemValue = line.slice(separatorIndex + 1).trim();
     if (!key) {
-      throw new Error(`${label}包含空键名。`);
+      throw new Error(`${label} contains an empty key.`);
     }
     result[key] = itemValue;
   });
@@ -2037,13 +2037,13 @@ function readTimeInput(input) {
   const value = String(input.value || "").trim();
   const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(value);
   if (!match) {
-    throw new Error("时间格式应为 HH:MM:SS。");
+    throw new Error("Time format must be HH:MM:SS.");
   }
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
   const seconds = Number(match[3] || 0);
   if (minutes > 59 || seconds > 59) {
-    throw new Error("分钟和秒必须小于 60。");
+    throw new Error("Minutes and seconds must be less than 60.");
   }
   return (hours * 3600) + (minutes * 60) + seconds;
 }
@@ -2193,13 +2193,13 @@ function createLocalId() {
 }
 
 function getDefaultTimePointNote(type, current = "", excludeId = "") {
-  if (type === "head") return "正片出现时间";
-  if (type === "tail") return "片尾字幕出现时间";
+  if (type === "head") return "Feature start time";
+  if (type === "tail") return "End credits start time";
   return String(current || "").trim() || getNextTimePointNote(type, excludeId);
 }
 
 function getNextTimePointNote(type, excludeId = "") {
-  const prefix = type === "range" ? "时间段" : "时间点";
+  const prefix = type === "range" ? "Time range" : "Cue";
   const maxNumber = state.timePoints
     .filter((point) => point.type === type && point.id !== excludeId)
     .map((point) => {
@@ -2255,10 +2255,10 @@ function readTimePointsFromEditor(options = {}) {
     normalized.action = normalizeTimePointActionForSave(normalized.action, normalized.type);
     if (!options.allowPartial) {
       if (!Number.isFinite(normalized.startSeconds)) {
-        throw new Error("时间点格式应为 HH:MM:SS。");
+        throw new Error("Cue time must be HH:MM:SS.");
       }
       if (normalized.type === "range" && !Number.isFinite(normalized.endSeconds)) {
-        throw new Error("时间段结束时间格式应为 HH:MM:SS。");
+        throw new Error("Time range end must be HH:MM:SS.");
       }
     }
     return normalized;
@@ -2291,9 +2291,9 @@ function getFixedTimePointSeconds(points, type) {
 }
 
 function getTimelinePointLabel(point) {
-  if (point.type === "head") return "正片出现";
-  if (point.type === "tail") return "片尾字幕";
-  return point.note || "时间点";
+  if (point.type === "head") return "Feature start";
+  if (point.type === "tail") return "End credits";
+  return point.note || "Cue";
 }
 
 function getPlaylistDurationSeconds(detail) {
@@ -2378,7 +2378,7 @@ function formatTimeRange(startSeconds, endSeconds) {
 function formatDate(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "--";
-  return date.toLocaleString("zh-CN", { hour12: false });
+  return date.toLocaleString("en-GB", { hour12: false });
 }
 
 function pad2(value) {

@@ -167,7 +167,7 @@ export async function handleFilmScheduleApi(
 async function exitScheduleMonitoringBeforeDelete(scheduleId: string): Promise<void> {
   try {
     await getFilmSchedulerEngine().exitScheduleMonitoring(scheduleId, {
-      reason: "排期已被删除，已退出排程监控，后续自动化动作将不会执行。",
+      reason: "Schedule was deleted and monitoring stopped; no further automation actions will run.",
     });
   } catch (error) {
     if (error instanceof ApiError && (error.statusCode === 404 || error.statusCode === 409)) {
@@ -205,8 +205,8 @@ async function listGdcScheduleMarkers(showDate: string): Promise<{
     }
   }));
 
-  schedules.sort((left, right) => left.startMinutes - right.startMinutes || left.hallName.localeCompare(right.hallName, "zh-Hans-CN"));
-  warnings.sort((left, right) => left.hallName.localeCompare(right.hallName, "zh-Hans-CN"));
+  schedules.sort((left, right) => left.startMinutes - right.startMinutes || left.hallName.localeCompare(right.hallName, "en"));
+  warnings.sort((left, right) => left.hallName.localeCompare(right.hallName, "en"));
   return { showDate, schedules, warnings };
 }
 
@@ -218,7 +218,7 @@ export async function listTicketingSchedule(showDate: string): Promise<{
 }> {
   const config = await readFinixxConfig();
   if (!config?.baseUrl) {
-    throw new ApiError(400, "请先在系统设置中配置售票系统连接。");
+    throw new ApiError(400, "Configure the ticketing system connection in System Settings first.");
   }
 
   const [halls, client] = await Promise.all([
@@ -236,11 +236,11 @@ export async function listTicketingSchedule(showDate: string): Promise<{
   const sessions = records
     .map((record) => normalizeTicketingSession(record, schedule.filmsByCode, hallMap, hallSeatMap, showDate))
     .filter((item): item is TicketingScheduleSession => Boolean(item))
-    .sort((left, right) => left.startMinutes - right.startMinutes || left.hallName.localeCompare(right.hallName, "zh-Hans-CN"));
+    .sort((left, right) => left.startMinutes - right.startMinutes || left.hallName.localeCompare(right.hallName, "en"));
   const scheduleHalls = [...new Map(sessions.map((item) => [
     item.hallId,
     { id: item.hallId, name: item.hallName, finixxHallId: item.finixxHallId },
-  ])).values()].sort((left, right) => left.name.localeCompare(right.name, "zh-Hans-CN"));
+  ])).values()].sort((left, right) => left.name.localeCompare(right.name, "en"));
 
   return {
     showDate,
@@ -273,8 +273,8 @@ function normalizeGdcScheduleMarker(
   const showContentVersionId = schedule.showContentVersionId || schedule.showContentVerId;
   const filmCd = showContentVersionId || schedule.scheduleUuid;
   const filmName = showContentVersionId
-    ? `GDC内置排期 ${shortUuid(showContentVersionId)}`
-    : `GDC内置排期 ${shortUuid(schedule.scheduleUuid)}`;
+    ? `GDC Built-in schedule ${shortUuid(showContentVersionId)}`
+    : `GDC Built-in schedule ${shortUuid(schedule.scheduleUuid)}`;
 
   return {
     id: `gdc-${hall.id}-${schedule.scheduleUuid}`,
@@ -291,7 +291,7 @@ function normalizeGdcScheduleMarker(
     finixxHallId: hall.finixxHallId,
     filmCd,
     filmName,
-    playlistName: "GDC内置排期器",
+    playlistName: "GDC Built-in scheduler",
     scheduleUuid: schedule.scheduleUuid,
     showContentVersionId,
     raw: schedule,
@@ -314,16 +314,16 @@ async function normalizeEntryBody(body: Record<string, unknown>): Promise<FilmSc
 async function normalizePartialEntryBody(body: Record<string, unknown>): Promise<Partial<FilmScheduleEntryInput>> {
   const result: MutablePartialFilmScheduleEntryInput = {};
   if ("showDate" in body) result.showDate = readDateParam(readOptionalString(body.showDate));
-  if ("startTime" in body) result.startTime = readLocalDateTime(body.startTime, "开始时间");
-  if ("endTime" in body) result.endTime = readOptionalString(body.endTime) ? readLocalDateTime(body.endTime, "结束时间") : undefined;
-  if ("hallId" in body) result.hallId = readNonEmptyString(body.hallId, "缺少影厅。");
-  if ("hallName" in body) result.hallName = readNonEmptyString(body.hallName, "缺少影厅名称。");
+  if ("startTime" in body) result.startTime = readLocalDateTime(body.startTime, "Start time");
+  if ("endTime" in body) result.endTime = readOptionalString(body.endTime) ? readLocalDateTime(body.endTime, "End time") : undefined;
+  if ("hallId" in body) result.hallId = readNonEmptyString(body.hallId, "Missing hall.");
+  if ("hallName" in body) result.hallName = readNonEmptyString(body.hallName, "Missing hall name.");
   if ("finixxHallId" in body) result.finixxHallId = readOptionalString(body.finixxHallId);
-  if ("filmCd" in body) result.filmCd = readNonEmptyString(body.filmCd, "缺少影片版本。");
-  if ("filmName" in body) result.filmName = readNonEmptyString(body.filmName, "缺少影片名称。");
+  if ("filmCd" in body) result.filmCd = readNonEmptyString(body.filmCd, "Missing film version.");
+  if ("filmName" in body) result.filmName = readNonEmptyString(body.filmName, "Missing film name.");
   if ("filmVisual" in body) result.filmVisual = readOptionalString(body.filmVisual);
   if ("filmLanguage" in body) result.filmLanguage = readOptionalString(body.filmLanguage);
-  if ("ruleId" in body) result.ruleId = readNonEmptyString(body.ruleId, "缺少影片放映模板。");
+  if ("ruleId" in body) result.ruleId = readNonEmptyString(body.ruleId, "Missing film show template.");
   if ("source" in body) result.source = body.source === "custom" ? "custom" : "ticketing";
   if ("ticketingSessionId" in body) result.ticketingSessionId = readOptionalString(body.ticketingSessionId);
   if ("ticketingRaw" in body) result.ticketingRaw = body.ticketingRaw;
@@ -339,16 +339,16 @@ async function normalizePartialEntryBody(body: Record<string, unknown>): Promise
 function normalizeEntryFields(body: Record<string, unknown>): FilmScheduleEntryInput {
   return {
     showDate: readDateParam(readOptionalString(body.showDate)),
-    startTime: readLocalDateTime(body.startTime, "开始时间"),
-    endTime: readOptionalString(body.endTime) ? readLocalDateTime(body.endTime, "结束时间") : undefined,
-    hallId: readNonEmptyString(body.hallId, "缺少影厅。"),
-    hallName: readNonEmptyString(body.hallName, "缺少影厅名称。"),
+    startTime: readLocalDateTime(body.startTime, "Start time"),
+    endTime: readOptionalString(body.endTime) ? readLocalDateTime(body.endTime, "End time") : undefined,
+    hallId: readNonEmptyString(body.hallId, "Missing hall."),
+    hallName: readNonEmptyString(body.hallName, "Missing hall name."),
     finixxHallId: readOptionalString(body.finixxHallId),
-    filmCd: readNonEmptyString(body.filmCd, "缺少影片版本。"),
-    filmName: readNonEmptyString(body.filmName, "缺少影片名称。"),
+    filmCd: readNonEmptyString(body.filmCd, "Missing film version."),
+    filmName: readNonEmptyString(body.filmName, "Missing film name."),
     filmVisual: readOptionalString(body.filmVisual),
     filmLanguage: readOptionalString(body.filmLanguage),
-    ruleId: readNonEmptyString(body.ruleId, "缺少影片放映模板。"),
+    ruleId: readNonEmptyString(body.ruleId, "Missing film show template."),
     ruleSnapshot: body.ruleSnapshot,
     source: body.source === "custom" ? "custom" : "ticketing",
     ticketingSessionId: readOptionalString(body.ticketingSessionId),
@@ -362,7 +362,7 @@ async function resolveRuleForSchedule(ruleId: string, filmCd: string, hallId: st
   const rule = rules.find((item) => item.id === ruleId)
     || (await listFilmPlaybackRules()).find((item) => item.id === ruleId);
   if (!rule) {
-    throw new ApiError(409, "未找到所选影片放映模板，请先在影片放映模板页添加。");
+    throw new ApiError(409, "Selected film show template not found; add it on the Film Show Templates page first.");
   }
   return rule;
 }
@@ -416,7 +416,7 @@ function normalizeTicketingSession(
     startMinutes,
     endMinutes: startMinutes + durationMinutes,
     hallId: hall?.id ?? finixxHallId,
-    hallName: hall?.name ?? `售票影厅 ${shortHallId(finixxHallId)}`,
+    hallName: hall?.name ?? `Ticketing hall ${shortHallId(finixxHallId)}`,
     finixxHallId,
     filmCd,
     filmName,
@@ -505,18 +505,18 @@ function readDateParam(value: string | null | undefined): string {
   const raw = value || new Date().toISOString().slice(0, 10);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   if (!match) {
-    throw new ApiError(400, "日期格式不正确。");
+    throw new ApiError(400, "Invalid date format.");
   }
   return raw;
 }
 
 function readLocalDateTime(value: unknown, label: string): string {
   if (typeof value !== "string") {
-    throw new ApiError(400, `${label}格式不正确。`);
+    throw new ApiError(400, `${label} has an invalid format.`);
   }
   const normalized = normalizeLocalDateTime(value);
   if (!normalized) {
-    throw new ApiError(400, `${label}格式不正确。`);
+    throw new ApiError(400, `${label} has an invalid format.`);
   }
   return normalized;
 }
@@ -735,7 +735,7 @@ function isFinitePositive(value: unknown): boolean {
 }
 
 function shortUuid(value: string | undefined): string {
-  return String(value || "").replace(/^urn:uuid:/i, "").slice(0, 8) || "未知";
+  return String(value || "").replace(/^urn:uuid:/i, "").slice(0, 8) || "Unknown";
 }
 
 function shortHallId(value: string): string {

@@ -260,7 +260,7 @@ export async function setFilmSchedulerManagedHall(
 ): Promise<FilmSchedulerManagedHall> {
   const normalizedHallId = hallId.trim();
   if (!normalizedHallId) {
-    throw new Error("缺少影厅。");
+    throw new Error("Missing hall.");
   }
 
   const connection = await openFilmSchedulerConnection();
@@ -372,14 +372,14 @@ export async function abortFilmScheduleRuntimeMonitoring(
 ): Promise<FilmScheduleRuntimeRecord> {
   const normalizedId = scheduleId.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少排程 ID。");
+    throw new ApiError(400, "Missing schedule ID.");
   }
 
   const connection = await openFilmSchedulerConnection();
   try {
     const existing = await readRuntimeByScheduleId(connection, normalizedId);
     if (!existing) {
-      throw new ApiError(404, "未找到当前排程运行状态。");
+      throw new ApiError(404, "Current schedule runtime state not found.");
     }
 
     await connection.execute(
@@ -408,7 +408,7 @@ export async function abortFilmScheduleRuntimeMonitoring(
 
     const updated = await readRuntimeByScheduleId(connection, normalizedId);
     if (!updated) {
-      throw new ApiError(500, "退出排程监控后读取状态失败。");
+      throw new ApiError(500, "Failed to read status after stopping monitoring.");
     }
     return updated;
   } finally {
@@ -599,7 +599,7 @@ export async function markFilmScheduleActionFailure(id: string, error: unknown):
 
 export async function expireStaleRunningFilmScheduleActions(
   timeoutMs: number,
-  message = "排程动作执行中断，系统已释放该动作以便重试。",
+  message = "Schedule action was interrupted; it has been released for retry.",
 ): Promise<number> {
   const connection = await openFilmSchedulerConnection();
   const threshold = new Date(Date.now() - Math.max(0, timeoutMs)).toISOString();

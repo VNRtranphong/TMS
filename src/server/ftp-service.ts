@@ -18,6 +18,8 @@ export interface RepositoryFtpStatus {
   readonly host: string;
   readonly port: number;
   readonly anonymous: boolean;
+  /** Named read-only account, if configured (anonymous stays allowed). */
+  readonly username?: string;
   readonly passiveHost?: string;
   readonly passivePortRange: {
     readonly min: number;
@@ -33,6 +35,7 @@ export class RepositoryFtpService {
   private passiveHost = resolvePassiveHost();
   private port = preferredFtpPort;
   private message = "";
+  private account: { username: string; password: string } | null = null;
 
   async start(): Promise<void> {
     if (this.state === "starting" || this.state === "running") {
@@ -71,6 +74,7 @@ export class RepositoryFtpService {
       host: ftpHost,
       port: this.port,
       anonymous: true,
+      username: this.account?.username,
       passiveHost: this.passiveHost || undefined,
       passivePortRange: {
         min: ftpPassivePortMin,
@@ -83,6 +87,10 @@ export class RepositoryFtpService {
   private async applyConfiguration(config: RepositoryConfig): Promise<void> {
     const normalizedRootPath = resolvePath(config.path);
     const passiveHost = resolvePassiveHost(config.projectorAccessHost);
+    // The login handler reads the account on every login, so changing it needs no restart.
+    this.account = config.ftpUsername && config.ftpPassword
+      ? { username: config.ftpUsername, password: config.ftpPassword }
+      : null;
     if (
       this.server
       && this.rootPath === normalizedRootPath
@@ -118,7 +126,7 @@ export class RepositoryFtpService {
       this.message = buildPassiveModeMessage(passiveHost);
     } catch (error) {
       this.state = "error";
-      this.message = error instanceof Error ? error.message : "FTP 服务启动失败。";
+      this.message = error instanceof Error ? error.message : "FTP service failed to start.";
       throw error;
     }
   }
@@ -127,7 +135,7 @@ export class RepositoryFtpService {
     const options: FtpServerOptions = {
       url: `ftp://${ftpHost}:${port}`,
       anonymous: true,
-      greeting: ["TMS Repository FTP", "Anonymous read-only access"],
+      greeting: ["TMS Repository FTP", "Read-only access"],
       blacklist: ftpReadonlyBlacklist,
       pasv_min: ftpPassivePortMin,
       pasv_max: ftpPassivePortMax,
@@ -140,9 +148,12 @@ export class RepositoryFtpService {
 
     const server = new FtpSrv(options);
 
-    server.on("login", ({ connection, username }, resolve, reject) => {
-      if (username !== "anonymous") {
-        reject(new Error("Only anonymous FTP access is allowed."));
+    server.on("login", ({ connection, username, password }, resolve, reject) => {
+      const account = this.account;
+      const isAnonymous = username === "anonymous";
+      const isAccount = Boolean(account) && username === account?.username && password === account?.password;
+      if (!isAnonymous && !isAccount) {
+        reject(new Error("Invalid FTP username or password."));
         return;
       }
 
@@ -234,5 +245,5 @@ function buildPassiveModeMessage(passiveHost?: string): string {
     return "";
   }
 
-  return "未检测到可用于 PASV 的局域网地址，请在系统设置中填写放映机访问地址，或设置 FTP_PASV_HOST。";
+  return "No LAN address found for PASV; set the projector access address in System Settings, or set FTP_PASV_HOST.";
 }

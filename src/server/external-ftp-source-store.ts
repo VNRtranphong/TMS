@@ -58,7 +58,7 @@ export async function listExternalFtpSourceSummaries(): Promise<ExternalFtpSourc
 export async function createExternalFtpSource(value: unknown): Promise<ExternalFtpSourceSummary> {
   const pool = await getExternalFtpSourcePool();
   if (!pool) {
-    throw new Error("数据库未配置，无法保存外部 FTP 来源。");
+    throw new Error("Database not configured, cannot save external FTP source.");
   }
 
   await ensureExternalFtpSourceSchemaReady(pool);
@@ -94,7 +94,7 @@ export async function createExternalFtpSource(value: unknown): Promise<ExternalF
 
   const created = await readExternalFtpSourceSummaryById(id);
   if (!created) {
-    throw new Error("保存外部 FTP 来源失败。");
+    throw new Error("Failed to save external FTP source.");
   }
   return created;
 }

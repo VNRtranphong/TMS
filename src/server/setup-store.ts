@@ -31,6 +31,11 @@ export interface HallConfig {
   readonly finixxHallId: string;
   readonly host?: string;
   readonly port?: string | number;
+  /** Projection server family: "gdc" (default), "dolby" (IMS) or "barco" (ICMP). */
+  readonly serverType?: "gdc" | "dolby" | "barco";
+  /** Management login for Dolby IMS / Barco ICMP (stored server-side only). */
+  readonly username?: string;
+  readonly password?: string;
   readonly tested?: boolean;
   readonly gdcDeviceInfo?: {
     readonly model?: string;
@@ -48,6 +53,9 @@ export interface SetupConfig {
 export interface RepositoryConfig {
   readonly path: string;
   readonly projectorAccessHost?: string;
+  /** Optional named FTP account (like AAM's "pullingest"); anonymous stays allowed. */
+  readonly ftpUsername?: string;
+  readonly ftpPassword?: string;
 }
 
 export interface ZyhxKdmAccountConfig {
@@ -161,7 +169,7 @@ export async function testDatabaseConnection(config: DatabaseConfig): Promise<Da
   const probe = await probeDatabase(config);
 
   if (probe.status === "foreign-existing") {
-    throw new Error(probe.message || "该数据库已存在，但未识别为 TMS 数据库。为避免覆盖其它系统数据，请更换数据库名或使用空库。");
+    throw new Error(probe.message || "This database exists but is not recognized as a TMS database. To avoid overwriting other data, use a different name or an empty database.");
   }
   if (probe.status === "tms-existing") {
     return probe;
@@ -181,14 +189,14 @@ export async function testDatabaseConnection(config: DatabaseConfig): Promise<Da
   return {
     databaseExisted: probe.databaseExisted,
     status: probe.status,
-    message: probe.status === "missing" ? "数据库不存在，已创建新的 TMS 数据库。" : "空数据库已确认可用于 TMS 初始化。",
+    message: probe.status === "missing" ? "Database did not exist; a new TMS database was created." : "Empty database confirmed usable for TMS setup.",
   };
 }
 
 export async function ensureDatabaseExists(config: DatabaseConfig): Promise<DatabaseCheckResult> {
   const probe = await probeDatabase(config);
   if (probe.status === "foreign-existing") {
-    throw new Error(probe.message || "该数据库已存在，但未识别为 TMS 数据库。");
+    throw new Error(probe.message || "This database exists but is not recognized as a TMS database.");
   }
 
   if (probe.status === "missing") {
@@ -242,14 +250,14 @@ export async function probeDatabase(config: DatabaseConfig): Promise<DatabaseChe
           identity: summary.identity,
           configKeys: summary.configKeys,
         },
-        message: "检测到已有 TMS 数据库。请使用该库中的管理员账号验证后继续。",
+        message: "Existing TMS database detected. Verify with an administrator account from it to continue.",
       };
     }
 
     return {
       databaseExisted: true,
       status: "foreign-existing",
-      message: "该数据库已存在，但未识别为 TMS 数据库。为避免覆盖其它系统数据，请更换数据库名或使用空库。",
+      message: "This database exists but is not recognized as a TMS database. To avoid overwriting other data, use a different name or an empty database.",
     };
   } finally {
     await connection.end();
@@ -471,7 +479,7 @@ export async function saveSystemAccount(
     );
     const row = rows[0];
     if (!row) {
-      throw new Error("系统账号创建失败。");
+      throw new Error("Failed to create system account.");
     }
     await connection.execute("DELETE FROM tms_session WHERE user_id = ?", [Number(row.id)]);
     return createSession(connection, Number(row.id), String(row.username));
@@ -487,7 +495,7 @@ export async function adoptExistingTmsDatabase(
 ): Promise<AuthSession> {
   const probe = await probeDatabase(database);
   if (probe.status !== "tms-existing") {
-    throw new Error("只有已识别的 TMS 数据库可以通过管理员验证后继续使用。");
+    throw new Error("Only a recognized TMS database can be reused after administrator verification.");
   }
 
   await saveLocalDatabaseConfig(database);
@@ -529,13 +537,13 @@ async function authenticateUserWithConnection(
   );
   const row = rows[0];
   if (!row) {
-    throw new Error("用户名或密码错误。");
+    throw new Error("Wrong username or password.");
   }
 
   const expectedHash = String(row.password_hash);
   const actualHash = hashPassword(password, String(row.password_salt));
   if (!safeCompare(expectedHash, actualHash)) {
-    throw new Error("用户名或密码错误。");
+    throw new Error("Wrong username or password.");
   }
 
   return createSession(connection, Number(row.id), String(row.username));
@@ -643,10 +651,12 @@ export async function readRepositoryConfig(): Promise<RepositoryConfig> {
     }
 
     if (value && typeof value === "object" && !Array.isArray(value) && "path" in value) {
-      const record = value as { path?: unknown; projectorAccessHost?: unknown };
+      const record = value as { path?: unknown; projectorAccessHost?: unknown; ftpUsername?: unknown; ftpPassword?: unknown };
       return {
         path: normalizeRepositoryPath(record.path),
         projectorAccessHost: normalizeOptionalHost(record.projectorAccessHost),
+        ftpUsername: typeof record.ftpUsername === "string" && record.ftpUsername.trim() ? record.ftpUsername.trim() : undefined,
+        ftpPassword: typeof record.ftpPassword === "string" && record.ftpPassword ? record.ftpPassword : undefined,
       };
     }
   } catch {
@@ -659,14 +669,21 @@ export async function readRepositoryConfig(): Promise<RepositoryConfig> {
 export async function saveRepositoryConfig(input: {
   readonly path: string;
   readonly projectorAccessHost?: string;
+  readonly ftpUsername?: string;
+  readonly ftpPassword?: string;
 }): Promise<RepositoryConfig> {
   const database = await readLocalDatabaseConfig();
   if (!database) {
-    throw new Error("请先完成系统初始化后再配置存储库路径。");
+    throw new Error("Complete system setup before configuring the repository path.");
   }
 
   const normalizedPath = normalizeRepositoryPath(input.path);
   const normalizedProjectorAccessHost = normalizeOptionalHost(input.projectorAccessHost);
+  const ftpUsername = normalizeFtpUsername(input.ftpUsername);
+  const ftpPassword = ftpUsername ? input.ftpPassword || undefined : undefined;
+  if (ftpUsername && !ftpPassword) {
+    throw new Error("Set a password for the FTP account.");
+  }
   await ensureDatabaseExists(database);
   const connection = await createDatabaseConnection(database);
 
@@ -675,6 +692,8 @@ export async function saveRepositoryConfig(input: {
     await upsertConfig(connection, "storage.repository", {
       path: normalizedPath,
       projectorAccessHost: normalizedProjectorAccessHost,
+      ftpUsername,
+      ftpPassword,
       updatedAt: new Date().toISOString(),
     });
   } finally {
@@ -684,7 +703,18 @@ export async function saveRepositoryConfig(input: {
   return {
     path: normalizedPath,
     projectorAccessHost: normalizedProjectorAccessHost,
+    ftpUsername,
+    ftpPassword,
   };
+}
+
+function normalizeFtpUsername(value: string | undefined): string | undefined {
+  const username = String(value ?? "").trim();
+  if (!username) return undefined;
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(username) || username.toLowerCase() === "anonymous") {
+    throw new Error("FTP username may only use letters, digits, dots, underscores and hyphens (and cannot be \"anonymous\").");
+  }
+  return username;
 }
 
 export async function readZyhxKdmAccountConfig(): Promise<ZyhxKdmAccountConfig | null> {
@@ -718,10 +748,10 @@ export async function saveZyhxKdmAccountConfig(input: {
   const password = typeof input.password === "string" ? input.password : current?.password ?? "";
 
   if (!username) {
-    throw new Error("中影华夏账号不能为空。");
+    throw new Error("China Film Huaxia account cannot be empty.");
   }
   if (!password) {
-    throw new Error("中影华夏密码不能为空。");
+    throw new Error("China Film Huaxia password cannot be empty.");
   }
 
   const connection = await createDatabaseConnection();
@@ -965,6 +995,9 @@ export async function readConfiguredHalls(): Promise<HallConfig[]> {
         finixxHallId: mapping?.finixxHallId ?? String(row.finixx_hall_id),
         host: row.gdc_host ? String(row.gdc_host) : undefined,
         port: row.gdc_port === null || row.gdc_port === undefined ? undefined : Number(row.gdc_port),
+        serverType: hall?.serverType === "dolby" || hall?.serverType === "barco" ? hall.serverType : "gdc",
+        username: typeof hall?.username === "string" && hall.username ? hall.username : undefined,
+        password: typeof hall?.password === "string" && hall.password ? hall.password : undefined,
         tested: hall?.tested ?? Boolean(row.gdc_host),
         gdcDeviceInfo: {
           ...hall?.gdcDeviceInfo,
@@ -1234,7 +1267,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function normalizeRepositoryPath(value: unknown): string {
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error("存储库路径不能为空。");
+    throw new Error("Repository path cannot be empty.");
   }
 
   return resolve(value.trim());
@@ -1250,7 +1283,7 @@ function normalizeOptionalHost(value: unknown): string | undefined {
     return undefined;
   }
   if (!isValidIpv4Address(trimmed) && !isValidDomainName(trimmed)) {
-    throw new Error("放映机访问地址需为 IPv4 地址或域名。");
+    throw new Error("Projector access address must be an IPv4 address or domain name.");
   }
   return trimmed;
 }
@@ -1320,14 +1353,14 @@ async function createSession(
 function normalizeUsername(username: string): string {
   const normalized = username.trim();
   if (!/^[A-Za-z0-9_.-]{3,64}$/.test(normalized)) {
-    throw new Error("用户名需为 3-64 位，可包含字母、数字、下划线、点和短横线。");
+    throw new Error("Username must be 3-64 characters and may contain letters, digits, underscores, dots and hyphens.");
   }
   return normalized;
 }
 
 function validatePassword(password: string): void {
   if (password.length < 4 || password.length > 128) {
-    throw new Error("密码长度需为 4-128 位。");
+    throw new Error("Password must be 4-128 characters.");
   }
 }
 
@@ -1346,7 +1379,7 @@ function safeCompare(expected: string, actual: string): boolean {
 
 function validateDatabaseName(database: string): void {
   if (!/^[A-Za-z0-9_$]+$/.test(database)) {
-    throw new Error("数据库名只能包含字母、数字、下划线和 $。");
+    throw new Error("Database name can only contain letters, digits, underscores and $.");
   }
 }
 
@@ -1388,7 +1421,7 @@ export async function createNewUser(username: string, password: string): Promise
       [normalizedUsername],
     );
     if (existing.length > 0) {
-      throw new Error("用户名已存在。");
+      throw new Error("Username already exists.");
     }
     const salt = randomBytes(16).toString("hex");
     const hash = hashPassword(password, salt);
@@ -1421,11 +1454,11 @@ export async function changeUserPassword(
     );
     const row = rows[0];
     if (!row) {
-      throw new Error("用户不存在。");
+      throw new Error("User does not exist.");
     }
     const actualHash = hashPassword(oldPassword, String(row.password_salt));
     if (!safeCompare(String(row.password_hash), actualHash)) {
-      throw new Error("旧密码错误。");
+      throw new Error("Wrong old password.");
     }
     const salt = randomBytes(16).toString("hex");
     const hash = hashPassword(newPassword, salt);
@@ -1450,7 +1483,7 @@ export async function resetUserPassword(userId: number, newPassword: string): Pr
       [hash, salt, userId],
     );
     if (result.affectedRows === 0) {
-      throw new Error("用户不存在。");
+      throw new Error("User does not exist.");
     }
   } finally {
     await connection.end();
@@ -1459,7 +1492,7 @@ export async function resetUserPassword(userId: number, newPassword: string): Pr
 
 export async function deleteUser(userId: number, currentUserId: number): Promise<void> {
   if (userId === currentUserId) {
-    throw new Error("不能删除当前登录用户。");
+    throw new Error("Cannot delete the currently logged-in user.");
   }
   const connection = await createDatabaseConnection();
   try {
@@ -1469,7 +1502,7 @@ export async function deleteUser(userId: number, currentUserId: number): Promise
       [userId],
     );
     if (result.affectedRows === 0) {
-      throw new Error("用户不存在。");
+      throw new Error("User does not exist.");
     }
   } finally {
     await connection.end();

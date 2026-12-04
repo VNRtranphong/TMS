@@ -68,7 +68,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
   if (!Array.isArray(halls) || halls.length === 0) {
     navRoot.innerHTML = `
       <li class="cinema-nav-empty">
-        <span>暂无已配置影厅</span>
+        <span>No halls configured yet</span>
       </li>
     `;
     return;
@@ -95,7 +95,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-sliders"></i>
-                <span>影厅控制</span>
+                <span>Hall Control</span>
               </a>
             </li>
             <li>
@@ -106,7 +106,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-list-check"></i>
-                <span>播放表编辑</span>
+                <span>Playlist Editor</span>
               </a>
             </li>
             <li>
@@ -117,7 +117,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-film"></i>
-                <span>CPL 管理</span>
+                <span>CPL Management</span>
               </a>
             </li>
             <li>
@@ -128,7 +128,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-key"></i>
-                <span>KDM 管理</span>
+                <span>KDM Management</span>
               </a>
             </li>
             <li>
@@ -139,7 +139,7 @@ export function renderHallNavigation(halls, activeHallId = null) {
                 data-hall-id="${hallId}"
               >
                 <i class="fas fa-file-lines"></i>
-                <span>GDC 日志</span>
+                <span>GDC Logs</span>
               </a>
             </li>
           </ul>
@@ -171,7 +171,7 @@ export function updateUserDisplay(username) {
   resetSidebarLogoutButton();
 
   if (nameEl) {
-    nameEl.textContent = username || "未登录";
+    nameEl.textContent = username || "Not logged in";
   }
   if (avatarEl) {
     avatarEl.textContent = username ? username.slice(0, 2) : "--";
@@ -535,11 +535,11 @@ function showTopNotificationToast(notification) {
   topNotificationState.toastedNotificationIds.add(notification.id);
 
   const type = getTopNotificationToastType(notification.severity);
-  const message = String(notification.message || notification.title || "收到一条新的系统通知").trim();
-  const title = String(notification.title || "系统通知").trim();
+  const message = String(notification.message || notification.title || "New system notification received").trim();
+  const title = String(notification.title || "System notifications").trim();
   const action = notification.hallId
     ? {
-        label: "查看影厅",
+        label: "View hall",
         onClick: () => {
           window.location.hash = `#/hall-control/${encodeURIComponent(notification.hallId)}`;
         },
@@ -569,7 +569,7 @@ async function logoutCurrentUser(button) {
     window.location.replace("#/login");
   } catch (error) {
     resetSidebarLogoutButton(button);
-    toast.error(error instanceof Error ? error.message : "退出登录失败。");
+    toast.error(error instanceof Error ? error.message : "Failed to log out.");
   }
 }
 
@@ -611,8 +611,8 @@ function renderTopNotificationBadge() {
   if (topNotificationDom.summary) {
     const active = topNotificationState.summary?.active ?? topNotificationState.notifications.length;
     topNotificationDom.summary.textContent = unread > 0
-      ? `${unread} 条未读，${active} 条待关注`
-      : "暂无未读通知";
+      ? `${unread} unread, ${active} need attention`
+      : "No unread notifications";
   }
 
   if (topNotificationDom.readAll) {
@@ -629,7 +629,7 @@ function renderTopNotificationList() {
     topNotificationDom.list.innerHTML = `
       <div class="top-notification-empty">
         <i class="fas fa-circle-check"></i>
-        <span>暂无待关注通知</span>
+        <span>No notifications need attention</span>
       </div>
     `;
     return;
@@ -667,7 +667,7 @@ function formatTopNotificationTime(value) {
     return "-";
   }
 
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

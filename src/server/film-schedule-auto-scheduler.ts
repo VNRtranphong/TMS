@@ -156,7 +156,7 @@ export class FilmScheduleAutoScheduler {
       source: "ticketing" as const,
       ticketingSessionId: getTicketingSessionKey(session),
       ticketingRaw: session.raw,
-      notes: alignFeatureStart ? `自动排程器 ${hostname()} · 对齐正片时间` : `自动排程器 ${hostname()}`,
+      notes: alignFeatureStart ? `Auto scheduler ${hostname()} · Align to feature start` : `Auto scheduler ${hostname()}`,
       autoManaged: true,
     };
     let entry: FilmScheduleEntry;
@@ -188,8 +188,8 @@ export class FilmScheduleAutoScheduler {
     await getNotificationService().create({
       type: "FILM_SCHEDULE_AUTO_ADDED",
       severity: "info",
-      title: `${entry.hallName}已自动添加排期`,
-      message: `${formatClock(entry.startTime)} ${entry.filmName} 已根据售票人数自动添加。`,
+      title: `${entry.hallName} Schedule added automatically`,
+      message: `${formatClock(entry.startTime)} ${entry.filmName} Added automatically based on ticket sales.`,
       source: "ticketing",
       objectType: "film-schedule-entry",
       objectId: entry.id,
@@ -212,8 +212,8 @@ export class FilmScheduleAutoScheduler {
     await getNotificationService().create({
       type: "FILM_SCHEDULE_AUTO_CANCELLED",
       severity: "info",
-      title: `${entry.hallName}已自动取消排期`,
-      message: `${formatClock(entry.startTime)} ${entry.filmName} 因售票人数变为 0 已自动取消。`,
+      title: `${entry.hallName} Schedule cancelled automatically`,
+      message: `${formatClock(entry.startTime)} ${entry.filmName} Cancelled automatically because ticket sales dropped to 0.`,
       source: "ticketing",
       objectType: "film-schedule-entry",
       objectId: entry.id,
@@ -237,7 +237,7 @@ export class FilmScheduleAutoScheduler {
     await this.notifyAutoFailed(session, {
       managedHall,
       reason: "missing-rule",
-      message: `${formatClock(session.startTime)} ${session.filmName} 未找到对应影片放映模板，请先配置后再托管。`,
+      message: `${formatClock(session.startTime)} ${session.filmName} No matching film show template found; configure one before enabling automation.`,
       payload: {},
     });
   }
@@ -252,7 +252,7 @@ export class FilmScheduleAutoScheduler {
       managedHall,
       reason: "create-failed",
       severity: "error",
-      message: `${formatClock(String(payload.startTime || session.startTime))} ${session.filmName} 自动添加排期失败：${formatErrorMessage(error)}`,
+      message: `${formatClock(String(payload.startTime || session.startTime))} ${session.filmName} Failed to add schedule automatically: ${formatErrorMessage(error)}`,
       payload,
     });
   }
@@ -266,7 +266,7 @@ export class FilmScheduleAutoScheduler {
       managedHall,
       reason: "unexpected",
       severity: "error",
-      message: `${formatClock(session.startTime)} ${session.filmName} 自动排程处理失败：${formatErrorMessage(error)}`,
+      message: `${formatClock(session.startTime)} ${session.filmName} Auto scheduling failed: ${formatErrorMessage(error)}`,
       payload: {},
     });
   }
@@ -286,7 +286,7 @@ export class FilmScheduleAutoScheduler {
     await getNotificationService().create({
       type: "FILM_SCHEDULE_AUTO_FAILED",
       severity: options.severity ?? "warning",
-      title: `${session.hallName}自动添加排期失败`,
+      title: `${session.hallName} Failed to add schedule automatically`,
       message: options.message,
       source: "ticketing",
       objectType: "ticketing-session",
@@ -411,5 +411,5 @@ function formatErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return String(error || "未知错误");
+  return String(error || "Unknown error");
 }

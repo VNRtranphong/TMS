@@ -12,6 +12,8 @@ import { getRepositoryFtpService } from "./ftp-service";
 import { ApiError, sendJson } from "./http";
 import { handleKdmApi } from "./kdm-api";
 import { handleNotificationApi } from "./notification-api";
+import { handleReadinessApi } from "./readiness-api";
+import { getReadinessService } from "./readiness-service";
 import { handleRuntimeApi } from "./runtime-api";
 import { handleSetupApi } from "./setup-api";
 import { handleSystemApi } from "./system-api";
@@ -74,6 +76,7 @@ async function handleApi(request: IncomingMessage, response: ServerResponse): Pr
     || await handleFilmPlaybackApi(request, response, url.pathname, url.searchParams)
     || await handleExternalNotificationApi(request, response, url.pathname)
     || await handleNotificationApi(request, response, url.pathname, url.searchParams)
+    || await handleReadinessApi(request, response, url.pathname)
     || await handleDcpApi(request, response, url.pathname, url.searchParams)
     || await handleKdmApi(request, response, url.pathname)
     || await handleSetupApi(request, response, url.pathname)
@@ -138,6 +141,7 @@ function listen(port: number, attemptsLeft = maxPortAttempts): void {
     void getRuntimeService().start().then(() => {
       getFilmSchedulerEngine().start();
       getFilmScheduleAutoScheduler().start();
+      getReadinessService().start();
       console.log("TMS film scheduler engine started");
       console.log("TMS film schedule auto scheduler started");
     }).catch((error) => {
@@ -169,6 +173,7 @@ function registerShutdownSignals(): void {
     getRealtimeHub().close();
     getFilmSchedulerEngine().stop();
     getFilmScheduleAutoScheduler().stop();
+    getReadinessService().stop();
     void Promise.allSettled([
       getRuntimeService().stop(),
       getRepositoryFtpService().stop(),

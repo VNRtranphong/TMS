@@ -33,7 +33,7 @@ const defaultCliProjectPath = resolve(process.cwd(), "scripts", "kdm-auto-downlo
 let loginInFlight: Promise<void> | null = null;
 
 export class ZyhxKdmLoginRequiredError extends Error {
-  constructor(message = "中影华夏登录状态已失效。") {
+  constructor(message = "China Film Huaxia login session has expired.") {
     super(message);
   }
 }
@@ -49,7 +49,7 @@ export async function listZyhxKdms(options: ZyhxKdmListOptions = {}): Promise<un
 export async function downloadZyhxKdms(packIds: readonly string[]): Promise<ZyhxKdmDownloadResult> {
   const uniqueIds = [...new Set(packIds.map((id) => String(id || "").trim()).filter(Boolean))];
   if (uniqueIds.length === 0) {
-    throw new Error("请至少选择一个中影华夏密钥。");
+    throw new Error("Select at least one China Film Huaxia key.");
   }
 
   const tempDir = await mkdtemp(join(tmpdir(), "tms-zyhx-kdm-"));
@@ -80,7 +80,7 @@ export async function downloadZyhxKdms(packIds: readonly string[]): Promise<Zyhx
         }
         failed.push({
           id,
-          error: error instanceof Error ? error.message : "下载失败。",
+          error: error instanceof Error ? error.message : "Download failed.",
         });
       }
     }
@@ -109,7 +109,7 @@ export async function loginZyhxKdms(): Promise<void> {
 async function loginZyhxKdmsOnce(): Promise<void> {
   const account = await readZyhxKdmAccountConfig();
   if (!account?.username || !account.password) {
-    throw new Error("请先在 设置 > 其它设置 中配置中影华夏账号和密码。");
+    throw new Error("Configure the China Film Huaxia account and password in Settings > Other Settings.");
   }
 
   const runtime = await resolveZyhxKdmRuntime();
@@ -145,7 +145,7 @@ async function resolveZyhxKdmRuntime(): Promise<{
   const projectPath = resolve(process.env.KDM_AUTO_DOWNLOAD_DIR || defaultCliProjectPath);
   const scriptPath = resolve(process.env.KDM_CLI_SCRIPT || join(projectPath, "dist", "cli.js"));
   await access(scriptPath).catch(() => {
-    throw new Error(`未找到中影华夏密钥下载程序：${scriptPath}`);
+    throw new Error(`China Film Huaxia key downloader not found: ${scriptPath}`);
   });
 
   return {
@@ -168,7 +168,7 @@ async function loginZyhxKdm(
   );
   const payload = parseJsonOutput(stdout, stderr);
   if (exitCode !== 0 || !isRecord(payload) || payload.success !== true) {
-    throw new Error(`中影华夏自动登录失败：${readCommandError(payload, stderr, exitCode)}`);
+    throw new Error(`China Film Huaxia auto-login failed: ${readCommandError(payload, stderr, exitCode)}`);
   }
 }
 
@@ -192,7 +192,7 @@ function runProcess(
     let stderr = "";
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error("中影华夏密钥下载程序执行超时。"));
+      reject(new Error("China Film Huaxia key downloader timed out."));
     }, timeoutMs);
 
     child.stdout.setEncoding("utf8");
@@ -217,7 +217,7 @@ function runProcess(
 function parseJsonOutput(stdout: string, stderr: string): unknown {
   const trimmed = stdout.trim();
   if (!trimmed) {
-    throw new Error(stderr.trim() || "中影华夏下载程序未返回 JSON。");
+    throw new Error(stderr.trim() || "China Film Huaxia downloader did not return JSON.");
   }
 
   try {
@@ -228,18 +228,18 @@ function parseJsonOutput(stdout: string, stderr: string): unknown {
     if (start >= 0 && end > start) {
       return JSON.parse(trimmed.slice(start, end + 1));
     }
-    throw new Error(stderr.trim() || "中影华夏下载程序返回格式异常。");
+    throw new Error(stderr.trim() || "China Film Huaxia downloader returned an unexpected format.");
   }
 }
 
 function readCommandError(payload: unknown, stderr: string, exitCode: number | null): string {
   return isRecord(payload) && typeof payload.error === "string"
     ? payload.error
-    : stderr.trim() || `中影华夏下载程序退出：${exitCode}`;
+    : stderr.trim() || `China Film Huaxia downloader exited: ${exitCode}`;
 }
 
 function looksLikeCookieExpired(message: string): boolean {
-  return /cookie|登录|未授权|unauthorized|401|403|session|凭据/i.test(message);
+  return /cookie|Log in|Unauthorized|unauthorized|401|403|session|Credentials/i.test(message);
 }
 
 function appendCommonFilters(args: string[], options: ZyhxKdmListOptions): void {
@@ -259,7 +259,7 @@ function appendCommonFilters(args: string[], options: ZyhxKdmListOptions): void 
 
 function readDownloadedPath(result: unknown): string {
   if (!isRecord(result) || typeof result.path !== "string" || !result.path) {
-    throw new Error("中影华夏下载程序未返回文件路径。");
+    throw new Error("China Film Huaxia downloader did not return a file path.");
   }
   return result.path;
 }

@@ -1,17 +1,17 @@
 <div class="film-playback-shell" id="filmPlaybackRoot">
   <div class="film-playback-head">
     <div>
-      <h2 class="text-2xl font-bold">影片放映模板</h2>
-      <p class="text-sm text-base-content/60 mt-1">维护影片版本、影厅、播放表与自动放映时间点的模板。</p>
+      <h2 class="text-2xl font-bold">Film Show Templates</h2>
+      <p class="text-sm text-base-content/60 mt-1">Templates linking film versions, halls, playlists and automated show cues.</p>
     </div>
     <div class="film-playback-actions">
       <button id="filmPlaybackRefreshBtn" class="btn btn-ghost btn-sm">
         <i class="fas fa-rotate-right"></i>
-        刷新
+        Refresh
       </button>
       <button id="filmPlaybackAddBtn" class="btn btn-primary btn-sm">
         <i class="fas fa-plus"></i>
-        新增模板
+        New template
       </button>
     </div>
   </div>
@@ -24,19 +24,19 @@
   <div class="film-playback-stats">
     <div class="stats shadow bg-base-100">
       <div class="stat">
-        <div class="stat-title">模板数量</div>
+        <div class="stat-title">Templates</div>
         <div class="stat-value text-primary" id="filmPlaybackRuleCount">--</div>
       </div>
     </div>
     <div class="stats shadow bg-base-100">
       <div class="stat">
-        <div class="stat-title">选择影片</div>
+        <div class="stat-title">Select film</div>
         <div class="stat-value" id="filmPlaybackFilmCount">--</div>
       </div>
     </div>
     <div class="stats shadow bg-base-100">
       <div class="stat">
-        <div class="stat-title">覆盖影厅</div>
+        <div class="stat-title">Halls covered</div>
         <div class="stat-value" id="filmPlaybackHallCount">--</div>
       </div>
     </div>
@@ -45,38 +45,38 @@
   <section class="panel">
     <div class="film-playback-list-head">
       <div>
-        <h3 class="text-lg font-bold">放映模板</h3>
-<!--        <p class="text-sm text-base-content/60">同一影片版本在同一影厅只能存在一条模板。</p>-->
+        <h3 class="text-lg font-bold">Show template</h3>
+<!--        <p class="text-sm text-base-content/60">Each film version can have only one template per hall.</p>-->
       </div>
     </div>
 
     <div class="collapse collapse-arrow bg-base-100 border border-base-300 film-playback-filter-panel">
-      <input type="checkbox" aria-label="展开筛选条件">
+      <input type="checkbox" aria-label="Show filters">
       <div class="collapse-title film-playback-filter-panel-title">
         <div>
-          <span class="font-medium">筛选模板</span>
-          <span id="filmPlaybackMobileFilterSummary" class="film-playback-mobile-filter-summary">显示全部模板</span>
+          <span class="font-medium">Filter templates</span>
+          <span id="filmPlaybackMobileFilterSummary" class="film-playback-mobile-filter-summary">Show all templates</span>
         </div>
       </div>
       <div class="collapse-content">
         <div class="film-playback-filterbar">
           <label class="film-playback-filter-field film-playback-filter-search">
-            <span>搜索</span>
-            <input id="filmPlaybackSearchInput" type="search" class="input input-bordered input-sm w-full" placeholder="影片名 / filmCd / 播放表" autocomplete="off">
+            <span>Search</span>
+            <input id="filmPlaybackSearchInput" type="search" class="input input-bordered input-sm w-full" placeholder="Film name / filmCd / playlist" autocomplete="off">
           </label>
           <label class="film-playback-filter-field">
-            <span>影厅</span>
+            <span>Hall</span>
             <select id="filmPlaybackHallFilter" class="select select-bordered select-sm w-full">
-              <option value="">全部影厅</option>
+              <option value="">All halls</option>
             </select>
           </label>
           <label class="film-playback-filter-field">
-            <span>影片版本</span>
+            <span>Film version</span>
             <select id="filmPlaybackFilmFilter" class="select select-bordered select-sm w-full">
-              <option value="">全部影片版本</option>
+              <option value="">All film versions</option>
             </select>
           </label>
-          <button id="filmPlaybackResetFilterBtn" class="btn btn-ghost btn-sm">重置</button>
+          <button id="filmPlaybackResetFilterBtn" class="btn btn-ghost btn-sm">Reset</button>
         </div>
       </div>
     </div>
@@ -90,20 +90,20 @@
       <span id="filmPlaybackPageInfo" class="text-sm text-base-content/60">0-0 / 0</span>
       <div class="film-playback-pagination-controls">
         <label class="film-playback-page-size">
-          <span>每页</span>
-          <select id="filmPlaybackPageSize" class="select select-bordered select-xs" aria-label="放映模板每页数量">
+          <span>Per page</span>
+          <select id="filmPlaybackPageSize" class="select select-bordered select-xs" aria-label="Show templates per page">
             <option value="10">10</option>
             <option value="20">20</option>
             <option value="50">50</option>
           </select>
         </label>
-        <button type="button" class="btn btn-ghost btn-xs" data-film-playback-page-action="prev" aria-label="上一页">
+        <button type="button" class="btn btn-ghost btn-xs" data-film-playback-page-action="prev" aria-label="Previous page">
           <i class="fas fa-chevron-left"></i>
-          <span class="film-playback-pagination-button-text">上一页</span>
+          <span class="film-playback-pagination-button-text">Previous page</span>
         </button>
         <span id="filmPlaybackPageNumber" class="film-playback-page-number">1 / 1</span>
-        <button type="button" class="btn btn-ghost btn-xs" data-film-playback-page-action="next" aria-label="下一页">
-          <span class="film-playback-pagination-button-text">下一页</span>
+        <button type="button" class="btn btn-ghost btn-xs" data-film-playback-page-action="next" aria-label="Next page">
+          <span class="film-playback-pagination-button-text">Next page</span>
           <i class="fas fa-chevron-right"></i>
         </button>
       </div>
@@ -114,10 +114,10 @@
     <div class="modal-box film-playback-dialog">
       <div class="film-playback-dialog-head">
         <div>
-          <h3 id="filmPlaybackDialogTitle" class="font-bold text-lg">新增放映模板</h3>
-          <p class="text-xs text-base-content/60 mt-1">选择影片版本、适用影厅、播放表和关键时间点。</p>
+          <h3 id="filmPlaybackDialogTitle" class="font-bold text-lg">New show template</h3>
+          <p class="text-xs text-base-content/60 mt-1">Choose the film version, applicable halls, playlist and key cues.</p>
         </div>
-        <button id="filmPlaybackDialogCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="关闭">
+        <button id="filmPlaybackDialogCloseBtn" type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
@@ -127,11 +127,11 @@
 
         <div class="film-playback-form-grid">
           <label class="form-control film-playback-wide">
-            <span class="label-text">影片版本</span>
+            <span class="label-text">Film version</span>
             <input id="filmPlaybackFilmSelect" type="hidden">
             <div id="filmPlaybackFilmPicker" class="film-playback-film-picker">
               <button id="filmPlaybackFilmButton" type="button" class="film-playback-film-button">
-                <span data-role="film-button-label">请选择影片版本</span>
+                <span data-role="film-button-label">Select a film version</span>
                 <span data-role="film-button-tags" class="film-playback-film-option-tags"></span>
                 <i class="fas fa-chevron-down"></i>
               </button>
@@ -142,31 +142,31 @@
 
         <div class="film-playback-form-section">
           <div class="film-playback-section-title">
-            <span>适用影厅</span>
-<!--            <small>已被同一影片版本占用的影厅会自动禁用。</small>-->
+            <span>Applicable halls</span>
+<!--            <small>Halls already used by the same film version are disabled automatically.</small>-->
           </div>
           <div id="filmPlaybackHallList" class="film-playback-check-list"></div>
         </div>
 
         <div class="film-playback-form-section">
           <div class="film-playback-section-title">
-            <span>对应播放表</span>
-<!--            <small id="filmPlaybackPlaylistHint">选择影厅后加载可用播放表。</small>-->
+            <span>Matching playlist</span>
+<!--            <small id="filmPlaybackPlaylistHint">Select halls to load available playlists.</small>-->
           </div>
           <select id="filmPlaybackPlaylistSelect" class="select select-bordered select-sm w-full" required disabled></select>
           <div id="filmPlaybackPlaylistCheck" class="film-playback-playlist-check"></div>
         </div>
 
         <div class="collapse collapse-arrow film-playback-time-panel">
-          <input type="checkbox" checked aria-label="折叠时间点信息">
+          <input type="checkbox" checked aria-label="Collapse cues">
           <div class="collapse-title film-playback-time-summary">
-            <span>时间点信息</span>
+            <span>Cues</span>
           </div>
           <div class="collapse-content">
             <div class="film-playback-time-toolbar">
               <button id="filmPlaybackAddTimePointBtn" type="button" class="btn btn-ghost btn-xs">
                 <i class="fas fa-plus"></i>
-                新增时间点信息
+                Add cue
               </button>
             </div>
             <div id="filmPlaybackTimePointList" class="film-playback-time-point-list"></div>
@@ -176,8 +176,8 @@
         <div id="filmPlaybackFormError" class="text-error text-xs hidden"></div>
 
         <div class="modal-action">
-          <button type="button" id="filmPlaybackCancelBtn" class="btn btn-ghost btn-sm">取消</button>
-          <button type="submit" id="filmPlaybackSaveBtn" class="btn btn-primary btn-sm">保存模板</button>
+          <button type="button" id="filmPlaybackCancelBtn" class="btn btn-ghost btn-sm">Cancel</button>
+          <button type="submit" id="filmPlaybackSaveBtn" class="btn btn-primary btn-sm">Save template</button>
         </div>
       </form>
     </div>
@@ -187,15 +187,15 @@
   <dialog id="filmPlaybackHttpDialog" class="modal">
     <div class="modal-box film-playback-http-dialog">
       <div class="film-playback-dialog-head">
-        <h3 class="font-bold text-lg">HTTP 请求配置</h3>
-        <button type="button" id="filmPlaybackHttpCloseBtn" class="btn btn-ghost btn-sm btn-circle" aria-label="关闭">
+        <h3 class="font-bold text-lg">HTTP Request settings</h3>
+        <button type="button" id="filmPlaybackHttpCloseBtn" class="btn btn-ghost btn-sm btn-circle" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <form id="filmPlaybackHttpForm" class="film-playback-http-form">
         <div class="film-playback-http-grid">
           <label class="form-control">
-            <span class="label-text">请求方法</span>
+            <span class="label-text">Request method</span>
             <select id="filmPlaybackHttpMethod" class="select select-bordered select-sm">
               <option value="GET">GET</option>
               <option value="POST">POST</option>
@@ -209,26 +209,26 @@
             <input id="filmPlaybackHttpUrl" type="url" class="input input-bordered input-sm" placeholder="https://example.com/callback">
           </label>
           <label class="form-control">
-            <span class="label-text">超时（秒）</span>
+            <span class="label-text">Timeout (s)</span>
             <input id="filmPlaybackHttpTimeout" type="number" min="1" max="120" step="1" class="input input-bordered input-sm" value="10">
           </label>
         </div>
         <label class="form-control">
-          <span class="label-text">请求头</span>
-          <textarea id="filmPlaybackHttpHeaders" class="textarea textarea-bordered textarea-sm" rows="4" placeholder='每行一个：Content-Type: application/json'></textarea>
+          <span class="label-text">Request headers</span>
+          <textarea id="filmPlaybackHttpHeaders" class="textarea textarea-bordered textarea-sm" rows="4" placeholder='One per line: Content-Type: application/json'></textarea>
         </label>
         <label class="form-control">
-          <span class="label-text">Query 参数</span>
-          <textarea id="filmPlaybackHttpQuery" class="textarea textarea-bordered textarea-sm" rows="3" placeholder="每行一个：key=value"></textarea>
+          <span class="label-text">Query Parameters</span>
+          <textarea id="filmPlaybackHttpQuery" class="textarea textarea-bordered textarea-sm" rows="3" placeholder="One per line: key=value"></textarea>
         </label>
         <label class="form-control">
-          <span class="label-text">请求体</span>
-          <textarea id="filmPlaybackHttpBody" class="textarea textarea-bordered textarea-sm" rows="6" placeholder='JSON 或原始文本'></textarea>
+          <span class="label-text">Request body</span>
+          <textarea id="filmPlaybackHttpBody" class="textarea textarea-bordered textarea-sm" rows="6" placeholder='JSON or raw text'></textarea>
         </label>
         <div id="filmPlaybackHttpError" class="text-error text-xs hidden"></div>
         <div class="modal-action">
-          <button type="button" id="filmPlaybackHttpCancelBtn" class="btn btn-ghost btn-sm">取消</button>
-          <button type="submit" class="btn btn-primary btn-sm">保存配置</button>
+          <button type="button" id="filmPlaybackHttpCancelBtn" class="btn btn-ghost btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save settings</button>
         </div>
       </form>
     </div>

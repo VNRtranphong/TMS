@@ -1,4 +1,4 @@
-import type { GdcClient, GdcClientManager } from "../modules/gdc";
+import type { HallDeviceClient, HallDeviceClientManager } from "./hall-device-client";
 import type { HallRuntimeRegistry } from "./hall-runtime-registry";
 import { HallRuntimeEventDetector } from "./hall-runtime-event-detector";
 import type {
@@ -22,7 +22,7 @@ export class HallRuntimePoller {
 
   constructor(
     private readonly registry: HallRuntimeRegistry,
-    private readonly clientManager: GdcClientManager,
+    private readonly clientManager: HallDeviceClientManager,
     private readonly detector: HallRuntimeEventDetector = new HallRuntimeEventDetector(),
   ) {}
 
@@ -191,12 +191,15 @@ export class HallRuntimePoller {
     }
   }
 
-  private resolveClient(registration: HallRuntimeRegistration): GdcClient {
+  private resolveClient(registration: HallRuntimeRegistration): HallDeviceClient {
     return this.clientManager.upsertClient({
       deviceId: registration.deviceId,
       auditoriumId: registration.auditoriumId,
       host: registration.host,
       port: registration.port,
+      serverType: registration.profile,
+      username: registration.username,
+      password: registration.password,
     });
   }
 

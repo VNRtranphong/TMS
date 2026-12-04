@@ -95,7 +95,11 @@ export interface HallRuntimeRegistration {
   readonly auditoriumId?: string;
   readonly host: string;
   readonly port: number;
-  readonly profile?: "gdc";
+  /** Projection server family; defaults to GDC. */
+  readonly profile?: "gdc" | "dolby" | "barco";
+  /** Management login (Dolby IMS / Barco ICMP). */
+  readonly username?: string;
+  readonly password?: string;
 }
 
 export type HallDeviceEventType =

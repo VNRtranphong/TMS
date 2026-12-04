@@ -110,7 +110,7 @@ export async function handleFilmPlaybackApi(
     const input = normalizeRuleBody(body);
     const existing = await readFilmPlaybackRule(id);
     if (!existing) {
-      throw new ApiError(404, "未找到指定的放映模板。");
+      throw new ApiError(404, "Show template not found.");
     }
     await validatePlaylistSnapshotForSave(input, existing);
     const rule = await getActivityService().capture({
@@ -148,7 +148,7 @@ export async function handleFilmPlaybackApi(
 async function listRecentFinixxFilms(): Promise<FilmPlaybackFilmOption[]> {
   const config = await readFinixxConfig();
   if (!config?.baseUrl) {
-    throw new ApiError(400, "请先在系统设置中配置售票系统连接。");
+    throw new ApiError(400, "Configure the ticketing system connection in System Settings first.");
   }
 
   const client = await getTicketingFinixxClient({
@@ -185,17 +185,17 @@ async function listRecentFinixxFilms(): Promise<FilmPlaybackFilmOption[]> {
 
   return [...aggregate.values()]
     .map((item) => normalizeFilmOption(item.filmCd, item.rawFilm, item.sessionCount, [...item.showDates].sort()))
-    .sort((left, right) => left.filmName.localeCompare(right.filmName, "zh-Hans-CN") || left.filmCd.localeCompare(right.filmCd));
+    .sort((left, right) => left.filmName.localeCompare(right.filmName, "en") || left.filmCd.localeCompare(right.filmCd));
 }
 
 function normalizeRuleBody(body: Record<string, unknown>): FilmPlaybackRuleInput {
   return {
-    filmCd: readNonEmptyString(body.filmCd, "请选择影片版本。"),
-    filmName: readNonEmptyString(body.filmName, "缺少影片名称。"),
+    filmCd: readNonEmptyString(body.filmCd, "Select a film version."),
+    filmName: readNonEmptyString(body.filmName, "Missing film name."),
     filmVisual: readOptionalString(body.filmVisual),
     filmLanguage: readOptionalString(body.filmLanguage),
-    hallIds: readStringArray(body.hallIds, "请选择适用影厅。"),
-    playlistName: readNonEmptyString(body.playlistName, "请选择对应播放表。"),
+    hallIds: readStringArray(body.hallIds, "Select applicable halls."),
+    playlistName: readNonEmptyString(body.playlistName, "Select the matching playlist."),
     playlistRefs: readPlaylistRefs(body.playlistRefs),
     timePoints: readTimePoints(body.timePoints),
     playlistSnapshot: body.playlistSnapshot,
@@ -205,18 +205,18 @@ function normalizeRuleBody(body: Record<string, unknown>): FilmPlaybackRuleInput
 
 function readPlaylistRefs(value: unknown): FilmPlaybackPlaylistRef[] {
   if (!Array.isArray(value)) {
-    throw new ApiError(400, "请选择对应播放表。");
+    throw new ApiError(400, "Select the matching playlist.");
   }
 
   return value.map((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
-      throw new ApiError(400, "播放表数据格式错误。");
+      throw new ApiError(400, "Invalid playlist data format.");
     }
     const record = item as Record<string, unknown>;
     return {
-      hallId: readNonEmptyString(record.hallId, "播放表缺少影厅。"),
-      playlistId: readNonEmptyString(record.playlistId, "播放表缺少 ID。"),
-      playlistName: readNonEmptyString(record.playlistName, "播放表缺少名称。"),
+      hallId: readNonEmptyString(record.hallId, "Playlist is missing a hall."),
+      playlistId: readNonEmptyString(record.playlistId, "Playlist is missing an ID."),
+      playlistName: readNonEmptyString(record.playlistName, "Playlist is missing a name."),
     };
   });
 }
@@ -247,7 +247,7 @@ function readTimePoints(value: unknown): FilmPlaybackRuleInput["timePoints"] {
     return [];
   }
   if (!Array.isArray(value)) {
-    throw new ApiError(400, "时间点信息必须是数组。");
+    throw new ApiError(400, "Cue info must be an array.");
   }
   return value as FilmPlaybackRuleInput["timePoints"];
 }
@@ -294,7 +294,7 @@ async function validatePlaylistSnapshotForSave(
   const snapshot = asRecordOrNull(input.playlistSnapshot);
   const details = Array.isArray(snapshot?.details) ? snapshot.details.map(asRecordOrNull).filter(isRecord) : [];
   if (!snapshot || details.length === 0) {
-    throw new ApiError(400, "播放表快照不能为空。");
+    throw new ApiError(400, "Playlist snapshot cannot be empty.");
   }
 
   const runtimeService = getRuntimeService();
@@ -304,7 +304,7 @@ async function validatePlaylistSnapshotForSave(
     const submittedDetail = details.find((detail) => detail.hallId === ref.hallId && detail.showUuid === ref.playlistId)
       || details.find((detail) => detail.hallId === ref.hallId);
     if (!submittedDetail) {
-      throw new ApiError(400, `播放表快照缺少影厅 ${ref.hallId} 的详情。`);
+      throw new ApiError(400, `Playlist snapshot is missing hall ${ref.hallId} details.`);
     }
 
     const existingRef = existing?.playlistRefs.find((item) => (
@@ -320,26 +320,26 @@ async function validatePlaylistSnapshotForSave(
       const liveDetail = await runtimeService.getShowForEditor(ref.hallId, ref.playlistId).catch(() => undefined);
       if (!liveDetail) {
         if (!existingDetail) {
-          throw new ApiError(400, `无法读取影厅 ${ref.hallId} 的播放表，且没有可用旧快照。`);
+          throw new ApiError(400, `Unable to read hall ${ref.hallId} playlist, and no previous snapshot is available.`);
         }
         if (!samePlaylistSignature(existingDetail, submittedDetail)) {
-          throw new ApiError(400, `${runtime?.registration.hallName || ref.hallId} 当前无法读取播放表，只能沿用上次保存的快照。`);
+          throw new ApiError(400, `${runtime?.registration.hallName || ref.hallId} Cannot read the playlist right now; only the last saved snapshot can be used.`);
         }
       } else {
         if (existingDetail && !samePlaylistSignature(liveDetail, existingDetail)) {
           throw new ApiError(
             409,
-            `${runtime?.registration.hallName || ref.hallId} 播放表与上次保存快照不一致，请同步该影厅播放表或从模板中移除该影厅。`,
+            `${runtime?.registration.hallName || ref.hallId} Playlist does not match the last saved snapshot; sync this hall’s playlist or remove the hall from the template.`,
           );
         }
         if (!samePlaylistSignature(liveDetail, submittedDetail)) {
-          throw new ApiError(400, `${runtime?.registration.hallName || ref.hallId} 提交的播放表快照与当前 GDC 不一致，请刷新后重试。`);
+          throw new ApiError(400, `${runtime?.registration.hallName || ref.hallId} The submitted playlist snapshot does not match the current GDC; refresh and try again.`);
         }
       }
     } else if (!existingDetail) {
-      throw new ApiError(400, `影厅 ${ref.hallId} 当前离线，不能绑定新的播放表。`);
+      throw new ApiError(400, `Hall ${ref.hallId} is offline, cannot bind a new playlist.`);
     } else if (!samePlaylistSignature(existingDetail, submittedDetail)) {
-      throw new ApiError(400, `影厅 ${ref.hallId} 当前离线，只能沿用上次保存的快照。`);
+      throw new ApiError(400, `Hall ${ref.hallId} is offline; only the last saved snapshot can be used.`);
     }
 
     signatures.push({
@@ -351,7 +351,7 @@ async function validatePlaylistSnapshotForSave(
   const base = signatures[0]?.signature;
   const mismatch = signatures.find((item) => JSON.stringify(item.signature) !== JSON.stringify(base));
   if (mismatch) {
-    throw new ApiError(400, `影厅 ${mismatch.hallId} 的播放表内容与其它影厅不一致。`);
+    throw new ApiError(400, `Hall ${mismatch.hallId} playlist content differs from other halls.`);
   }
 }
 
@@ -584,9 +584,9 @@ function normalizeVisual(value: string | undefined): string | undefined {
 
 function inferLanguage(text: string): string | undefined {
   const upper = text.toUpperCase();
-  if (/粤|CANTONESE|YUE/.test(upper)) return "粤语";
-  if (/英|ENGLISH|\bEN\b/.test(upper)) return "英语";
-  if (/中|国语|普通话|MANDARIN|CHINESE|\bCN\b/.test(upper)) return "中文";
+  if (/Canto|CANTONESE|YUE/.test(upper)) return "Cantonese";
+  if (/EN|ENGLISH|\bEN\b/.test(upper)) return "English";
+  if (/ZH|Mandarin|Mandarin|MANDARIN|CHINESE|\bCN\b/.test(upper)) return "Chinese";
   return undefined;
 }
 

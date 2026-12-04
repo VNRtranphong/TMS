@@ -97,7 +97,7 @@ export class NotificationService {
   private async createRuntimeNotificationInput(event: HallDeviceEvent): Promise<CreateNotificationInput | null> {
     const hallId = event.hallId;
     const hallName = typeof event.payload.hallName === "string" ? event.payload.hallName : event.hallName;
-    const hallLabel = hallName?.trim() || `影厅 ${hallId}`;
+    const hallLabel = hallName?.trim() || `Hall ${hallId}`;
     const base = {
       source: "runtime" as const,
       hallId,
@@ -122,16 +122,16 @@ export class NotificationService {
           ...base,
           type: "RUNTIME_DEVICE_ONLINE",
           severity: "info",
-          title: `${hallLabel}上线`,
-          message: "放映服务器心跳恢复，设备已重新在线。",
+          title: `${hallLabel} Online`,
+          message: "Projection server heartbeat recovered; device is back online.",
         };
       case "DEVICE_OFFLINE":
         return {
           ...base,
           type: "RUNTIME_DEVICE_OFFLINE",
           severity: "error",
-          title: `${hallLabel}离线`,
-          message: "放映服务器连接中断，请检查网络、设备电源或 GDC 服务状态。",
+          title: `${hallLabel} Offline`,
+          message: "Lost connection to the projection server; check the network, device power or GDC service status.",
           dedupeKey: `runtime:${hallId}:device-offline`,
         };
       case "INGEST_FAILED":
@@ -143,8 +143,8 @@ export class NotificationService {
           ...base,
           type: "RUNTIME_INGEST_FAILED",
           severity: "error",
-          title: `${hallLabel}导入失败`,
-          message: String(event.payload.description || "内容导入任务失败，请查看导入状态。"),
+          title: `${hallLabel} Import failed`,
+          message: String(event.payload.description || "Content import task failed; check the import status."),
           objectType: "ingest",
           objectId: typeof event.payload.ingestUuid === "string" ? event.payload.ingestUuid : undefined,
           dedupeKey: `runtime:${hallId}:ingest:${String(event.payload.ingestUuid || event.eventId)}`,
@@ -158,8 +158,8 @@ export class NotificationService {
           ...base,
           type: "RUNTIME_INGEST_COMPLETED",
           severity: "info",
-          title: `${hallLabel}导入完成`,
-          message: String(event.payload.description || "内容导入任务已完成。"),
+          title: `${hallLabel} Import complete`,
+          message: String(event.payload.description || "Content import task completed."),
           objectType: "ingest",
           objectId: typeof event.payload.ingestUuid === "string" ? event.payload.ingestUuid : undefined,
           dedupeKey: `runtime:${hallId}:ingest:${String(event.payload.ingestUuid || event.eventId)}:completed`,
@@ -169,8 +169,8 @@ export class NotificationService {
           ...base,
           type: "RUNTIME_PLAYBACK_FAILED",
           severity: "critical",
-          title: `${hallLabel}播放失败`,
-          message: "当前播放任务发生错误，请立即检查放映状态。",
+          title: `${hallLabel} Playback failed`,
+          message: "The current playback task hit an error; check the projection status now.",
           objectType: "playback",
           objectId: typeof event.payload.showUuid === "string" ? event.payload.showUuid : undefined,
           dedupeKey: `runtime:${hallId}:playback-failed`,

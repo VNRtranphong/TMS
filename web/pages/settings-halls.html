@@ -1,12 +1,12 @@
 <section id="hallSettingsRoot" class="view-stack">
   <div class="section-head">
     <div>
-      <h3>影厅连接</h3>
-      <p>管理影厅与 GDC 放映服务器的绑定关系。</p>
+      <h3>Hall Connections</h3>
+      <p>Manage bindings between halls and projection servers (GDC, Dolby IMS, Barco ICMP).</p>
     </div>
     <button type="button" id="hallAddBtn" class="btn btn-sm btn-primary">
       <i class="fas fa-plus"></i>
-      新增影厅
+      Add hall
     </button>
   </div>
 
@@ -26,14 +26,14 @@
           <i class="fas fa-ticket"></i>
         </div>
         <div>
-          <h3 class="text-lg font-bold">新增影厅</h3>
-          <p class="text-sm text-base-content/60">从售票系统选择要添加的影厅</p>
+          <h3 class="text-lg font-bold">Add hall</h3>
+          <p class="text-sm text-base-content/60">Choose halls to add from the ticketing system</p>
         </div>
       </div>
 
       <div id="addHallListStatus" class="alert alert-info mb-4">
         <i class="fas fa-circle-info"></i>
-        <span>正在从售票系统获取影厅列表...</span>
+        <span>Fetching hall list from the ticketing system...</span>
       </div>
 
       <div id="addHallList" class="space-y-2 max-h-72 overflow-y-auto"></div>
@@ -45,30 +45,50 @@
           <i class="fas fa-video"></i>
         </div>
         <div>
-          <h3 class="text-lg font-bold">配置放映服务器</h3>
-          <p class="text-sm text-base-content/60">为 <strong id="addHallSelectedName">-</strong> 配置 GDC 放映服务器</p>
+          <h3 class="text-lg font-bold">Configure projection server</h3>
+          <p class="text-sm text-base-content/60">Configure the projection server for <strong id="addHallSelectedName">-</strong></p>
         </div>
       </div>
 
-      <div class="grid grid-cols-[1fr_8rem] gap-3 mb-4">
+      <label class="setup-field mb-3">
+        <span>Model</span>
+        <select id="addHallType" class="select select-bordered w-full">
+          <option value="gdc" selected>GDC</option>
+          <option value="dolby">Dolby IMS (IMS1000 / IMS2000 / IMS3000)</option>
+          <option value="barco">Barco ICMP / ICMP-X</option>
+        </select>
+      </label>
+
+      <div class="grid grid-cols-[1fr_8rem] gap-3 mb-3">
         <label class="setup-field">
-          <span>GDC 放映服务器地址</span>
+          <span>Management IP</span>
           <input id="addHallHost" class="input input-bordered w-full" placeholder="192.168.10.11">
         </label>
         <label class="setup-field">
-          <span>端口</span>
+          <span>Management port</span>
           <input id="addHallPort" class="input input-bordered w-full" value="5000" placeholder="5000">
+        </label>
+      </div>
+
+      <div id="addHallCredentials" class="grid grid-cols-2 gap-3 mb-4 hidden">
+        <label class="setup-field">
+          <span>Management username</span>
+          <input id="addHallUsername" class="input input-bordered w-full" placeholder="admin" autocomplete="off">
+        </label>
+        <label class="setup-field">
+          <span>Management password</span>
+          <input id="addHallPassword" type="password" class="input input-bordered w-full" autocomplete="new-password">
         </label>
       </div>
 
       <div class="setup-test-panel">
         <button type="button" id="addHallTestBtn" class="btn btn-primary btn-sm">
           <i class="fas fa-plug"></i>
-          测试连接
+          Test connection
         </button>
         <div id="addHallTestResult" class="setup-test-result">
           <i class="fas fa-circle-info"></i>
-          保存前需要先完成连接测试。
+          Test the connection before saving.
         </div>
       </div>
 
@@ -78,17 +98,17 @@
     <div class="modal-action">
       <button type="button" id="addHallBackBtn" class="btn btn-ghost hidden">
         <i class="fas fa-angle-left"></i>
-        上一步
+        Back
       </button>
       <div class="flex-1"></div>
-      <button type="button" id="addHallCancelBtn" class="btn">取消</button>
+      <button type="button" id="addHallCancelBtn" class="btn">Cancel</button>
       <button type="button" id="addHallNextBtn" class="btn btn-primary" disabled>
-        下一步
+        Next
         <i class="fas fa-angle-right"></i>
       </button>
       <button type="button" id="addHallSaveBtn" class="btn btn-primary hidden" disabled>
         <i class="fas fa-floppy-disk"></i>
-        保存
+        Save
       </button>
     </div>
   </div>

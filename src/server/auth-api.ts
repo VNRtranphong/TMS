@@ -46,7 +46,7 @@ export async function handleAuthApi(
         action: "auth.login",
         objectType: "session",
         status: "error",
-        resultMessage: error instanceof Error ? error.message : "登录失败。",
+        resultMessage: error instanceof Error ? error.message : "Login failed.",
       }).catch(() => undefined);
       throw error;
     }

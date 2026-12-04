@@ -1,12 +1,12 @@
 <section id="externalNotificationSettingsRoot" class="view-stack">
   <div class="section-head">
     <div>
-      <h3>外部通知</h3>
-      <p>配置通知渠道与系统通知发送策略。</p>
+      <h3>External Notifications</h3>
+      <p>Configure notification channels and delivery policies.</p>
     </div>
     <button id="externalNotificationSave" class="btn btn-primary" type="button">
       <i class="fas fa-floppy-disk"></i>
-      保存设置
+      Save settings
     </button>
   </div>
 
@@ -17,8 +17,8 @@
 
   <section class="panel external-notification-master">
     <div>
-      <div class="font-bold">外部通知总开关</div>
-      <div class="text-sm text-base-content/60">关闭后不会向任何外部渠道发送通知。</div>
+      <div class="font-bold">External notifications master switch</div>
+      <div class="text-sm text-base-content/60">When off, no notifications are sent to any external channel.</div>
     </div>
     <input id="externalNotificationEnabled" type="checkbox" class="toggle toggle-primary">
   </section>
@@ -27,12 +27,12 @@
     <section class="panel external-notification-panel">
       <div class="external-notification-panel-head">
         <div>
-          <h4>通知渠道</h4>
+          <h4>Notification channel</h4>
           <p>ServerChan Turbo / v3</p>
         </div>
         <button id="addExternalNotificationChannel" class="btn btn-sm" type="button">
           <i class="fas fa-plus"></i>
-          添加渠道
+          Add channel
         </button>
       </div>
       <div id="externalNotificationChannels" class="external-notification-list"></div>
@@ -41,12 +41,12 @@
     <section class="panel external-notification-panel">
       <div class="external-notification-panel-head">
         <div>
-          <h4>通知策略</h4>
-          <p>按事件范围和最低级别发送到所选渠道</p>
+          <h4>Notification policies</h4>
+          <p>Send to selected channels by event scope and minimum level</p>
         </div>
         <button id="addExternalNotificationPolicy" class="btn btn-sm" type="button">
           <i class="fas fa-plus"></i>
-          添加策略
+          Add policy
         </button>
       </div>
       <div id="externalNotificationPolicies" class="external-notification-list"></div>

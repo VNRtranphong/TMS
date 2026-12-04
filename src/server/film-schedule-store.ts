@@ -126,7 +126,7 @@ export async function createFilmScheduleEntry(input: FilmScheduleEntryInput): Pr
 
     const entry = await readEntryById(connection, id);
     if (!entry) {
-      throw new Error("排期创建失败。");
+      throw new Error("Failed to create schedule.");
     }
     return entry;
   } finally {
@@ -140,14 +140,14 @@ export async function updateFilmScheduleEntry(
 ): Promise<FilmScheduleEntry> {
   const normalizedId = id.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少排期 ID。");
+    throw new ApiError(400, "Missing schedule ID.");
   }
 
   const connection = await openFilmScheduleConnection();
   try {
     const existing = await readEntryById(connection, normalizedId);
     if (!existing) {
-      throw new ApiError(404, "未找到指定排期。");
+      throw new ApiError(404, "Schedule not found.");
     }
 
     const merged = normalizeEntryInput({
@@ -213,7 +213,7 @@ export async function updateFilmScheduleEntry(
 
     const updated = await readEntryById(connection, normalizedId);
     if (!updated) {
-      throw new ApiError(404, "未找到指定排期。");
+      throw new ApiError(404, "Schedule not found.");
     }
     return updated;
   } finally {
@@ -227,7 +227,7 @@ export async function updateFilmScheduleEntryRuleSnapshot(
 ): Promise<FilmScheduleEntry> {
   const normalizedId = id.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少排期 ID。");
+    throw new ApiError(400, "Missing schedule ID.");
   }
 
   const connection = await openFilmScheduleConnection();
@@ -237,12 +237,12 @@ export async function updateFilmScheduleEntryRuleSnapshot(
       [JSON.stringify(ruleSnapshot ?? null), normalizedId],
     );
     if (result.affectedRows === 0) {
-      throw new ApiError(404, "未找到指定排期。");
+      throw new ApiError(404, "Schedule not found.");
     }
 
     const updated = await readEntryById(connection, normalizedId);
     if (!updated) {
-      throw new ApiError(404, "未找到指定排期。");
+      throw new ApiError(404, "Schedule not found.");
     }
     return updated;
   } finally {
@@ -253,14 +253,14 @@ export async function updateFilmScheduleEntryRuleSnapshot(
 export async function deleteFilmScheduleEntry(id: string): Promise<FilmScheduleEntry> {
   const normalizedId = id.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少排期 ID。");
+    throw new ApiError(400, "Missing schedule ID.");
   }
 
   const connection = await openFilmScheduleConnection();
   try {
     const existing = await readEntryById(connection, normalizedId);
     if (!existing) {
-      throw new ApiError(404, "未找到指定排期。");
+      throw new ApiError(404, "Schedule not found.");
     }
     await connection.execute("DELETE FROM tms_film_schedule_entries WHERE id = ?", [normalizedId]);
     return existing;
@@ -369,27 +369,27 @@ async function assertNoScheduleOverlap(
 
   throw new ApiError(
     409,
-    `该影厅 ${formatClock(input.startTime)}-${formatClock(input.endTime)} 已与 ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(conflict.endTime)} 重叠。`,
+    `This hall ${formatClock(input.startTime)}-${formatClock(input.endTime)} overlaps with ${conflict.filmName} ${formatClock(conflict.startTime)}-${formatClock(conflict.endTime)} .`,
   );
 }
 
 function normalizeEntryInput(input: FilmScheduleEntryInput): FilmScheduleEntryInput {
   const showDate = normalizeDateOnly(input.showDate);
-  const startTime = normalizeLocalDateTime(input.startTime, "开始时间");
-  const endTime = input.endTime ? normalizeLocalDateTime(input.endTime, "结束时间") : undefined;
-  const hallId = readNonEmpty(input.hallId, "缺少影厅。");
-  const hallName = readNonEmpty(input.hallName, "缺少影厅名称。");
-  const filmCd = readNonEmpty(input.filmCd, "缺少影片版本。");
-  const filmName = readNonEmpty(input.filmName, "缺少影片名称。");
-  const ruleId = readNonEmpty(input.ruleId, "缺少影片放映模板。");
+  const startTime = normalizeLocalDateTime(input.startTime, "Start time");
+  const endTime = input.endTime ? normalizeLocalDateTime(input.endTime, "End time") : undefined;
+  const hallId = readNonEmpty(input.hallId, "Missing hall.");
+  const hallName = readNonEmpty(input.hallName, "Missing hall name.");
+  const filmCd = readNonEmpty(input.filmCd, "Missing film version.");
+  const filmName = readNonEmpty(input.filmName, "Missing film name.");
+  const ruleId = readNonEmpty(input.ruleId, "Missing film show template.");
   const source = input.source === "custom" ? "custom" : "ticketing";
 
   if (!sameDate(startTime, showDate)) {
-    throw new ApiError(400, "开始时间必须属于当前排期日期。");
+    throw new ApiError(400, "Start time must be on the current schedule date.");
   }
   assertSchedulableStartTime(startTime);
   if (endTime && new Date(endTime).getTime() <= new Date(startTime).getTime()) {
-    throw new ApiError(400, "结束时间必须晚于开始时间。");
+    throw new ApiError(400, "End time must be after start time.");
   }
 
   return {
@@ -496,28 +496,28 @@ function trimOptional(value: unknown): string | undefined {
 function normalizeDateOnly(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (!match) {
-    throw new ApiError(400, "日期格式不正确。");
+    throw new ApiError(400, "Invalid date format.");
   }
   const normalized = `${match[1]}-${match[2]}-${match[3]}`;
   const date = new Date(`${normalized}T00:00:00`);
   if (Number.isNaN(date.getTime()) || toDateOnly(date) !== normalized) {
-    throw new ApiError(400, "日期格式不正确。");
+    throw new ApiError(400, "Invalid date format.");
   }
   return normalized;
 }
 
 function normalizeLocalDateTime(value: string, label: string): string {
   if (typeof value !== "string") {
-    throw new ApiError(400, `${label}格式不正确。`);
+    throw new ApiError(400, `${label} has an invalid format.`);
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(value.trim());
   if (!match) {
-    throw new ApiError(400, `${label}格式不正确。`);
+    throw new ApiError(400, `${label} has an invalid format.`);
   }
   const normalized = `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6] || "00"}`;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime()) || normalizeDateTimeForClient(date) !== normalized) {
-    throw new ApiError(400, `${label}格式不正确。`);
+    throw new ApiError(400, `${label} has an invalid format.`);
   }
   return normalized;
 }
@@ -530,7 +530,7 @@ function assertSchedulableStartTime(startTime: string): void {
   const start = new Date(startTime);
   const minimum = new Date(Date.now() + 60_000);
   if (Number.isNaN(start.getTime()) || start.getTime() < minimum.getTime()) {
-    throw new ApiError(400, "只能添加未来排期，开始时间不得早于当前时间 1 分钟后。");
+    throw new ApiError(400, "Only future schedules can be added; the start time must be at least 1 minute from now.");
   }
 }
 

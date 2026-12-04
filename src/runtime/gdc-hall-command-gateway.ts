@@ -1,7 +1,4 @@
 import type {
-  GdcClient,
-  GdcClientManager,
-  GdcConnectionOptions,
   GdcIngestFileInput,
   GdcMovePlaybackInput,
   GdcPutScheduleInput,
@@ -9,11 +6,12 @@ import type {
 } from "../modules/gdc";
 import type { HallCommandGateway } from "./hall-command-service";
 import type { HallRuntimeRegistry } from "./hall-runtime-registry";
+import type { HallDeviceClient, HallDeviceClientManager } from "./hall-device-client";
 
 export class GdcHallCommandGateway implements HallCommandGateway {
   constructor(
     private readonly registry: HallRuntimeRegistry,
-    private readonly clientManager: GdcClientManager,
+    private readonly clientManager: HallDeviceClientManager,
   ) {}
 
   async ingestFile(hallId: string, input: GdcIngestFileInput): Promise<GdcXmlResponse> {
@@ -70,14 +68,16 @@ export class GdcHallCommandGateway implements HallCommandGateway {
     return this.resolveClient(hallId).triggerAutomation({ eventLabel });
   }
 
-  private resolveClient(hallId: string): GdcClient {
-    const runtime = this.registry.getRuntimeOrThrow(hallId);
-    const config: GdcConnectionOptions & { deviceId: string; auditoriumId?: string } = {
-      deviceId: runtime.registration.deviceId,
-      auditoriumId: runtime.registration.auditoriumId,
-      host: runtime.registration.host,
-      port: runtime.registration.port,
-    };
-    return this.clientManager.upsertClient(config);
+  private resolveClient(hallId: string): HallDeviceClient {
+    const { registration } = this.registry.getRuntimeOrThrow(hallId);
+    return this.clientManager.upsertClient({
+      deviceId: registration.deviceId,
+      auditoriumId: registration.auditoriumId,
+      host: registration.host,
+      port: registration.port,
+      serverType: registration.profile,
+      username: registration.username,
+      password: registration.password,
+    });
   }
 }

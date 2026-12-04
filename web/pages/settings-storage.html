@@ -1,7 +1,7 @@
 <section id="storageSettingsRoot" class="storage-console view-stack">
   <div class="storage-console-head">
     <span>Repository Gateway</span>
-    <h3>存储库与 FTP</h3>
+    <h3>Repository & FTP</h3>
   </div>
 
   <div id="systemSettingsStatus" class="alert alert-error hidden">
@@ -16,15 +16,15 @@
     </div>
     <div class="storage-service-main">
       <div class="storage-service-kicker">
-        <span id="ftpBadge" class="badge badge-outline">未知</span>
-        <span id="ftpAccessSummary">等待服务状态</span>
+        <span id="ftpBadge" class="badge badge-outline">Unknown</span>
+        <span id="ftpAccessSummary">Waiting for service status</span>
       </div>
       <div id="ftpEndpoint" class="storage-endpoint">ftp://--</div>
-      <p id="ftpServiceMessage">配置仓库后，TMS 会把这个目录作为放映内容入口。</p>
+      <p id="ftpServiceMessage">Once configured, TMS uses this folder as the entry point for show content.</p>
     </div>
     <button id="ftpCopyEndpoint" class="btn btn-sm storage-copy-btn" type="button" disabled>
       <i class="fas fa-copy"></i>
-      复制地址
+      Copy address
     </button>
   </section>
 
@@ -34,53 +34,68 @@
         <i class="fas fa-folder-tree"></i>
       </div>
       <div class="storage-stage-body">
-        <div class="storage-stage-label">内容仓库</div>
+        <div class="storage-stage-label">Content repository</div>
         <div class="storage-path-picker">
           <label class="storage-path-field">
             <input id="repositoryPath" class="input input-bordered" placeholder="D:\TMS\Repository" autocomplete="off">
           </label>
           <button id="openRepositoryPicker" class="btn storage-picker-button" type="button">
             <i class="fas fa-folder-open"></i>
-            选择文件夹
+            Choose folder
           </button>
         </div>
-        <p>这个目录会成为 DCP/KDM 等内容资产的根位置，保存后 FTP 服务会使用新的根目录。</p>
+        <p>This folder becomes the root for DCP/KDM and other content; after saving, the FTP service uses the new root.</p>
         <div id="repositoryCapacityPanel" class="storage-capacity-panel">
           <div class="storage-capacity-head">
-            <span>存储容量</span>
-            <strong id="repositoryCapacityValue">正在读取</strong>
+            <span>Storage capacity</span>
+            <strong id="repositoryCapacityValue">Reading</strong>
           </div>
           <progress id="repositoryCapacityProgress" class="progress progress-primary" value="0" max="100"></progress>
-          <div id="repositoryCapacityDesc" class="storage-capacity-desc">等待存储库容量数据。</div>
+          <div id="repositoryCapacityDesc" class="storage-capacity-desc">Waiting for repository capacity data.</div>
         </div>
       </div>
     </section>
 
     <section class="storage-access-stage">
       <div class="storage-access-intro">
-        <div class="storage-stage-label">放映机如何抵达这里</div>
-        <p id="projectorAccessHint">普通单网卡环境可以自动检测；Docker、NAT、双网卡或跨网段时，请手动指定放映机能访问到的本机地址。</p>
+        <div class="storage-stage-label">How projectors reach this server</div>
+        <p id="projectorAccessHint">Single-NIC setups can auto-detect; with Docker, NAT, dual NICs or across subnets, set an address of this machine that projectors can reach.</p>
       </div>
-      <div class="storage-access-switch" role="radiogroup" aria-label="放映机访问方式">
+      <div class="storage-access-switch" role="radiogroup" aria-label="Projector access">
         <label>
           <input type="radio" name="storageAccessMode" value="auto" checked>
-          <span><i class="fas fa-wand-magic-sparkles"></i>自动检测</span>
+          <span><i class="fas fa-wand-magic-sparkles"></i>Auto-detect</span>
         </label>
         <label>
           <input type="radio" name="storageAccessMode" value="manual">
-          <span><i class="fas fa-location-crosshairs"></i>手动指定</span>
+          <span><i class="fas fa-location-crosshairs"></i>Manual</span>
         </label>
       </div>
       <label class="storage-host-field">
-        <span>访问地址</span>
+        <span>Access address</span>
         <input id="projectorAccessHost" class="input input-bordered" inputmode="url" autocomplete="off" aria-describedby="projectorAccessHint">
+      </label>
+    </section>
+
+    <section class="storage-access-stage">
+      <div class="storage-access-intro">
+        <div class="storage-stage-label">FTP account (optional)</div>
+        <p>Read-only login that projection servers use to pull content, like AAM's ingest account. Anonymous access stays enabled for GDC. Used for Dolby IMS and Barco ICMP halls when set; leave the username blank to use anonymous only.</p>
+      </div>
+      <label class="storage-host-field">
+        <span>FTP username</span>
+        <input id="ftpAccountUsername" class="input input-bordered" autocomplete="off" placeholder="pullingest">
+      </label>
+      <label class="storage-host-field">
+        <span>FTP password</span>
+        <input id="ftpAccountPassword" type="password" class="input input-bordered" autocomplete="new-password">
       </label>
     </section>
 
     <div class="storage-save-row">
       <button id="storageSubmit" type="submit" class="btn btn-primary">
         <i class="fas fa-floppy-disk"></i>
-        保存存储配置
+        Save storage settings
       </button>
     </div>
   </form>
@@ -91,49 +106,49 @@
       <header class="storage-picker-head">
         <div>
           <span>Server Directory</span>
-          <h4 id="repositoryPickerTitle">选择服务器文件夹</h4>
+          <h4 id="repositoryPickerTitle">Choose server folder</h4>
         </div>
-        <button class="btn btn-ghost btn-sm btn-circle" type="button" data-picker-close aria-label="关闭文件夹选择器">
+        <button class="btn btn-ghost btn-sm btn-circle" type="button" data-picker-close aria-label="Close folder picker">
           <i class="fas fa-xmark"></i>
         </button>
       </header>
       <div class="storage-picker-location">
-        <span id="repositoryPickerCurrentLabel">当前位置</span>
+        <span id="repositoryPickerCurrentLabel">Current location</span>
         <code id="repositoryPickerCurrentPath">/</code>
       </div>
       <div class="storage-picker-actions">
         <button id="repositoryPickerRoot" class="btn btn-sm" type="button">
           <i class="fas fa-hard-drive"></i>
-          根目录
+          Root
         </button>
         <button id="repositoryPickerUp" class="btn btn-sm" type="button">
           <i class="fas fa-arrow-up"></i>
-          上一级
+          Up
         </button>
         <button id="repositoryPickerNewFolder" class="btn btn-sm" type="button">
           <i class="fas fa-folder-plus"></i>
-          新建文件夹
+          New folder
         </button>
       </div>
       <div id="repositoryPickerCreate" class="storage-picker-create hidden">
-        <input id="repositoryPickerFolderName" class="input input-bordered input-sm" placeholder="输入新文件夹名称" autocomplete="off">
+        <input id="repositoryPickerFolderName" class="input input-bordered input-sm" placeholder="Enter a new folder name" autocomplete="off">
         <button id="repositoryPickerCreateConfirm" class="btn btn-primary btn-sm" type="button">
           <i class="fas fa-check"></i>
-          创建
+          Create
         </button>
-        <button id="repositoryPickerCreateCancel" class="btn btn-ghost btn-sm" type="button">取消</button>
+        <button id="repositoryPickerCreateCancel" class="btn btn-ghost btn-sm" type="button">Cancel</button>
       </div>
       <div id="repositoryPickerList" class="storage-picker-list">
         <div class="storage-picker-empty">
           <span class="loading loading-spinner loading-sm"></span>
-          正在读取目录
+          Reading folder
         </div>
       </div>
       <footer class="storage-picker-footer">
-        <button class="btn" type="button" data-picker-close>取消</button>
+        <button class="btn" type="button" data-picker-close>Cancel</button>
         <button id="repositoryPickerUse" class="btn btn-primary" type="button">
           <i class="fas fa-check"></i>
-          使用当前目录
+          Use this folder
         </button>
       </footer>
     </section>
@@ -141,7 +156,7 @@
 
   <details class="storage-diagnostics">
     <summary>
-      <span><i class="fas fa-sliders"></i>连接诊断</span>
+      <span><i class="fas fa-sliders"></i>Connection diagnostics</span>
       <i class="fas fa-chevron-down"></i>
     </summary>
     <div id="ftpMeta" class="storage-diagnostic-grid"></div>

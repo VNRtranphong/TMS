@@ -1,63 +1,93 @@
 # CineTMS
 
-CineTMS 是一个面向影院现场的自动化放映控制系统。它把售票排期、影厅设备、播放状态、影片包、CPL、KDM 和运行记录集中到同一个 Web 控制台中，帮助值班人员减少在多个系统之间来回切换，并在关键时间点自动完成放映准备和状态检查。
+CineTMS is an automated projection control system for cinema operations. It brings ticketing schedules, hall equipment, playback status, film packages, CPLs, KDMs and run logs into a single web console, so on-duty staff switch between systems less, and it automatically handles show preparation and status checks at key moments.
 
-项目目前处于 **Beta 阶段**。由于个人精力和测试条件有限，当前仅适配以下组合：
+The project is currently in **Beta stage**. Due to limited personal time and test conditions, only the following combination is currently supported:
 
-- **售票系统：Finixx（凤凰佳影）**
-- **放映服务器：GDC**
+- **Ticketing system: Finixx (Phoenix Jiaying)**
+- **Projection server: GDC**
+- **Projection server (experimental): Dolby IMS1000/2000/3000** (Doremi SOAP API, port 10000)
+- **Projection server (experimental): Barco ICMP / ICMP-X** (Barco SMS API, port 43758)
 
-其他售票系统和放映设备暂未适配。欢迎基于现有模块进行二次开发、补充新的设备协议或提交改进。
+Other ticketing systems and projection equipment are not supported yet. You are welcome to build on the existing modules, add new device protocols or submit improvements.
 
-> 本项目为个人开发项目，与GDC、Finixx等相关厂商不存在隶属或官方合作关系。实际部署前请确认设备接口、SDK 和网络访问符合厂商授权及影院内部安全规范。
+> This is a personal project with no affiliation or official partnership with GDC, Finixx or other vendors. Before deploying, confirm that device interfaces, SDKs and network access comply with vendor licensing and your cinema’s internal security policies.
 
-## 界面预览
+## Screenshots
 
-### 首页-影院运行总览
+### Home - cinema operations overview
 
-![CineTMS 影院运行总览](./docs/images/dashboard.png)
+![CineTMS Cinema operations overview](./docs/images/dashboard.png)
 
-### 影片排期
+### Film Schedule
 
-![CineTMS 影片排期页面](./docs/images/film-schedule.png)
+![CineTMS Film schedule page](./docs/images/film-schedule.png)
 
-## 主要能力
+## Key Features
 
-- **影厅集中控制**：查看 GDC 在线状态、播放状态、片单、CPL、KDM、设备日志和运行信息。
-- **自动排程**：根据售票场次和放映模板创建排程，按时间准备加载、播放和状态检查。
-- **内容存储库**：统一管理影片包和 KDM，并通过内置只读 FTP 向放映服务器提供内容。
-- **通知与操作记录**：记录设备离线、导入失败、排期中断等异常，通过Server酱向外部设备发送通知。
+- **Centralized hall control**: view GDC online status, playback status, playlists, CPLs, KDMs, device logs and runtime info.
+- **Automatic scheduling**: create schedules from ticketing sessions and show templates, and prepare loading, playback and status checks on time.
+- **Content repository**: manage film packages and KDMs in one place, and serve content to projection servers over a built-in read-only FTP.
+- **Notifications and activity log**: log issues such as devices going offline, failed ingests and interrupted schedules, and send notifications to external devices via ServerChan.
 
-## 工作流程
+## Workflow
 
 ```text
-售票场次
+Ticketing sessions
        ↓
-同步影厅、影片和排期
+Sync halls, films and schedules
        ↓
-校验 DCP / CPL / KDM / 放映模板
+Validate DCP / CPL / KDM / show templates
        ↓
-生成并监控自动放映任务
+Generate and monitor automated show tasks
        ↓
-播放准备和状态检查
+Playback preparation and status checks
        ↓
-异常通知与操作记录
+Alert notifications and activity log
 ```
 
-## 快速开始
+## Quick Start
 
-### 准备条件
+### Prerequisites
 
-部署前请准备：
+Before deploying, prepare:
 
-- 一台能够访问放映服务器网络的主机；
-- 各影厅 GDC 放映服务器已连接到局域网，且主机可以访问；
-- 一个可用的 **MySQL 数据库**，建议 MySQL 8（其它没试过），如果没有请自行安装；
-- Node.js 22；
-- npm（随 Node.js 安装）。
+- A host that can reach the projection server network;
+- Each hall’s projection server (GDC, Dolby IMS or Barco ICMP) is on the LAN and reachable from the host. Choose the model, management IP/port and, for Dolby/Barco, the management username/password under System Settings → Hall Connections;
+- A working **MySQL Database**; MySQL 8 is recommended (others untested), install it yourself if needed;
+- Node.js 22;
+- npm (installed with Node.js).
 
 
-### 使用 Node.js 启动
+### Install on Ubuntu (one script)
+
+First install (the app lives in `/TMS`):
+
+```bash
+sudo git clone https://github.com/VNRtranphong/TMS.git /TMS
+cd /TMS
+sudo ./installTMS.sh
+```
+
+To upgrade later, run `cd /TMS && sudo ./installTMS.sh` again: it pulls the latest code from GitHub,
+rebuilds and restarts the service, and keeps all data. Options of `scripts/install-ubuntu.sh`
+can be added, e.g. `sudo ./installTMS.sh --data-dir /data/cinetms`.
+
+Without git, copy the source folder to the server and run `sudo bash scripts/install-ubuntu.sh`
+(installs into `/opt/cinetms`).
+
+The script lists this machine's IP addresses and asks which one projection servers use to reach it
+(Enter = the detected IP, or type another IP). Pass `--pasv-host <IP>` to skip the question.
+
+The script installs Node.js 22 and MySQL, creates the database and a `cinetms` system user,
+builds the app into `/opt/cinetms`, keeps data in the `--data-dir` folder, creates the
+`cinetms` systemd service (starts at boot) and opens the ports in ufw. The database password
+is saved in `/root/cinetms-database.txt`; enter it in the setup wizard on first launch.
+Run the same command again to upgrade; data and settings are kept. See `--help` for options
+(`--no-mysql`, `--with-kdm-downloader`, `--port`, `--ftp-port`, `--no-firewall`).
+The web UI listens on port 80, so it opens with just `http://<server IP>`; use `--port 8080` if port 80 is taken.
+
+### Run with Node.js
 
 ```bash
 git clone https://github.com/1105821037/CineTMS.git
@@ -67,69 +97,71 @@ npm run build
 npm run start:web
 ```
 
-浏览器打开：
+Open in a browser:
 
 ```text
 http://localhost:4173
 ```
 
-如需修改 Web 端口：
+To change the web port:
 
 ```powershell
 $env:PORT = "8080"
 npm run start:web
 ```
 
-Linux/macOS：
+Linux/macOS:
 
 ```bash
 PORT=8080 npm run start:web
 ```
 
 
-## 项目结构
+## Project Structure
 
 ```text
 src/
-  modules/finixx/        Finixx 协议、签名和客户端
-  modules/gdc/           GDC 连接、协议和 SDK
-  runtime/               影厅运行时、状态轮询和指令调度
-  server/                Web API、排程、资产、通知和数据存储
-web/                     Web 控制台页面、样式和前端逻辑
+  modules/finixx/        Finixx protocol, signing and client
+  modules/gdc/           GDC connection, protocol and SDK
+  modules/dolby/         Dolby IMS client (experimental, see its README)
+  modules/barco/         Barco ICMP client (experimental, see its README)
+  runtime/               Hall runtime, status polling and command dispatch
+  server/                Web API, scheduling, assets, notifications and data storage
+web/                     Web Console pages, styles and front-end logic
 scripts/
-  kdm-auto-download-ts/  KDM 下载器
+  kdm-auto-download-ts/  KDM downloader
 ```
 
-## 开发
+## Development
 
-安装依赖并构建：
+Install dependencies and build:
 
 ```bash
 npm ci
 npm run build
 ```
 
-启动编译后的服务：
+Start the compiled service:
 
 ```bash
 npm run start:web
 ```
 
-当前主要技术栈：
+Main tech stack:
 
 - Node.js + TypeScript
-- 原生 HTML、JavaScript 与 Tailwind/DaisyUI
+- Vanilla HTML, JavaScript and Tailwind/DaisyUI
 - MySQL
 
 
-## 注意事项
+## Notes
 
-- 目前只在 Finixx + GDC 组合下进行开发和验证；
-- 不同影院网络、GDC 软件版本和 Finixx 部署方式可能存在差异；
-- 自动化控制涉及真实放映设备，正式启用前应在非营业时段充分测试；
-- 项目仍处于 Beta 阶段，不建议未经验证直接用于关键生产流程；
-- 欢迎二开！
+- It has only been developed and tested with Finixx + GDC; Dolby IMS and Barco ICMP support is new and has not yet been tested on real units;
+- Cinema networks, GDC software versions and Finixx deployments may differ;
+- Automation drives real projection equipment, so test thoroughly outside business hours before going live;
+- The project is still in Beta; do not use it for critical production workflows without validation;
+- Forks and extensions welcome!
 
 ## License
 
-本项目采用 [Apache License 2.0](./LICENSE) 开源。
+This project is released under the [Apache License 2.0](./LICENSE) license.

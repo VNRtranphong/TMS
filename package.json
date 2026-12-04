@@ -8,6 +8,8 @@
     "build": "npm run clean && tsc -p tsconfig.json",
     "start:web": "node dist/server/web-server.js",
     "start:gdc-smoke": "node dist/examples/gdc-smoke.js",
+    "start:dolby-smoke": "node dist/examples/dolby-smoke.js",
+    "start:barco-smoke": "node dist/examples/barco-smoke.js",
     "start:finixx-smoke": "node dist/examples/finixx-smoke.js"
   },
   "devDependencies": {

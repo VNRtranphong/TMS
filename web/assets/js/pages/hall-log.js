@@ -44,14 +44,14 @@ function bindHallLogEvents() {
 
 async function refreshHallLogData() {
   if (!hallLogState.hallId) {
-    setStatus("error", "请先从左侧选择一个影厅。");
+    setStatus("error", "Select a hall from the left first.");
     renderAll();
     return;
   }
 
   hallLogState.loading = true;
   renderAll();
-  setStatus("info", "正在加载影厅信息...");
+  setStatus("info", "Loading hall info...");
 
   try {
     const hallPayload = await apiGet(`/api/runtime/halls/${encodeURIComponent(hallLogState.hallId)}`);
@@ -65,7 +65,7 @@ async function refreshHallLogData() {
 
     await fetchHallLogs();
   } catch (error) {
-    setStatus("error", getHallStatusErrorMessage(error, "加载 GDC 日志失败。"), { toast: true });
+    setStatus("error", getHallStatusErrorMessage(error, "Failed to load GDC logs."), { toast: true });
   } finally {
     hallLogState.loading = false;
     renderAll();
@@ -82,7 +82,7 @@ async function fetchHallLogs() {
   hallLogState.loading = true;
   hallLogState.loaded = false;
   renderAll();
-  setStatus("info", `正在读取 ${hallLogState.date} 的 GDC 日志...`);
+  setStatus("info", `Reading ${hallLogState.date} GDC logs...`);
 
   try {
     const payload = await apiPost(`/api/runtime/halls/${encodeURIComponent(hallLogState.hallId)}/logs`, {
@@ -92,12 +92,12 @@ async function fetchHallLogs() {
     hallLogState.entries = Array.isArray(logs.entries) ? logs.entries : [];
     hallLogState.rawXml = logs.rawXml || "";
     hallLogState.loaded = true;
-    setStatus("success", `已读取 ${hallLogState.entries.length} 条 GDC 事件日志。`);
+    setStatus("success", `Read ${hallLogState.entries.length} GDC event log entries.`);
   } catch (error) {
     hallLogState.entries = [];
     hallLogState.rawXml = "";
     hallLogState.loaded = false;
-    setStatus("error", error instanceof Error ? error.message : "读取 GDC 日志失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to read GDC logs.", { toast: true });
   } finally {
     hallLogState.loading = false;
     renderAll();
@@ -111,7 +111,7 @@ function normalizeHall(raw) {
 
   return {
     id: raw.registration?.hallId || "",
-    name: raw.registration?.hallName || raw.registration?.hallId || "当前影厅",
+    name: raw.registration?.hallName || raw.registration?.hallId || "Current hall",
     host: raw.registration?.host || "",
     port: raw.registration?.port || "",
     online: raw.snapshot?.connectivity?.state === "online",
@@ -130,11 +130,11 @@ function renderAll() {
   if (refreshButton) {
     refreshButton.disabled = hallLogState.loading || !hallLogState.hall?.online;
     refreshButton.innerHTML = hallLogState.loading
-      ? '<span class="loading loading-spinner loading-xs"></span> 获取日志'
-      : '<i class="fas fa-magnifying-glass"></i> 获取日志';
+      ? '<span class="loading loading-spinner loading-xs"></span> Get logs'
+      : '<i class="fas fa-magnifying-glass"></i> Get logs';
   }
 
-  setText("hall-name", hallLogState.hall?.name || "当前影厅");
+  setText("hall-name", hallLogState.hall?.name || "Current hall");
   setElementText("hallLogDateStat", hallLogState.date || "-");
   setElementText("hallLogCount", hallLogState.loaded ? String(hallLogState.entries.length) : "-");
   setElementText("hallLogOnlineState", describeConnectivityState(hallLogState.hall?.connectivityState));
@@ -151,21 +151,21 @@ function renderBadge() {
   badge.className = "badge";
   if (hallLogState.loading) {
     badge.classList.add("badge-info");
-    badge.textContent = "读取中";
+    badge.textContent = "Reading";
     return;
   }
   if (!hallLogState.hall?.online) {
     badge.classList.add("badge-error");
-    badge.textContent = "离线";
+    badge.textContent = "Offline";
     return;
   }
   if (hallLogState.loaded) {
     badge.classList.add("badge-success");
-    badge.textContent = `${hallLogState.entries.length} 条`;
+    badge.textContent = `${hallLogState.entries.length} `;
     return;
   }
   badge.classList.add("badge-ghost");
-  badge.textContent = "未加载";
+  badge.textContent = "Not loaded";
 }
 
 function renderLogList() {
@@ -178,14 +178,14 @@ function renderLogList() {
     list.innerHTML = `
       <div class="hall-log-empty">
         <span class="loading loading-spinner loading-sm"></span>
-        <span>正在读取日志...</span>
+        <span>Reading logs...</span>
       </div>
     `;
     return;
   }
 
   if (!hallLogState.hall) {
-    list.innerHTML = '<div class="hall-log-empty">请先从左侧选择一个影厅。</div>';
+    list.innerHTML = '<div class="hall-log-empty">Select a hall from the left first.</div>';
     return;
   }
 
@@ -195,12 +195,12 @@ function renderLogList() {
   }
 
   if (!hallLogState.loaded) {
-    list.innerHTML = '<div class="hall-log-empty">请选择日期并获取日志。</div>';
+    list.innerHTML = '<div class="hall-log-empty">Select a date and get logs.</div>';
     return;
   }
 
   if (hallLogState.entries.length === 0) {
-    list.innerHTML = '<div class="hall-log-empty">该日期没有返回 event 日志。</div>';
+    list.innerHTML = '<div class="hall-log-empty">No event logs were returned for this date.</div>';
     return;
   }
 
@@ -210,10 +210,10 @@ function renderLogList() {
 function renderLogEntry(entry) {
   const title = entry.contentName || entry.annotation || entry.contentUuid || "-";
   const meta = [
-    entry.status ? `状态：${entry.status}` : "",
-    Number.isFinite(entry.reelIndex) ? `Reel：${entry.reelIndex}` : "",
-    Number.isFinite(entry.cplIndex) ? `CPL：${entry.cplIndex}` : "",
-    Number.isFinite(entry.cplDuration) ? `时长：${entry.cplDuration}` : "",
+    entry.status ? `Status: ${entry.status}` : "",
+    Number.isFinite(entry.reelIndex) ? `Reel: ${entry.reelIndex}` : "",
+    Number.isFinite(entry.cplIndex) ? `CPL: ${entry.cplIndex}` : "",
+    Number.isFinite(entry.cplDuration) ? `Duration: ${entry.cplDuration}` : "",
   ].filter(Boolean);
   const uuids = [
     entry.contentUuid ? `Content ${entry.contentUuid}` : "",
@@ -246,7 +246,7 @@ function renderLogDetails(entry) {
 
   return `
     <details class="hall-log-details">
-      <summary>原始事件片段</summary>
+      <summary>Raw event snippet</summary>
       <pre>${escapeHtml(entry.rawXml || entry.detailsXml || "")}</pre>
     </details>
   `;
@@ -280,12 +280,12 @@ function setElementText(id, value) {
 
 function describeConnectivityState(state) {
   if (state === "online") {
-    return "在线";
+    return "Online";
   }
   if (!state || state === "unknown") {
-    return "未知";
+    return "Unknown";
   }
-  return "离线";
+  return "Offline";
 }
 
 function normalizeLogDate(value) {

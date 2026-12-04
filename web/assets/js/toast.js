@@ -7,11 +7,11 @@ const toastState = {
 };
 
 const toastTypes = {
-  success: { icon: "fa-circle-check", title: "操作成功", duration: 2600 },
-  error: { icon: "fa-circle-xmark", title: "操作失败", duration: 5600 },
-  warning: { icon: "fa-triangle-exclamation", title: "请注意", duration: 4200 },
-  info: { icon: "fa-circle-info", title: "提示", duration: 3600 },
-  critical: { icon: "fa-circle-exclamation", title: "紧急通知", duration: 0 },
+  success: { icon: "fa-circle-check", title: "Success", duration: 2600 },
+  error: { icon: "fa-circle-xmark", title: "Operation failed", duration: 5600 },
+  warning: { icon: "fa-triangle-exclamation", title: "Attention", duration: 4200 },
+  info: { icon: "fa-circle-info", title: "Info", duration: 3600 },
+  critical: { icon: "fa-circle-exclamation", title: "Urgent notice", duration: 0 },
 };
 
 export const toast = {
@@ -199,7 +199,7 @@ function createCloseButton(id) {
   const closeButton = document.createElement("button");
   closeButton.className = "app-toast-close";
   closeButton.type = "button";
-  closeButton.setAttribute("aria-label", "关闭提示");
+  closeButton.setAttribute("aria-label", "Close");
   closeButton.innerHTML = '<i class="fas fa-xmark"></i>';
   closeButton.addEventListener("click", () => dismiss(id));
   return closeButton;

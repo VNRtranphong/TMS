@@ -39,7 +39,7 @@ import {
   updateIngestTaskFromStatus,
   updateIngestTaskStatus,
 } from "./ingest-task-store";
-import { getRuntimeService } from "./runtime-service";
+import { ftpCredentialsForHall, getRuntimeService } from "./runtime-service";
 import { readRepositoryCapacity } from "./repository-capacity";
 import { requireSession } from "./session";
 import { readRepositoryConfig } from "./setup-store";
@@ -117,11 +117,11 @@ export async function handleDcpApi(
     const body = await readJsonBody(request);
     const sourceId = typeof body.sourceId === "string" ? body.sourceId : "";
     if (!sourceId || sourceId.startsWith("hall:")) {
-      throw new ApiError(400, "只能移除手动添加的 FTP 来源。");
+      throw new ApiError(400, "Only manually added FTP sources can be removed.");
     }
     const deleted = await deleteExternalFtpSource(sourceId);
     if (!deleted) {
-      throw new ApiError(404, "外部 FTP 来源不存在。");
+      throw new ApiError(404, "External FTP source does not exist.");
     }
     const targetHallId = typeof body.hallId === "string" ? body.hallId : "";
     sendJson(response, 200, { ok: true, sources: await listExternalFtpSources(targetHallId) });
@@ -154,10 +154,10 @@ export async function handleDcpApi(
     const cplUuid = typeof body.cplUuid === "string" ? body.cplUuid.trim() : "";
     const hallId = typeof body.hallId === "string" ? body.hallId.trim() : "";
     if (!cplUuid) {
-      throw new ApiError(400, "请选择要导入的影片版本。");
+      throw new ApiError(400, "Select the film versions to import.");
     }
     if (!hallId) {
-      throw new ApiError(400, "请选择目标影厅。");
+      throw new ApiError(400, "Select a target hall.");
     }
     const source = await resolveExternalFtpSource(body.sourceId, hallId);
 
@@ -171,7 +171,7 @@ export async function handleDcpApi(
     const body = await readJsonBody(request);
     const packageName = typeof body.packageName === "string" ? body.packageName : "";
     if (!packageName.trim()) {
-      throw new ApiError(400, "缺少影片包名称。");
+      throw new ApiError(400, "Missing film package name.");
     }
     const upload = await createDcpUploadSession(packageName);
     sendJson(response, 200, { ok: true, upload });
@@ -182,7 +182,7 @@ export async function handleDcpApi(
     const uploadId = searchParams.get("uploadId") || "";
     const relativePath = searchParams.get("relativePath") || "";
     if (!uploadId || !relativePath) {
-      throw new ApiError(400, "缺少上传会话或文件路径。");
+      throw new ApiError(400, "Missing upload session or file path.");
     }
     await writeDcpUploadFile(uploadId, relativePath, request);
     sendJson(response, 200, { ok: true });
@@ -193,7 +193,7 @@ export async function handleDcpApi(
     const body = await readJsonBody(request);
     const uploadId = typeof body.uploadId === "string" ? body.uploadId : "";
     if (!uploadId) {
-      throw new ApiError(400, "缺少上传会话。");
+      throw new ApiError(400, "Missing upload session.");
     }
     const uploaded = await finishDcpUpload(uploadId);
     await getActivityService().create({
@@ -205,7 +205,7 @@ export async function handleDcpApi(
       objectId: uploaded.id,
       objectName: uploaded.name,
       status: "success",
-      resultMessage: `已上传影片包：${uploaded.name}`,
+      resultMessage: `Uploaded film package: ${uploaded.name}`,
       payload: {
         packageId: uploaded.id,
         relativePath: uploaded.relativePath,
@@ -245,7 +245,7 @@ export async function handleDcpApi(
     const body = await readJsonBody(request);
     const items = normalizeCheckItems(body);
     if (items.length === 0) {
-      throw new ApiError(400, "请至少选择一个影片版本。");
+      throw new ApiError(400, "Select at least one film version.");
     }
 
     const check = await checkDcpImportTargets(items);
@@ -260,10 +260,10 @@ export async function handleDcpApi(
       ? [...new Set(body.hallIds.filter((id: unknown) => typeof id === "string" && id.trim()).map(String))]
       : [];
     if (items.length === 0) {
-      throw new ApiError(400, "请至少选择一个影片版本。");
+      throw new ApiError(400, "Select at least one film version.");
     }
     if (hallIds.length === 0) {
-      throw new ApiError(400, "请选择目标影厅。");
+      throw new ApiError(400, "Select a target hall.");
     }
 
     const result = await importDcpItems(items, hallIds, session);
@@ -308,12 +308,12 @@ async function importDcpItems(
   for (const item of items) {
     const dcpPackage = packageById.get(item.packageId);
     if (!dcpPackage) {
-      failed.push({ packageId: item.packageId, cplUuid: item.cplUuid, error: "未找到指定的影片包。" });
+      failed.push({ packageId: item.packageId, cplUuid: item.cplUuid, error: "Film package not found." });
       continue;
     }
     const cpl = dcpPackage.cpls.find((candidate) => normalizeUuid(candidate.uuid) === normalizeUuid(item.cplUuid));
     if (!cpl) {
-      failed.push({ packageId: dcpPackage.id, cplUuid: item.cplUuid, error: "未找到指定的影片版本。" });
+      failed.push({ packageId: dcpPackage.id, cplUuid: item.cplUuid, error: "Film version not found." });
     }
   }
 
@@ -327,7 +327,7 @@ async function importDcpItems(
         packageId: request.dcpPackage.id,
         cplUuid: request.cpl.uuid,
         hallId: request.hallId,
-        error: error instanceof Error ? error.message : "影片版本导入任务创建失败。",
+        error: error instanceof Error ? error.message : "Failed to create film version import task.",
       });
     }
   }
@@ -339,9 +339,9 @@ async function importDcpItems(
     action: "dcp.ingest.batch",
     objectType: "dcp",
     objectId: items.map((item) => item.cplUuid).join(","),
-    objectName: `批量导入 ${imported.length} 个影片版本`,
+    objectName: `Bulk import ${imported.length} film versions`,
     status: failed.length === 0 ? "success" : imported.length > 0 ? "success" : "error",
-    resultMessage: `成功 ${imported.length}，失败 ${failed.length}`,
+    resultMessage: `Success ${imported.length}, failed ${failed.length}`,
     payload: { imported, failed },
   }).catch(() => undefined);
 
@@ -355,26 +355,26 @@ async function importDcpCpl(
   session: Awaited<ReturnType<typeof requireSession>>,
 ): Promise<{ packageId: string; cplUuid: string; hallId: string; ingestUuid: string; task: IngestTaskRecord | null; reused?: boolean }> {
   if (dcpPackage.status === "error") {
-    throw new ApiError(409, "影片包校验未通过，无法导入。");
+    throw new ApiError(409, "Film package failed validation, cannot import.");
   }
   if (!dcpPackage.assetMapPath) {
-    throw new ApiError(409, "影片包缺少 ASSETMAP，无法导入。");
+    throw new ApiError(409, "Film package is missing ASSETMAP, cannot import.");
   }
   if (!cpl.pklUuid) {
-    throw new ApiError(409, "该影片版本未关联到 PKL，无法导入。");
+    throw new ApiError(409, "This film version is not linked to a PKL, cannot import.");
   }
 
   const runtime = getRuntimeService().getRuntimeRecord(hallId);
   if (!runtime) {
-    throw new ApiError(404, "未找到目标影厅。");
+    throw new ApiError(404, "Target hall not found.");
   }
   if (runtime.snapshot.connectivity?.state !== "online") {
-    throw new ApiError(409, `目标影厅 ${runtime.registration.hallName || hallId} 当前离线，无法导入。`);
+    throw new ApiError(409, `Target hall ${runtime.registration.hallName || hallId} is offline, cannot import.`);
   }
 
   const readiness = await checkHallDcpReadiness(runtime, [cpl], getDcpRequiredBytes([cpl]), { force: true });
   if (!readiness.selectable) {
-    throw new ApiError(409, readiness.reason || `目标影厅 ${runtime.registration.hallName || hallId} 当前不可导入。`);
+    throw new ApiError(409, readiness.reason || `Target hall ${runtime.registration.hallName || hallId} cannot be imported right now.`);
   }
 
   const assetId = `${dcpPackage.id}:${normalizeUuid(cpl.pklUuid)}`;
@@ -393,13 +393,13 @@ async function importDcpCpl(
 
   const ftp = getRepositoryFtpService().getStatus();
   if (ftp.state !== "running") {
-    throw new ApiError(409, "FTP 服务未运行，无法向 GDC 提供影片包文件。");
+    throw new ApiError(409, "FTP service is not running, cannot serve film package files to GDC.");
   }
 
   const repository = await readRepositoryConfig();
   const endpointHost = repository.projectorAccessHost || ftp.passiveHost || (ftp.host !== "0.0.0.0" ? ftp.host : "");
   if (!endpointHost) {
-    throw new ApiError(409, "FTP 服务未配置放映机可访问地址，请先到系统设置中填写“放映机访问地址”。");
+    throw new ApiError(409, "FTP service has no address reachable by projectors; set “Projector access address” in System Settings first.");
   }
 
   const source = `ftp://${endpointHost}:${ftp.port}`;
@@ -412,6 +412,8 @@ async function importDcpCpl(
       path,
       assetUuid: cpl.pklUuid,
       assetType: "PKL",
+      // Named FTP account for Dolby/Barco if configured; GDC keeps its proven anonymous source format.
+      ...ftpCredentialsForHall(hallId, repository),
     });
   } catch (error) {
     await getActivityService().create({
@@ -424,7 +426,7 @@ async function importDcpCpl(
       objectName: cpl.contentTitleText || cpl.annotationText || cpl.fileName,
       hallId,
       status: "error",
-      resultMessage: error instanceof Error ? error.message : "DCP 摄取任务创建失败。",
+      resultMessage: error instanceof Error ? error.message : "DCP Failed to create ingest task.",
       durationMs: Date.now() - startedAt,
       payload: buildDcpActivityPayload(dcpPackage, cpl, { source, path }),
     }).catch(() => undefined);
@@ -455,7 +457,7 @@ async function importDcpCpl(
     objectName: cpl.contentTitleText || cpl.annotationText || cpl.fileName,
     hallId,
     status: "success",
-    resultMessage: "已创建 DCP 内容摄取任务。",
+    resultMessage: "DCP content ingest task created.",
     durationMs: Date.now() - startedAt,
     payload: buildDcpActivityPayload(dcpPackage, cpl, {
       ingestUuid: importResult.ingestUuid,
@@ -487,7 +489,7 @@ async function importExternalDcpCpl(
   const dcpPackage = await inspectExternalDcpPackage(source, packagePath);
   const cpl = dcpPackage.cpls.find((candidate) => normalizeUuid(candidate.uuid) === normalizeUuid(cplUuid));
   if (!cpl) {
-    throw new ApiError(404, "未找到指定的影片版本。");
+    throw new ApiError(404, "Film version not found.");
   }
 
   try {
@@ -502,7 +504,7 @@ async function importExternalDcpCpl(
       objectName: cpl.contentTitleText || cpl.annotationText || dcpPackage.name,
       hallId,
       status: "success",
-      resultMessage: "已创建外部 DCP 导入任务。",
+      resultMessage: "External DCP import task created.",
       payload: { imported, source: buildExternalFtpSourceUri(source), packagePath },
     }).catch(() => undefined);
     return { imported: [imported], failed: [] };
@@ -511,7 +513,7 @@ async function importExternalDcpCpl(
       packageId: dcpPackage.id,
       cplUuid: cpl.uuid,
       hallId,
-      error: error instanceof Error ? error.message : "外部影片版本导入任务创建失败。",
+      error: error instanceof Error ? error.message : "Failed to create external film version import task.",
     };
     await getActivityService().create({
       actorType: "user",
@@ -538,26 +540,26 @@ async function importExternalDcpPackageCpl(
   session: Awaited<ReturnType<typeof requireSession>>,
 ): Promise<{ packageId: string; cplUuid: string; hallId: string; ingestUuid: string; task: IngestTaskRecord | null; reused?: boolean }> {
   if (dcpPackage.status === "error") {
-    throw new ApiError(409, "影片包校验未通过，无法导入。");
+    throw new ApiError(409, "Film package failed validation, cannot import.");
   }
   if (!dcpPackage.assetMapPath) {
-    throw new ApiError(409, "影片包缺少 ASSETMAP，无法导入。");
+    throw new ApiError(409, "Film package is missing ASSETMAP, cannot import.");
   }
   if (!cpl.pklUuid) {
-    throw new ApiError(409, "该影片版本未关联到 PKL，无法导入。");
+    throw new ApiError(409, "This film version is not linked to a PKL, cannot import.");
   }
 
   const runtime = getRuntimeService().getRuntimeRecord(hallId);
   if (!runtime) {
-    throw new ApiError(404, "未找到目标影厅。");
+    throw new ApiError(404, "Target hall not found.");
   }
   if (runtime.snapshot.connectivity?.state !== "online") {
-    throw new ApiError(409, `目标影厅 ${runtime.registration.hallName || hallId} 当前离线，无法导入。`);
+    throw new ApiError(409, `Target hall ${runtime.registration.hallName || hallId} is offline, cannot import.`);
   }
 
   const readiness = await checkHallDcpReadiness(runtime, [cpl], getDcpRequiredBytes([cpl]), { force: true });
   if (!readiness.selectable) {
-    throw new ApiError(409, readiness.reason || `目标影厅 ${runtime.registration.hallName || hallId} 当前不可导入。`);
+    throw new ApiError(409, readiness.reason || `Target hall ${runtime.registration.hallName || hallId} cannot be imported right now.`);
   }
 
   const source = buildExternalFtpSourceUri(sourceConfig);
@@ -597,7 +599,7 @@ async function importExternalDcpPackageCpl(
       objectName: cpl.contentTitleText || cpl.annotationText || dcpPackage.name,
       hallId,
       status: "error",
-      resultMessage: error instanceof Error ? error.message : "外部 DCP 摄取任务创建失败。",
+      resultMessage: error instanceof Error ? error.message : "Failed to create external DCP ingest task.",
       durationMs: Date.now() - startedAt,
       payload: buildDcpActivityPayload(dcpPackage, cpl, { source, path, external: true }),
     }).catch(() => undefined);
@@ -630,7 +632,7 @@ async function importExternalDcpPackageCpl(
     objectName: cpl.contentTitleText || cpl.annotationText || dcpPackage.name,
     hallId,
     status: "success",
-    resultMessage: "已创建外部 DCP 内容摄取任务。",
+    resultMessage: "External DCP content ingest task created.",
     durationMs: Date.now() - startedAt,
     payload: buildDcpActivityPayload(dcpPackage, cpl, {
       external: true,
@@ -672,11 +674,11 @@ async function checkDcpImportTargets(items: readonly { packageId: string; cplUui
   for (const item of items) {
     const dcpPackage = packageById.get(item.packageId);
     if (!dcpPackage) {
-      throw new ApiError(404, "未找到指定的影片包。");
+      throw new ApiError(404, "Film package not found.");
     }
     const cpl = dcpPackage.cpls.find((candidate) => normalizeUuid(candidate.uuid) === normalizeUuid(item.cplUuid));
     if (!cpl) {
-      throw new ApiError(404, "未找到指定的影片版本。");
+      throw new ApiError(404, "Film version not found.");
     }
     selected.push({ dcpPackage, cpl });
   }
@@ -756,7 +758,7 @@ async function checkHallDcpReadiness(
           ...base,
           online: true,
           selectable: false,
-          reason: error instanceof Error ? error.message : "无法读取影厅存储或影片版本列表",
+          reason: error instanceof Error ? error.message : "Unable to read hall storage or film version list",
           existingCplUuids: [],
           missingCplUuids: cpls.map((cpl) => cpl.uuid),
           storage: buildStorageCheck(current, requiredSize, storageOverride),
@@ -770,7 +772,7 @@ async function checkHallDcpReadiness(
       ...base,
       online: false,
       selectable: false,
-      reason: "影厅离线",
+      reason: "Hall offline",
       existingCplUuids: [],
       missingCplUuids: cpls.map((cpl) => cpl.uuid),
       storage: buildStorageCheck(current, requiredSize, storageOverride),
@@ -785,7 +787,7 @@ async function checkHallDcpReadiness(
         ...base,
         online: true,
         selectable: false,
-        reason: error instanceof Error ? error.message : "无法读取影厅影片版本列表",
+        reason: error instanceof Error ? error.message : "Unable to read hall film version list",
         existingCplUuids: [],
         missingCplUuids: cpls.map((cpl) => cpl.uuid),
         storage: buildStorageCheck(current, requiredSize, storageOverride),
@@ -803,7 +805,7 @@ async function checkHallDcpReadiness(
       ...base,
       online: true,
       selectable: false,
-      reason: "影厅已存在该版本",
+      reason: "Hall already has this version",
       existingCplUuids: duplicated,
       missingCplUuids: requestedCplUuids.filter((cplUuid) => !existingSet.has(normalizeUuid(cplUuid))),
       storage,
@@ -815,7 +817,7 @@ async function checkHallDcpReadiness(
       ...base,
       online: true,
       selectable: false,
-      reason: "剩余存储空间不足",
+      reason: "Not enough free storage space",
       existingCplUuids: [],
       missingCplUuids: requestedCplUuids,
       storage,
@@ -826,7 +828,7 @@ async function checkHallDcpReadiness(
       ...base,
       online: true,
       selectable: false,
-      reason: "无法确认剩余存储空间",
+      reason: "Unable to confirm free storage space",
       existingCplUuids: [],
       missingCplUuids: requestedCplUuids,
       storage,
@@ -874,7 +876,7 @@ async function refreshDcpIngestTasks(): Promise<IngestTaskRecord[]> {
 
   for (const task of tasks) {
     if (!isTerminalIngestTaskStatus(task.status) && unreachableHalls.has(task.hallId)) {
-      refreshed.push(await markIngestTaskUnreachable(task, new Error("同影厅前序 GDC 请求失败。")) ?? task);
+      refreshed.push(await markIngestTaskUnreachable(task, new Error("A previous GDC request for the same hall failed.")) ?? task);
       continue;
     }
 
@@ -913,7 +915,7 @@ async function markIngestTaskUnreachable(
 
   return updateIngestTaskStatus(task, "unreachable", {
     remoteStatus: "Unreachable",
-    description: `影厅离线或 GDC 无响应，暂无法确认导入状态。${formatErrorSuffix(error)}`,
+    description: `Hall is offline or GDC is not responding; import status cannot be confirmed yet. ${formatErrorSuffix(error)}`,
   });
 }
 
@@ -940,7 +942,7 @@ async function resolveMissingDcpIngestTask(
       if (cplUuids.some((uuid) => normalizeUuid(uuid) === normalizeUuid(cplUuid))) {
         return updateIngestTaskStatus(task, "complete", {
           remoteStatus: status.status || "Unknown",
-          description: "GDC 已移除摄取任务，设备内已存在对应 CPL。",
+          description: "GDC Ingest task removed; the CPL already exists on the device.",
           transferredSize: status.transferredSize,
           totalSize: status.totalSize,
         });
@@ -953,7 +955,7 @@ async function resolveMissingDcpIngestTask(
 
   return updateIngestTaskStatus(task, "removed", {
     remoteStatus: status.status || "Unknown",
-    description: "GDC 已移除或找不到该摄取任务。",
+    description: "GDC Ingest task removed or not found.",
     transferredSize: status.transferredSize,
     totalSize: status.totalSize,
   });
@@ -965,16 +967,16 @@ async function cancelDcpIngestTask(
 ): Promise<IngestTaskRecord> {
   const task = await readIngestTaskById(taskId);
   if (!task || task.type !== "DCP") {
-    throw new ApiError(404, "未找到指定的 DCP 导入任务。");
+    throw new ApiError(404, "DCP import task not found.");
   }
   if (isTerminalIngestTaskStatus(task.status)) {
-    throw new ApiError(409, "该导入任务已结束，无法取消。");
+    throw new ApiError(409, "This import task has finished and cannot be cancelled.");
   }
 
   await getRuntimeService().cancelIngest(task.hallId, task.ingestUuid);
   const updated = await updateIngestTaskStatus(task, "cancelled", {
     remoteStatus: "Cancelled",
-    description: "用户已从 TMS 取消该摄取任务。",
+    description: "User cancelled this ingest task from TMS.",
   });
 
   await getActivityService().create({
@@ -987,7 +989,7 @@ async function cancelDcpIngestTask(
     objectName: task.assetTitle,
     hallId: task.hallId,
     status: "success",
-    resultMessage: "已取消 DCP 摄取任务。",
+    resultMessage: "DCP ingest task cancelled.",
     payload: {
       taskId: task.id,
       ingestUuid: task.ingestUuid,
@@ -1052,9 +1054,9 @@ function listHallExternalFtpSources(targetHallId = ""): ExternalFtpSourcePayload
       const online = runtime.snapshot.connectivity?.state === "online";
       const hasHost = Boolean(runtime.registration.host);
       const disabledReason = !online
-        ? "离线"
+        ? "Offline"
         : !hasHost
-          ? "未配置 FTP 地址"
+          ? "FTP address not configured"
           : "";
       return {
         id: `hall:${hallId}`,
@@ -1072,14 +1074,14 @@ function listHallExternalFtpSources(targetHallId = ""): ExternalFtpSourcePayload
 async function resolveExternalFtpSource(value: unknown, targetHallId = ""): Promise<ExternalFtpSource> {
   const id = typeof value === "string" ? value.trim() : "";
   if (!id) {
-    throw new ApiError(400, "请选择外部 FTP 来源。");
+    throw new ApiError(400, "Select an external FTP source.");
   }
   if (id.startsWith("hall:")) {
     return readHallExternalFtpSource(id.slice("hall:".length), targetHallId);
   }
   const source = await readExternalFtpSourceById(id);
   if (!source) {
-    throw new ApiError(404, "外部 FTP 来源不存在。");
+    throw new ApiError(404, "External FTP source does not exist.");
   }
   return source;
 }
@@ -1098,13 +1100,13 @@ function readHallExternalFtpSource(hallId: string, targetHallId = ""): ExternalF
   const runtime = getRuntimeService().listRuntimeRecords()
     .find((item) => item.registration.hallId === hallId);
   if (!runtime) {
-    throw new ApiError(404, "外部 FTP 来源不存在。");
+    throw new ApiError(404, "External FTP source does not exist.");
   }
   if (targetHallId && hallId === targetHallId) {
-    throw new ApiError(400, "不能从本机 FTP 导入。");
+    throw new ApiError(400, "Cannot import from the local FTP.");
   }
   if (runtime.snapshot.connectivity?.state !== "online" || !runtime.registration.host) {
-    throw new ApiError(400, "影厅 FTP 来源不可用。");
+    throw new ApiError(400, "Hall FTP source is unavailable.");
   }
   return {
     label: runtime.registration.hallName || runtime.registration.hallId,
@@ -1143,7 +1145,7 @@ function normalizeCheckItems(body: Record<string, unknown>): Array<{ packageId: 
 
 function formatErrorSuffix(error: unknown): string {
   const message = error instanceof Error ? error.message.trim() : "";
-  return message ? `（${message}）` : "";
+  return message ? ` (${message})` : "";
 }
 
 function uniqueIngestRequests(

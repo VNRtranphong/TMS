@@ -161,13 +161,13 @@ function bindHallCplEvents() {
 
 async function refreshHallCplData() {
   if (!hallCplState.hallId) {
-    setStatus("error", "请先从左侧选择一个影厅。");
+    setStatus("error", "Select a hall from the left first.");
     return;
   }
 
   hallCplState.loading = true;
   renderAll();
-  setStatus("info", "正在加载影厅 CPL 信息...");
+  setStatus("info", "Loading hall CPL info...");
 
   try {
     const [hallPayload, dcpPayload] = await Promise.all([
@@ -180,13 +180,13 @@ async function refreshHallCplData() {
     if (hallCplState.hall?.online) {
       const cplPayload = await apiPost(`/api/runtime/halls/${encodeURIComponent(hallCplState.hallId)}/cpls`, {});
       hallCplState.deviceCpls = Array.isArray(cplPayload.cpls) ? cplPayload.cpls : [];
-      setStatus("success", `已加载 ${hallCplState.deviceCpls.length} 个设备内 CPL。`);
+      setStatus("success", `Loaded ${hallCplState.deviceCpls.length} CPLs on device.`);
     } else {
       hallCplState.deviceCpls = [];
       setStatus("warning", getHallOfflineMessage("cpl"));
     }
   } catch (error) {
-    setStatus("error", getHallStatusErrorMessage(error, "加载影厅 CPL 失败。"), { toast: true });
+    setStatus("error", getHallStatusErrorMessage(error, "Failed to load hall CPLs."), { toast: true });
   } finally {
     hallCplState.loading = false;
     pruneSelectedRepositoryKeys();
@@ -230,14 +230,14 @@ async function importSelectedRepositoryCpls() {
 async function importRepositoryCpls(items, button = null) {
   const importable = items.filter((item) => !getRepositoryCplStatus(item).importDisabled);
   if (importable.length === 0) {
-    setStatus("warning", "请先选择可导入的 CPL。", { toast: true });
+    setStatus("warning", "Select importable CPLs first.", { toast: true });
     return;
   }
 
   if (button) {
     button.disabled = true;
   }
-  setStatus("info", `正在为 ${importable.length} 个 CPL 创建导入任务...`);
+  setStatus("info", `Creating for ${importable.length} CPLs...`);
 
   try {
     const payload = await apiPost("/api/dcp/ingest", {
@@ -252,15 +252,15 @@ async function importRepositoryCpls(items, button = null) {
     const imported = Array.isArray(payload.imported) ? payload.imported.length : 0;
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     if (failed.length > 0) {
-      setStatus("warning", `已创建 ${imported} 个导入任务，${failed.length} 个失败。${failed[0]?.error || ""}`, { toast: true });
+      setStatus("warning", `Created ${imported} import tasks, ${failed.length} failed. ${failed[0]?.error || ""}`, { toast: true });
     } else {
-      setStatus("success", `已创建 ${imported} 个 CPL 导入任务。`, { toast: true });
+      setStatus("success", `Created ${imported} CPL import tasks.`, { toast: true });
     }
     renderAll();
     syncTaskPolling();
     closeRepositoryModal();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "导入 CPL 失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to import CPL.", { toast: true });
     await refreshHallCplData().catch(() => undefined);
   } finally {
     if (button) {
@@ -281,13 +281,13 @@ function renderAll() {
 }
 
 function renderHallSummary() {
-  const hallName = hallCplState.hall?.hallName || hallCplState.hallId || "当前影厅";
+  const hallName = hallCplState.hall?.hallName || hallCplState.hallId || "Current hall";
   setText("hall-name", hallName);
   const badge = document.getElementById("hallCplOnlineBadge");
   if (badge) {
     const online = hallCplState.hall?.online === true;
     badge.className = `badge ${online ? "badge-success" : "badge-warning"}`;
-    badge.textContent = online ? "设备在线" : "设备离线";
+    badge.textContent = online ? "Device online" : "Device offline";
   }
 }
 
@@ -301,7 +301,7 @@ function renderDeviceTable() {
   const table = document.getElementById("hallCplDeviceTable");
   if (!table) return;
   if (hallCplState.loading) {
-    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">正在加载设备内 CPL...</td></tr>';
+    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">Loading on-device CPL...</td></tr>';
     return;
   }
   if (!hallCplState.hall?.online) {
@@ -309,7 +309,7 @@ function renderDeviceTable() {
     return;
   }
   if (hallCplState.deviceCpls.length === 0) {
-    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">设备内暂无 CPL。</td></tr>';
+    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">No CPLs on the device.</td></tr>';
     return;
   }
 
@@ -332,43 +332,43 @@ function renderDeviceTable() {
             <div class="collapse-content hall-cpl-mobile-card-content">
               <dl>
                 <div>
-                  <dt>类型</dt>
+                  <dt>Type</dt>
                   <dd>${escapeHtml(contentKind)}</dd>
                 </div>
                 <div>
-                  <dt>规格</dt>
+                  <dt>Spec</dt>
                   <dd><div class="flex flex-wrap gap-1">${renderBadges(specs)}</div></dd>
                 </div>
                 <div>
-                  <dt>时长</dt>
+                  <dt>Duration</dt>
                   <dd>${escapeHtml(duration)}</dd>
                 </div>
                 <div>
-                  <dt>导入时间</dt>
+                  <dt>Imported at</dt>
                   <dd>${formatDateTime(cpl.ingestDateTime)}</dd>
                 </div>
               </dl>
               <div class="hall-cpl-mobile-card-actions">
                 <button class="btn btn-sm btn-error btn-outline" data-hall-cpl-delete-device="${escapeHtml(cplUuid)}">
                   <i class="fas fa-trash"></i>
-                  删除
+                  Delete
                 </button>
               </div>
             </div>
           </details>
         </td>
-        <td data-label="影片版本">
+        <td data-label="Film version">
           <div class="font-medium">${escapeHtml(title)}</div>
         </td>
-        <td data-label="类型">${escapeHtml(contentKind)}</td>
-        <td data-label="规格">
+        <td data-label="Type">${escapeHtml(contentKind)}</td>
+        <td data-label="Spec">
           <div class="flex flex-wrap gap-1">
             ${renderBadges(specs)}
           </div>
         </td>
-        <td data-label="时长">${escapeHtml(duration)}</td>
-        <td data-label="导入时间">${formatDateTime(cpl.ingestDateTime)}</td>
-        <td data-label="操作" class="text-right">
+        <td data-label="Duration">${escapeHtml(duration)}</td>
+        <td data-label="Imported at">${formatDateTime(cpl.ingestDateTime)}</td>
+        <td data-label="Actions" class="text-right">
           <button class="btn btn-sm btn-error btn-outline" data-hall-cpl-delete-device="${escapeHtml(cplUuid)}">
             <i class="fas fa-trash"></i>
           </button>
@@ -381,23 +381,23 @@ function renderDeviceTable() {
 async function deleteDeviceCpl(cplUuid, button = null) {
   const cpl = hallCplState.deviceCpls.find((item) => (item.cplUuid || item.uuid) === cplUuid);
   const title = cpl ? getCplTitle(cpl) : cplUuid;
-  if (!cplUuid || !confirm(`确定要从当前影厅删除 "${title}" 吗？此操作不可撤销。`)) {
+  if (!cplUuid || !confirm(`Delete from this hall "${title}" ? This cannot be undone.`)) {
     return;
   }
 
   if (button) {
     button.disabled = true;
   }
-  setStatus("info", `正在删除 ${title}...`);
+  setStatus("info", `Deleting ${title}...`);
   try {
     await apiPost(
       `/api/runtime/halls/${encodeURIComponent(hallCplState.hallId)}/cpls/${encodeURIComponent(cplUuid)}/delete`,
       { title },
     );
-    setStatus("success", `已删除 ${title}。`, { toast: true });
+    setStatus("success", `Deleted ${title}.`, { toast: true });
     await refreshHallCplData();
   } catch (error) {
-    setStatus("error", errorMessage(error, "删除设备内 CPL 失败。"), { toast: true });
+    setStatus("error", errorMessage(error, "Failed to delete CPL on device."), { toast: true });
     if (button) {
       button.disabled = false;
     }
@@ -408,11 +408,11 @@ function renderRepositoryTable() {
   const table = document.getElementById("hallCplRepositoryTable");
   if (!table) return;
   if (hallCplState.loading) {
-    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">正在加载存储库 CPL...</td></tr>';
+    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">Loading repository CPL...</td></tr>';
     return;
   }
   if (hallCplState.repositoryCpls.length === 0) {
-    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">存储库中暂无可识别的 CPL。</td></tr>';
+    table.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">No recognizable CPLs in the repository.</td></tr>';
     renderRepositoryActions();
     return;
   }
@@ -447,11 +447,11 @@ function renderRepositoryTable() {
             <div class="collapse-content hall-cpl-mobile-card-content">
               <dl>
                 <div>
-                  <dt>影片包</dt>
+                  <dt>Film package</dt>
                   <dd>${escapeHtml(cpl.packageName || "-")}</dd>
                 </div>
                 <div>
-                  <dt>信息</dt>
+                  <dt>Info</dt>
                   <dd>
                     <div class="flex flex-wrap gap-1">
                       ${display.badges.map((badge) => `<span class="badge badge-ghost badge-sm">${escapeHtml(badge)}</span>`).join("")}
@@ -461,7 +461,7 @@ function renderRepositoryTable() {
                 </div>
                 ${status.message ? `
                   <div>
-                    <dt>状态说明</dt>
+                    <dt>Status details</dt>
                     <dd>${escapeHtml(status.message)}</dd>
                   </div>
                 ` : ""}
@@ -469,13 +469,13 @@ function renderRepositoryTable() {
               <div class="hall-cpl-mobile-card-actions">
                 <button class="btn btn-sm btn-primary" data-hall-cpl-import="${escapeHtml(key)}" ${status.importDisabled ? "disabled" : ""}>
                   <i class="fas fa-download"></i>
-                  导入
+                  Import
                 </button>
               </div>
             </div>
           </details>
         </td>
-        <td data-label="选择">
+        <td data-label="Select">
           <input
             type="checkbox"
             class="checkbox checkbox-sm"
@@ -484,27 +484,27 @@ function renderRepositoryTable() {
             ${status.importDisabled ? "disabled" : ""}
           >
         </td>
-        <td data-label="影片版本">
+        <td data-label="Film version">
           <div class="font-medium">${escapeHtml(display.movieName)}</div>
           <div class="text-xs text-base-content/65">${escapeHtml(display.version)}</div>
         </td>
-        <td data-label="影片包">
+        <td data-label="Film package">
           <div class="font-medium">${escapeHtml(cpl.packageName || "-")}</div>
         </td>
-        <td data-label="信息">
+        <td data-label="Info">
           <div class="flex flex-wrap gap-1">
             ${display.badges.map((badge) => `<span class="badge badge-ghost badge-sm">${escapeHtml(badge)}</span>`).join("")}
           </div>
           <div class="mt-1 text-xs text-base-content/55">${escapeHtml(duration)}</div>
         </td>
-        <td data-label="状态">
+        <td data-label="Status">
           <span class="badge ${status.className}">${status.label}</span>
           ${status.message ? `<div class="mt-1 max-w-52 text-xs text-base-content/55">${escapeHtml(status.message)}</div>` : ""}
         </td>
-        <td data-label="操作">
+        <td data-label="Actions">
           <button class="btn btn-sm btn-primary" data-hall-cpl-import="${escapeHtml(key)}" ${status.importDisabled ? "disabled" : ""}>
             <i class="fas fa-download"></i>
-            导入
+            Import
           </button>
         </td>
       </tr>
@@ -517,7 +517,7 @@ function renderTaskTable() {
   const table = document.getElementById("hallCplTaskTable");
   if (!table) return;
   if (hallCplState.tasks.length === 0) {
-    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">暂无 CPL 导入任务。</td></tr>';
+    table.innerHTML = '<tr><td colspan="5" class="text-center text-base-content/60">No CPL import tasks.</td></tr>';
     return;
   }
 
@@ -542,22 +542,22 @@ function renderTaskTable() {
               <dl>
                 ${subtitle ? `
                   <div>
-                    <dt>内容</dt>
+                    <dt>Content</dt>
                     <dd>${escapeHtml(subtitle)}</dd>
                   </div>
                 ` : ""}
                 ${task.description ? `
                   <div>
-                    <dt>状态说明</dt>
+                    <dt>Status details</dt>
                     <dd>${escapeHtml(task.description)}</dd>
                   </div>
                 ` : ""}
                 <div>
-                  <dt>进度</dt>
+                  <dt>Progress</dt>
                   <dd>${progress}</dd>
                 </div>
                 <div>
-                  <dt>更新时间</dt>
+                  <dt>Updated at</dt>
                   <dd>${formatDateTime(task.updatedAt || task.createdAt)}</dd>
                 </div>
               </dl>
@@ -566,29 +566,29 @@ function renderTaskTable() {
                 ${canCancel
                   ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-hall-cpl-task-cancel="${escapeHtml(task.id || "")}">
                       <i class="fas fa-ban"></i>
-                      取消
+                      Cancel
                     </button>`
                   : '<span class="text-sm text-base-content/45">-</span>'}
               </div>
             </div>
           </details>
         </td>
-        <td data-label="影片版本">
+        <td data-label="Film version">
           <div class="font-medium">${escapeHtml(title)}</div>
           ${subtitle ? `<div class="text-xs text-base-content/55">${escapeHtml(subtitle)}</div>` : ""}
           ${formatTaskError(task)}
         </td>
-        <td data-label="状态">
+        <td data-label="Status">
           <span class="badge ${status.className}">${status.label}</span>
           ${task.description ? `<div class="mt-1 text-xs text-base-content/60">${escapeHtml(task.description)}</div>` : ""}
         </td>
-        <td data-label="进度">${progress}</td>
-        <td data-label="更新时间">${formatDateTime(task.updatedAt || task.createdAt)}</td>
-        <td data-label="操作">
+        <td data-label="Progress">${progress}</td>
+        <td data-label="Updated at">${formatDateTime(task.updatedAt || task.createdAt)}</td>
+        <td data-label="Actions">
           ${canCancel
             ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-hall-cpl-task-cancel="${escapeHtml(task.id || "")}">
                 <i class="fas fa-ban"></i>
-                取消
+                Cancel
               </button>`
             : '<span class="text-sm text-base-content/45">-</span>'}
         </td>
@@ -606,16 +606,16 @@ function renderModalSummaries() {
 
   if (repositorySummary) {
     repositorySummary.textContent = hallCplState.repositoryCpls.length === 0
-      ? "存储库中暂无可导入的 CPL"
-      : `${hallCplState.repositoryCpls.length} 个存储库 CPL，${importableCount} 个可导入当前影厅`;
+      ? "No importable items in the repository CPL"
+      : `${hallCplState.repositoryCpls.length} repository CPLs, ${importableCount} importable to this hall`;
   }
   if (repositorySelection) {
-    repositorySelection.textContent = `已选 ${selectedCount} 项`;
+    repositorySelection.textContent = `Selected ${selectedCount} items`;
   }
   if (taskSummary) {
     taskSummary.textContent = hallCplState.tasks.length === 0
-      ? "当前影厅暂无 CPL 导入任务"
-      : `当前影厅共有 ${hallCplState.tasks.length} 条 CPL 导入任务`;
+      ? "No CPL import tasks for this hall"
+      : `This hall has ${hallCplState.tasks.length} CPL import tasks`;
   }
 }
 
@@ -653,7 +653,7 @@ function renderExternalModal() {
   if (sourceSelect) {
     const hasSelectedSource = sources.some((source) => source.id === state.selectedSourceId && isExternalFtpSourceSelectable(source));
     sourceSelect.innerHTML = `
-      <option value="" ${hasSelectedSource ? "" : "selected"} disabled>请选择 FTP 来源</option>
+      <option value="" ${hasSelectedSource ? "" : "selected"} disabled>Select an FTP source</option>
       ${sources.map((source) => `
         <option
           value="${escapeHtml(source.id)}"
@@ -672,7 +672,7 @@ function renderExternalModal() {
     const source = getSelectedExternalFtpSource();
     summary.textContent = source
       ? `${formatExternalFtpLabel(source)}${source.rootPath ? ` / ${source.rootPath}` : ""}`
-      : "选择外部 FTP 中的 DCP 包";
+      : "Select a DCP package on the external FTP";
   }
 
   const pathNode = document.getElementById("hallCplExternalPath");
@@ -689,7 +689,7 @@ function renderExternalTree() {
   if (!tree) return;
   const state = hallCplState.externalFtp;
   if (state.loadingEntries) {
-    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">正在读取 FTP 根目录...</div>';
+    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">Reading FTP root directory...</div>';
     return;
   }
   if (state.error && !state.loadingPackage) {
@@ -697,16 +697,16 @@ function renderExternalTree() {
     return;
   }
   if (!state.selectedSourceId) {
-    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">请选择可用 FTP 来源。</div>';
+    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">Select an available FTP source.</div>';
     return;
   }
   const source = getSelectedExternalFtpSource();
   if (!isExternalFtpSourceSelectable(source)) {
-    tree.innerHTML = `<div class="py-8 text-center text-base-content/60">${escapeHtml(source?.disabledReason || "该 FTP 来源不可用。")}</div>`;
+    tree.innerHTML = `<div class="py-8 text-center text-base-content/60">${escapeHtml(source?.disabledReason || "This FTP source is unavailable.")}</div>`;
     return;
   }
   if (state.rootEntries.length === 0) {
-    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">根目录为空。</div>';
+    tree.innerHTML = '<div class="py-8 text-center text-base-content/60">Root directory is empty.</div>';
     return;
   }
 
@@ -733,7 +733,7 @@ function renderExternalTreeNode(entry, depth) {
     ? `<div>${node.children.map((child) => renderExternalTreeNode(child, depth + 1)).join("")}</div>`
     : "";
   const empty = node.expanded && node.loaded && node.children.length === 0 && !node.isDcp
-    ? `<div class="py-1 text-xs text-base-content/45" style="padding-left:${(depth + 1) * 18 + 28}px">空目录</div>`
+    ? `<div class="py-1 text-xs text-base-content/45" style="padding-left:${(depth + 1) * 18 + 28}px">Empty folder</div>`
     : "";
   const error = node.error
     ? `<div class="py-1 text-xs text-error" style="padding-left:${depth * 18 + 28}px">${escapeHtml(node.error)}</div>`
@@ -764,28 +764,28 @@ function renderExternalCplTable() {
   const state = hallCplState.externalFtp;
   const meta = document.getElementById("hallCplExternalPackageMeta");
   if (state.loadingPackage) {
-    list.innerHTML = '<div class="py-8 text-center text-base-content/60">正在解析 DCP 包...</div>';
-    if (meta) meta.textContent = state.selectedPackagePath ? `/${state.selectedPackagePath}` : "正在解析 DCP 包...";
+    list.innerHTML = '<div class="py-8 text-center text-base-content/60">Parsing DCP package...</div>';
+    if (meta) meta.textContent = state.selectedPackagePath ? `/${state.selectedPackagePath}` : "Parsing DCP package...";
     return;
   }
   if (state.error && state.selectedPackagePath) {
     list.innerHTML = `<div class="py-8 text-center text-error">${escapeHtml(state.error)}</div>`;
-    if (meta) meta.textContent = state.selectedPackagePath ? `/${state.selectedPackagePath}` : "读取失败";
+    if (meta) meta.textContent = state.selectedPackagePath ? `/${state.selectedPackagePath}` : "Read failed";
     return;
   }
   const dcpPackage = state.package;
   if (!dcpPackage) {
-    list.innerHTML = '<div class="py-8 text-center text-base-content/60">读取 DCP 包后显示版本。</div>';
-    if (meta) meta.textContent = "尚未选择 DCP 包。";
+    list.innerHTML = '<div class="py-8 text-center text-base-content/60">Versions appear after the DCP package is read.</div>';
+    if (meta) meta.textContent = "No DCP package selected yet.";
     return;
   }
 
   const cpls = Array.isArray(dcpPackage.cpls) ? dcpPackage.cpls : [];
   if (meta) {
-    meta.textContent = `${dcpPackage.name || "DCP 包"} · ${cpls.length} 个版本 · ${formatBytes(dcpPackage.size)}`;
+    meta.textContent = `${dcpPackage.name || "DCP Package"} · ${cpls.length} versions · ${formatBytes(dcpPackage.size)}`;
   }
   if (cpls.length === 0) {
-    list.innerHTML = '<div class="py-8 text-center text-base-content/60">未识别到可导入版本。</div>';
+    list.innerHTML = '<div class="py-8 text-center text-base-content/60">No importable versions found.</div>';
     return;
   }
 
@@ -829,7 +829,7 @@ function renderExternalActions() {
   const confirm = document.getElementById("hallCplExternalConfirm");
   const selectedCpl = getSelectedExternalCpl();
   if (selection) {
-    selection.textContent = selectedCpl ? getCplTitle(selectedCpl) : "未选择版本";
+    selection.textContent = selectedCpl ? getCplTitle(selectedCpl) : "No version selected";
   }
   if (confirm) {
     confirm.disabled = !selectedCpl || state.submitting || state.loadingPackage || hallCplState.hall?.online !== true;
@@ -942,7 +942,7 @@ async function loadExternalSources() {
       resetExternalTree();
     }
   } catch (error) {
-    hallCplState.externalFtp.error = error instanceof Error ? error.message : "加载外部 FTP 来源失败。";
+    hallCplState.externalFtp.error = error instanceof Error ? error.message : "Failed to load external FTP sources.";
   } finally {
     hallCplState.externalFtp.loadingSources = false;
     renderExternalModal();
@@ -1028,7 +1028,7 @@ async function loadExternalDirectory(path, options = {}) {
       }
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "读取外部 FTP 目录失败。";
+    const message = error instanceof Error ? error.message : "Failed to read external FTP directory.";
     if (node) {
       node.error = message;
     } else {
@@ -1066,7 +1066,7 @@ async function inspectExternalPackage(path) {
     });
     hallCplState.externalFtp.package = payload.package || null;
   } catch (error) {
-    hallCplState.externalFtp.error = error instanceof Error ? error.message : "读取 DCP 包失败。";
+    hallCplState.externalFtp.error = error instanceof Error ? error.message : "Failed to read DCP package.";
   } finally {
     hallCplState.externalFtp.loadingPackage = false;
     renderExternalModal();
@@ -1078,7 +1078,7 @@ async function importExternalCpl(button) {
   const cplUuid = hallCplState.externalFtp.selectedCplUuid;
   const path = hallCplState.externalFtp.selectedPackagePath;
   if (!isExternalFtpSourceSelectable(source) || !path || !cplUuid) {
-    setStatus("warning", "请选择外部 DCP 包和影片版本。", { toast: true });
+    setStatus("warning", "Select an external DCP package and film version.", { toast: true });
     return;
   }
 
@@ -1099,15 +1099,15 @@ async function importExternalCpl(button) {
     const imported = Array.isArray(payload.imported) ? payload.imported.length : 0;
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     if (failed.length > 0) {
-      setStatus("warning", `外部导入任务创建失败。${failed[0]?.error || ""}`, { toast: true });
+      setStatus("warning", `Failed to create external import task. ${failed[0]?.error || ""}`, { toast: true });
     } else {
-      setStatus("success", `已创建 ${imported} 个外部 DCP 导入任务。`, { toast: true });
+      setStatus("success", `Created ${imported} external DCP import tasks.`, { toast: true });
       closeExternalModal();
     }
     renderAll();
     syncTaskPolling();
   } catch (error) {
-    setStatus("error", error instanceof Error ? error.message : "创建外部导入任务失败。", { toast: true });
+    setStatus("error", error instanceof Error ? error.message : "Failed to create external import task.", { toast: true });
   } finally {
     hallCplState.externalFtp.submitting = false;
     if (button instanceof HTMLButtonElement) {
@@ -1142,11 +1142,11 @@ async function addCustomExternalFtpSource() {
   const username = document.getElementById("hallCplExternalUser")?.value?.trim() || "";
   const password = document.getElementById("hallCplExternalPassword")?.value || "";
   if (!host) {
-    setExternalAddError("请输入 FTP 主机地址。");
+    setExternalAddError("Enter the FTP host address.");
     return;
   }
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    setExternalAddError("FTP 端口无效。");
+    setExternalAddError("FTP Invalid port.");
     return;
   }
 
@@ -1171,7 +1171,7 @@ async function addCustomExternalFtpSource() {
     renderExternalModal();
     void loadExternalRootDirectory({ force: true });
   } catch (error) {
-    setExternalAddError(error instanceof Error ? error.message : "添加外部 FTP 来源失败。");
+    setExternalAddError(error instanceof Error ? error.message : "Failed to add external FTP source.");
   }
 }
 
@@ -1197,7 +1197,7 @@ async function removeSelectedCustomExternalFtpSource() {
       void loadExternalRootDirectory({ force: true });
     }
   } catch (error) {
-    hallCplState.externalFtp.error = error instanceof Error ? error.message : "移除外部 FTP 来源失败。";
+    hallCplState.externalFtp.error = error instanceof Error ? error.message : "Failed to remove external FTP source.";
     renderExternalModal();
   }
 }
@@ -1209,34 +1209,34 @@ function getExternalCplStatus(cpl, dcpPackage) {
     return { label: taskStatus.label, className: taskStatus.className, importDisabled: true, message: "" };
   }
   if (hallCplState.hall?.online !== true) {
-    return { label: "设备离线", className: "badge-warning", importDisabled: true, message: "" };
+    return { label: "Device offline", className: "badge-warning", importDisabled: true, message: "" };
   }
   if (isDeviceCplPresent(cpl.cplUuid || cpl.uuid)) {
-    return { label: "已在影厅内", className: "badge-info", importDisabled: true, message: "" };
+    return { label: "In hall", className: "badge-info", importDisabled: true, message: "" };
   }
   if (dcpPackage?.status === "error") {
     return {
-      label: "异常",
+      label: "Error",
       className: "badge-error",
       importDisabled: true,
-      message: (dcpPackage.validationMessages || []).join("；") || "影片包校验未通过。",
+      message: (dcpPackage.validationMessages || []).join(";") || "Film package failed validation.",
     };
   }
   if (!cpl.assetMapPath && !dcpPackage?.assetMapPath) {
-    return { label: "不可导入", className: "badge-error", importDisabled: true, message: "缺少 ASSETMAP。" };
+    return { label: "Not importable", className: "badge-error", importDisabled: true, message: "Missing ASSETMAP." };
   }
   if (!cpl.pklUuid) {
-    return { label: "不可导入", className: "badge-error", importDisabled: true, message: "未关联 PKL。" };
+    return { label: "Not importable", className: "badge-error", importDisabled: true, message: "Not linked to a PKL." };
   }
   if (dcpPackage?.status === "warning") {
     return {
-      label: "有警告",
+      label: "Has warnings",
       className: "badge-warning",
       importDisabled: false,
-      message: (dcpPackage.validationMessages || []).join("；"),
+      message: (dcpPackage.validationMessages || []).join(";"),
     };
   }
-  return { label: "可导入", className: "badge-success", importDisabled: false, message: "" };
+  return { label: "Importable", className: "badge-success", importDisabled: false, message: "" };
 }
 
 function getRepositoryCplStatus(cpl) {
@@ -1246,31 +1246,31 @@ function getRepositoryCplStatus(cpl) {
     return { label: taskStatus.label, className: taskStatus.className, importDisabled: true, message: "" };
   }
   if (hallCplState.hall?.online !== true) {
-    return { label: "设备离线", className: "badge-warning", importDisabled: true, message: "" };
+    return { label: "Device offline", className: "badge-warning", importDisabled: true, message: "" };
   }
   if (isDeviceCplPresent(cpl.cplUuid || cpl.uuid)) {
-    return { label: "已在影厅内", className: "badge-info", importDisabled: true, message: "" };
+    return { label: "In hall", className: "badge-info", importDisabled: true, message: "" };
   }
   if (cpl.packageStatus === "error") {
     return {
-      label: "异常",
+      label: "Error",
       className: "badge-error",
       importDisabled: true,
-      message: (cpl.packageValidationMessages || []).join("；") || "影片包校验未通过。",
+      message: (cpl.packageValidationMessages || []).join(";") || "Film package failed validation.",
     };
   }
   if (!cpl.assetMapPath || !cpl.pklUuid) {
-    return { label: "不可导入", className: "badge-error", importDisabled: true, message: "缺少 ASSETMAP 或 PKL 关联。" };
+    return { label: "Not importable", className: "badge-error", importDisabled: true, message: "Missing ASSETMAP or PKL link." };
   }
   if (cpl.packageStatus === "warning") {
     return {
-      label: "有警告",
+      label: "Has warnings",
       className: "badge-warning",
       importDisabled: false,
-      message: (cpl.packageValidationMessages || []).join("；"),
+      message: (cpl.packageValidationMessages || []).join(";"),
     };
   }
-  return { label: "可导入", className: "badge-success", importDisabled: false, message: "" };
+  return { label: "Importable", className: "badge-success", importDisabled: false, message: "" };
 }
 
 function getImportableRepositoryCpls() {
@@ -1378,8 +1378,8 @@ function isExternalFtpSourceSelectable(source) {
 }
 
 function formatExternalFtpLabel(source) {
-  const label = source.label || source.id || "外部 FTP";
-  return source.disabledReason ? `${label}（${source.disabledReason}）` : label;
+  const label = source.label || source.id || "External FTP";
+  return source.disabledReason ? `${label} (${source.disabledReason})` : label;
 }
 
 function getSelectedExternalCpl() {
@@ -1455,15 +1455,15 @@ function renderTaskRefreshViews() {
 
 function getTaskStatus(task) {
   const status = String(task.status || "").toLowerCase();
-  if (status === "complete") return { label: "已完成", className: "badge-success" };
-  if (status === "failed") return { label: "失败", className: "badge-error" };
-  if (status === "cancelled" || status === "canceled") return { label: "已取消", className: "badge-neutral" };
-  if (status === "removed") return { label: "已移除", className: "badge-neutral" };
-  if (status === "paused") return { label: "已暂停", className: "badge-warning" };
-  if (status === "unreachable") return { label: "设备离线", className: "badge-warning" };
-  if (status === "running") return { label: "摄取中", className: "badge-warning" };
-  if (status === "queued" || status === "accepted") return { label: "排队中", className: "badge-info" };
-  return { label: "等待确认", className: "badge-ghost" };
+  if (status === "complete") return { label: "Completed", className: "badge-success" };
+  if (status === "failed") return { label: "Failed", className: "badge-error" };
+  if (status === "cancelled" || status === "canceled") return { label: "Cancelled", className: "badge-neutral" };
+  if (status === "removed") return { label: "Removed", className: "badge-neutral" };
+  if (status === "paused") return { label: "Paused", className: "badge-warning" };
+  if (status === "unreachable") return { label: "Device offline", className: "badge-warning" };
+  if (status === "running") return { label: "Ingesting", className: "badge-warning" };
+  if (status === "queued" || status === "accepted") return { label: "Queued", className: "badge-info" };
+  return { label: "Awaiting confirmation", className: "badge-ghost" };
 }
 
 async function cancelCplTask(taskId, button) {
@@ -1479,11 +1479,11 @@ async function cancelCplTask(taskId, button) {
     if (Array.isArray(payload.tasks)) {
       applyTaskPayload(payload.tasks);
     }
-    setStatus("success", "已取消 CPL 导入任务。", { toast: true });
+    setStatus("success", "CPL import task cancelled.", { toast: true });
     renderAll();
     syncTaskPolling();
   } catch (error) {
-    setStatus("error", errorMessage(error, "取消 CPL 导入任务失败。"), { toast: true });
+    setStatus("error", errorMessage(error, "Failed to cancel CPL import task."), { toast: true });
   } finally {
     if (button instanceof HTMLButtonElement) {
       button.disabled = false;
@@ -1511,17 +1511,17 @@ function formatTaskProgress(task) {
       </div>
     `;
   }
-  return '<span class="text-sm text-base-content/60">等待 GDC 更新</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
 }
 
 function formatTaskError(task) {
   const errors = Array.isArray(task.errorList) ? task.errorList : [];
-  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join("；");
+  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join(";");
   return text ? `<div class="text-xs text-error mt-1">${escapeHtml(text)}</div>` : "";
 }
 
 function getCplTitle(cpl) {
-  return cpl.contentTitleText || cpl.annotationText || cpl.fileName || "未命名 CPL";
+  return cpl.contentTitleText || cpl.annotationText || cpl.fileName || "Untitled CPL";
 }
 
 function getCplDisplayParts(cpl) {
@@ -1609,7 +1609,7 @@ function getTaskTitle(task) {
   return task.assetTitle
     || task.metadata?.cplTitle
     || task.metadata?.packageName
-    || "CPL 导入任务";
+    || "CPL Import tasks";
 }
 
 function getTaskSubtitle(task, title) {
@@ -1625,13 +1625,13 @@ function formatDuration(seconds, frames) {
     const rest = total % 60;
     return `${minutes}:${String(rest).padStart(2, "0")}`;
   }
-  return Number.isFinite(Number(frames)) ? `${frames} 帧` : "-";
+  return Number.isFinite(Number(frames)) ? `${frames} frames` : "-";
 }
 
 function formatDateTime(value) {
   const date = new Date(value || "");
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -1677,7 +1677,7 @@ function errorMessage(error, fallback) {
 }
 
 function compareText(left, right) {
-  return String(left || "").localeCompare(String(right || ""), "zh-CN", { numeric: true, sensitivity: "base" });
+  return String(left || "").localeCompare(String(right || ""), "en", { numeric: true, sensitivity: "base" });
 }
 
 function escapeHtml(value) {

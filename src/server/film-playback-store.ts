@@ -217,7 +217,7 @@ export async function createFilmPlaybackRule(input: FilmPlaybackRuleInput): Prom
 
     const rule = await readFilmPlaybackRuleById(connection, id);
     if (!rule) {
-      throw new Error("影片放映模板创建失败。");
+      throw new Error("Failed to create film show template.");
     }
     return rule;
   } finally {
@@ -228,7 +228,7 @@ export async function createFilmPlaybackRule(input: FilmPlaybackRuleInput): Prom
 export async function updateFilmPlaybackRule(id: string, input: FilmPlaybackRuleInput): Promise<FilmPlaybackRule> {
   const normalizedId = id.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少规则 ID。");
+    throw new ApiError(400, "Missing rule ID.");
   }
 
   const normalized = normalizeRuleInput(input);
@@ -236,7 +236,7 @@ export async function updateFilmPlaybackRule(id: string, input: FilmPlaybackRule
   try {
     const existing = await readFilmPlaybackRuleById(connection, normalizedId);
     if (!existing) {
-      throw new ApiError(404, "未找到指定的放映模板。");
+      throw new ApiError(404, "Show template not found.");
     }
 
     await assertNoHallConflict(connection, normalized.filmCd, normalized.hallIds, normalizedId);
@@ -273,7 +273,7 @@ export async function updateFilmPlaybackRule(id: string, input: FilmPlaybackRule
 
     const updated = await readFilmPlaybackRuleById(connection, normalizedId);
     if (!updated) {
-      throw new ApiError(404, "未找到指定的放映模板。");
+      throw new ApiError(404, "Show template not found.");
     }
     return updated;
   } finally {
@@ -284,14 +284,14 @@ export async function updateFilmPlaybackRule(id: string, input: FilmPlaybackRule
 export async function deleteFilmPlaybackRule(id: string): Promise<FilmPlaybackRule> {
   const normalizedId = id.trim();
   if (!normalizedId) {
-    throw new ApiError(400, "缺少规则 ID。");
+    throw new ApiError(400, "Missing rule ID.");
   }
 
   const connection = await openFilmPlaybackConnection();
   try {
     const existing = await readFilmPlaybackRuleById(connection, normalizedId);
     if (!existing) {
-      throw new ApiError(404, "未找到指定的放映模板。");
+      throw new ApiError(404, "Show template not found.");
     }
 
     await connection.execute("DELETE FROM tms_film_playback_rules WHERE id = ?", [normalizedId]);
@@ -569,7 +569,7 @@ async function assertNoHallConflict(
 
     const overlaps = rule.hallIds.filter((hallId) => selectedHalls.has(hallId));
     if (overlaps.length > 0) {
-      throw new ApiError(409, `该影片版本在影厅 ${overlaps.join("、")} 已存在放映模板。`);
+      throw new ApiError(409, `This film version in hall ${overlaps.join(",")} already has a show template.`);
     }
   }
 }
@@ -587,25 +587,25 @@ function normalizeRuleInput(input: FilmPlaybackRuleInput): NormalizedFilmPlaybac
   const tailStartSeconds = readTimePointSeconds(timePoints, "tail") ?? 0;
 
   if (!filmCd) {
-    throw new ApiError(400, "请选择影片版本。");
+    throw new ApiError(400, "Select a film version.");
   }
   if (!filmName) {
-    throw new ApiError(400, "缺少影片名称。");
+    throw new ApiError(400, "Missing film name.");
   }
   if (hallIds.length === 0) {
-    throw new ApiError(400, "请至少选择一个适用影厅。");
+    throw new ApiError(400, "Select at least one applicable hall.");
   }
   if (!playlistName) {
-    throw new ApiError(400, "请选择对应播放表。");
+    throw new ApiError(400, "Select the matching playlist.");
   }
   if (timePoints.filter((point) => point.type === "head").length > 1) {
-    throw new ApiError(400, "片头时间点不能重复。");
+    throw new ApiError(400, "Opening cues cannot be duplicated.");
   }
   if (timePoints.filter((point) => point.type === "tail").length > 1) {
-    throw new ApiError(400, "片尾时间点不能重复。");
+    throw new ApiError(400, "Ending cues cannot be duplicated.");
   }
   if (headStartSeconds > 0 && tailStartSeconds > 0 && tailStartSeconds <= headStartSeconds) {
-    throw new ApiError(400, "片尾字幕出现时间必须晚于正片出现时间。");
+    throw new ApiError(400, "End credits start time must be after the feature start time.");
   }
 
   return {
@@ -635,10 +635,10 @@ function normalizeTimePoints(value: unknown): FilmPlaybackTimePoint[] {
     if (!type) {
       return [];
     }
-    const startSeconds = normalizeSeconds(record.startSeconds, "时间点");
-    const endSeconds = type === "range" ? normalizeSeconds(record.endSeconds, "时间段结束时间") : undefined;
+    const startSeconds = normalizeSeconds(record.startSeconds, "Cue");
+    const endSeconds = type === "range" ? normalizeSeconds(record.endSeconds, "Time range end") : undefined;
     if (type === "range" && endSeconds !== undefined && endSeconds <= startSeconds) {
-      throw new ApiError(400, "时间段结束时间必须晚于开始时间。");
+      throw new ApiError(400, "Time range end must be after its start.");
     }
     return [{
       id: typeof record.id === "string" && record.id.trim() ? record.id.trim() : undefined,
@@ -656,9 +656,9 @@ function normalizeTimePointType(value: unknown): FilmPlaybackTimePoint["type"] |
 }
 
 function normalizeTimePointNote(type: FilmPlaybackTimePoint["type"], value: unknown): string {
-  if (type === "head") return "正片出现时间";
-  if (type === "tail") return "片尾字幕出现时间";
-  return typeof value === "string" && value.trim() ? value.trim() : "时间点";
+  if (type === "head") return "Feature start time";
+  if (type === "tail") return "End credits start time";
+  return typeof value === "string" && value.trim() ? value.trim() : "Cue";
 }
 
 function normalizeTimePointAction(value: unknown, pointType: FilmPlaybackTimePoint["type"]): unknown {
@@ -667,7 +667,7 @@ function normalizeTimePointAction(value: unknown, pointType: FilmPlaybackTimePoi
   }
   const record = value as Record<string, unknown>;
   if (record.type === "skipRange" && pointType !== "range") {
-    throw new ApiError(400, "跳过该时间段操作只能用于时间段。");
+    throw new ApiError(400, "The skip-range action can only be used on time ranges.");
   }
   if (pointType === "range" && typeof record.type === "string" && record.type !== "skipRange") {
     return {
@@ -695,7 +695,7 @@ function normalizePlaylistRefs(
   hallIds: readonly string[],
 ): FilmPlaybackPlaylistRef[] {
   if (!Array.isArray(refs)) {
-    throw new ApiError(400, "播放表引用必须是数组。");
+    throw new ApiError(400, "Playlist references must be an array.");
   }
 
   const hallSet = new Set(hallIds);
@@ -717,7 +717,7 @@ function normalizePlaylistRefs(
 
   const missing = hallIds.filter((hallId) => !normalized.some((ref) => ref.hallId === hallId));
   if (missing.length > 0) {
-    throw new ApiError(400, `请选择影厅 ${missing.join("、")} 的对应播放表。`);
+    throw new ApiError(400, `Select hall ${missing.join(",")} matching playlist.`);
   }
 
   return normalized;
@@ -726,14 +726,14 @@ function normalizePlaylistRefs(
 function normalizeSeconds(value: unknown, label: string): number {
   const numberValue = Number(value);
   if (!Number.isFinite(numberValue) || numberValue < 0) {
-    throw new ApiError(400, `${label}必须是非负秒数。`);
+    throw new ApiError(400, `${label} must be a non-negative number of seconds.`);
   }
   return Math.round(numberValue);
 }
 
 function uniqueNonEmptyStrings(values: readonly string[]): string[] {
   if (!Array.isArray(values)) {
-    throw new ApiError(400, "影厅列表必须是数组。");
+    throw new ApiError(400, "Hall list must be an array.");
   }
 
   const result: string[] = [];

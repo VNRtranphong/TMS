@@ -90,7 +90,7 @@ async function handleRoute() {
 
 function renderRouteError(error) {
   const contentArea = document.getElementById("contentArea");
-  const message = error instanceof Error ? error.message : "系统状态加载失败，请稍后重试。";
+  const message = error instanceof Error ? error.message : "Failed to load system status, please try again later.";
   if (contentArea) {
     contentArea.innerHTML = `
       <div class="content-fade-in">
@@ -194,7 +194,7 @@ async function loadPage(route, halls) {
   try {
     const response = await fetch(resolvedPage.path, { cache: "no-cache" });
     if (!response.ok) {
-      throw new Error("页面加载失败");
+      throw new Error("Failed to load page");
     }
 
     const html = await response.text();
@@ -210,7 +210,7 @@ async function loadPage(route, halls) {
       <div class="content-fade-in">
         <div class="alert alert-error">
           <i class="fas fa-exclamation-circle"></i>
-          <span class="text-sm">${error instanceof Error ? error.message : "页面加载失败"}</span>
+          <span class="text-sm">${error instanceof Error ? error.message : "Failed to load page"}</span>
         </div>
       </div>
     `;
@@ -220,11 +220,11 @@ async function loadPage(route, halls) {
 }
 
 function buildBreadcrumb(route, halls) {
-  const items = ['<li><a href="#/home">首页</a></li>'];
+  const items = ['<li><a href="#/home">Home</a></li>'];
 
   if (isHallScopedPage(route.page)) {
     const hall = halls.find((item) => item.registration.hallId === route.hallId);
-    items.push("<li>影厅管理</li>");
+    items.push("<li>Hall Management</li>");
     if (hall) {
       items.push(`<li>${escapeHtml(hall.registration.hallName || hall.registration.hallId)}</li>`);
     }
@@ -233,13 +233,13 @@ function buildBreadcrumb(route, halls) {
   }
 
   if (route.page.startsWith("settings")) {
-    items.push("<li>系统设置</li>");
+    items.push("<li>System Settings</li>");
     items.push(`<li>${pageTitles[route.page] || route.page}</li>`);
     return items.join("");
   }
 
   if (route.page === "film-playback" || route.page === "film-schedule") {
-    items.push("<li>自动放映</li>");
+    items.push("<li>Automated Shows</li>");
     items.push(`<li>${pageTitles[route.page] || route.page}</li>`);
     return items.join("");
   }

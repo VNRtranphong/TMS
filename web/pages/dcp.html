@@ -1,17 +1,17 @@
 <div class="kdm-shell dcp-shell">
   <section class="kdm-page-head">
     <div>
-      <h2 class="kdm-page-title text-3xl font-bold">DCP 影片管理</h2>
-      <p class="mt-1 text-sm text-base-content/60">存储在TMS上的影片包。</p>
+      <h2 class="kdm-page-title text-3xl font-bold">DCP Film Management</h2>
+      <p class="mt-1 text-sm text-base-content/60">Film packages stored on TMS.</p>
     </div>
     <div class="kdm-page-actions flex flex-wrap items-center gap-3">
       <button id="dcpRefreshButton" type="button" class="btn btn-ghost btn-sm gap-2">
         <i class="fas fa-rotate"></i>
-        刷新
+        Refresh
       </button>
       <button id="dcpUploadTrigger" type="button" class="btn btn-primary btn-sm gap-2">
         <i class="fas fa-upload"></i>
-        上传 DCP
+        Upload DCP
       </button>
     </div>
   </section>
@@ -22,30 +22,30 @@
     <div class="modal-box kdm-upload-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">影片包上传队列</h3>
-          <p id="dcpUploadSummary" class="mt-1 text-sm text-base-content/60">暂无待上传目录</p>
+          <h3 class="text-lg font-bold">Film package upload queue</h3>
+          <p id="dcpUploadSummary" class="mt-1 text-sm text-base-content/60">No folders waiting to upload</p>
         </div>
-        <button id="dcpUploadClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭上传队列">
+        <button id="dcpUploadClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close upload queue">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <div id="dcpUploadQueueList" class="kdm-upload-queue-list">
-        <div class="kdm-upload-queue-empty">选择一个影片包文件夹，或拖拽文件夹到页面。</div>
+        <div class="kdm-upload-queue-empty">Choose a film package folder, or drag a folder onto the page.</div>
       </div>
       <div class="modal-action kdm-upload-modal-actions">
         <button id="dcpUploadAdd" type="button" class="btn btn-sm btn-ghost gap-2">
           <i class="fas fa-plus"></i>
-          继续添加
+          Add more
         </button>
         <button id="dcpUploadClear" type="button" class="btn btn-sm btn-ghost gap-2">
           <i class="fas fa-trash-can"></i>
-          清空队列
+          Clear queue
         </button>
         <div class="flex-1"></div>
-        <button id="dcpUploadCancel" type="button" class="btn btn-sm btn-ghost">取消</button>
+        <button id="dcpUploadCancel" type="button" class="btn btn-sm btn-ghost">Cancel</button>
         <button id="dcpUploadConfirm" type="button" class="btn btn-sm btn-primary gap-2">
           <i class="fas fa-cloud-arrow-up"></i>
-          开始上传
+          Start upload
         </button>
       </div>
     </div>
@@ -56,37 +56,37 @@
     <div class="modal-box kdm-upload-modal dcp-import-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">创建导入任务</h3>
-          <p id="dcpImportSummary" class="mt-1 text-sm text-base-content/60">请选择要导入的影片版本。</p>
+          <h3 class="text-lg font-bold">Create import tasks</h3>
+          <p id="dcpImportSummary" class="mt-1 text-sm text-base-content/60">Select the film versions to import.</p>
         </div>
-        <button id="dcpImportClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭导入影厅选择">
+        <button id="dcpImportClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close hall selection">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <div class="dcp-import-grid">
         <section>
-          <div class="dcp-import-section-title">影片版本</div>
+          <div class="dcp-import-section-title">Film version</div>
           <div id="dcpImportVersionList" class="kdm-upload-queue-list">
-            <div class="kdm-upload-queue-empty">暂无可导入版本。</div>
+            <div class="kdm-upload-queue-empty">No importable versions.</div>
           </div>
         </section>
         <section>
-          <div class="dcp-import-section-title">目标影厅</div>
+          <div class="dcp-import-section-title">Target hall</div>
           <div id="dcpImportHallList" class="kdm-upload-queue-list">
-            <div class="kdm-upload-queue-empty">请选择影片版本。</div>
+            <div class="kdm-upload-queue-empty">Select a film version.</div>
           </div>
         </section>
       </div>
       <div class="modal-action kdm-upload-modal-actions">
         <button id="dcpImportRefresh" type="button" class="btn btn-sm btn-ghost gap-2">
           <i class="fas fa-rotate"></i>
-          重新检测
+          Recheck
         </button>
         <div class="flex-1"></div>
-        <button id="dcpImportCancel" type="button" class="btn btn-sm btn-ghost">取消</button>
+        <button id="dcpImportCancel" type="button" class="btn btn-sm btn-ghost">Cancel</button>
         <button id="dcpImportConfirm" type="button" class="btn btn-sm btn-primary gap-2" disabled>
           <i class="fas fa-download"></i>
-          确认导入
+          Confirm import
         </button>
       </div>
     </div>
@@ -97,18 +97,18 @@
     <div class="modal-box kdm-upload-modal dcp-detail-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 id="dcpDetailTitle" class="text-lg font-bold">影片详情</h3>
-          <p id="dcpDetailSummary" class="mt-1 text-sm text-base-content/60">影片包信息与包内版本</p>
+          <h3 id="dcpDetailTitle" class="text-lg font-bold">Film details</h3>
+          <p id="dcpDetailSummary" class="mt-1 text-sm text-base-content/60">Film package info and versions</p>
         </div>
-        <button id="dcpDetailClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭影片详情">
+        <button id="dcpDetailClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close film details">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <div id="dcpDetailContent" class="dcp-detail-content">
-        <div class="kdm-upload-queue-empty">请选择影片包。</div>
+        <div class="kdm-upload-queue-empty">Select a film package.</div>
       </div>
       <div class="modal-action">
-        <button id="dcpDetailDone" type="button" class="btn btn-sm btn-primary">关闭</button>
+        <button id="dcpDetailDone" type="button" class="btn btn-sm btn-primary">Close</button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop"><button id="dcpDetailBackdrop">close</button></form>
@@ -116,32 +116,32 @@
 
   <section id="dcpUploadStatus" class="alert alert-info">
     <i class="fas fa-circle-info"></i>
-    <span>请选择影片包根目录，目录内应包含 ASSETMAP、VOLINDEX、PKL/CPL XML 与 MXF 资源。</span>
+    <span>Select the film package root folder; it should contain ASSETMAP, VOLINDEX, PKL/CPL XML and MXF assets.</span>
   </section>
 
   <section class="kdm-stats-grid">
     <div class="stats bg-base-100 shadow hover:shadow-lg transition-shadow">
       <div class="stat">
         <div class="stat-figure text-primary"><i class="fas fa-box-archive text-2xl"></i></div>
-        <div class="stat-title">影片包</div>
+        <div class="stat-title">Film package</div>
         <div id="dcpStatPackages" class="stat-value text-primary">-</div>
-        <div class="stat-desc">存储库 / DCP</div>
+        <div class="stat-desc">Repository / DCP</div>
       </div>
     </div>
     <div class="stats bg-base-100 shadow hover:shadow-lg transition-shadow">
       <div class="stat">
         <div class="stat-figure text-success"><i class="fas fa-list-check text-2xl"></i></div>
-        <div class="stat-title">影片版本</div>
+        <div class="stat-title">Film version</div>
         <div id="dcpStatCpls" class="stat-value text-success">-</div>
-        <div class="stat-desc">可选择导入的版本</div>
+        <div class="stat-desc">Versions available to import</div>
       </div>
     </div>
     <div class="stats bg-base-100 shadow hover:shadow-lg transition-shadow">
       <div class="stat">
         <div class="stat-figure text-warning"><i class="fas fa-hard-drive text-2xl"></i></div>
-        <div class="stat-title">库内容量</div>
+        <div class="stat-title">Repository usage</div>
         <div id="dcpStatSize" class="stat-value text-warning">-</div>
-        <div id="dcpStatSizeDesc" class="stat-desc">已用 / 总容量</div>
+        <div id="dcpStatSizeDesc" class="stat-desc">Used / total capacity</div>
       </div>
     </div>
   </section>
@@ -152,71 +152,71 @@
         <div>
           <h3 class="card-title text-xl">
             <i class="fas fa-film"></i>
-            影片包
+            Film package
           </h3>
         </div>
-        <div class="tabs tabs-boxed kdm-tabs" role="tablist" aria-label="DCP 列表切换">
+        <div class="tabs tabs-boxed kdm-tabs" role="tablist" aria-label="DCP Toggle list">
           <button id="dcpAssetTab" type="button" class="tab tab-active" role="tab" aria-selected="true" data-dcp-tab="assets">
-            影片
+            Film
             <span id="dcpAssetTabCount" class="badge badge-sm">0</span>
           </button>
           <button id="dcpTaskTab" type="button" class="tab" role="tab" aria-selected="false" data-dcp-tab="tasks">
-            导入任务
+            Import tasks
             <span id="dcpTaskTabCount" class="badge badge-sm">0</span>
           </button>
         </div>
       </div>
 
       <div class="collapse collapse-arrow bg-base-100 border border-base-300 kdm-filter-panel dcp-filter-panel">
-        <input type="checkbox" aria-label="展开筛选条件">
+        <input type="checkbox" aria-label="Show filters">
         <div class="collapse-title kdm-filter-panel-title">
           <div>
-            <span class="font-medium">筛选和导入</span>
-            <span id="dcpMobileFilterSummary" class="kdm-mobile-filter-summary">显示全部影片包</span>
+            <span class="font-medium">Filter and import</span>
+            <span id="dcpMobileFilterSummary" class="kdm-mobile-filter-summary">Show all film packages</span>
           </div>
         </div>
         <div class="collapse-content">
           <div class="kdm-filterbar dcp-filterbar">
             <label class="kdm-filter-field kdm-filter-search">
-              <span>搜索</span>
+              <span>Search</span>
               <div class="input input-bordered input-sm flex items-center gap-2">
                 <i class="fas fa-magnifying-glass text-base-content/45"></i>
-                <input id="dcpFilterQuery" type="search" class="grow" placeholder="影片名称、版本、影片包">
+                <input id="dcpFilterQuery" type="search" class="grow" placeholder="Film name, version, package">
               </div>
             </label>
             <label class="kdm-filter-field">
-              <span>状态</span>
+              <span>Status</span>
               <select id="dcpFilterStatus" class="select select-bordered select-sm">
-                <option value="all">全部状态</option>
-                <option value="ok">可导入</option>
-                <option value="warning">有警告</option>
-                <option value="error">异常</option>
+                <option value="all">All statuses</option>
+                <option value="ok">Importable</option>
+                <option value="warning">Has warnings</option>
+                <option value="error">Error</option>
               </select>
             </label>
             <button id="dcpBatchImport" type="button" class="btn btn-sm btn-primary gap-2">
               <i class="fas fa-download"></i>
-              导入
+              Import
             </button>
           </div>
         </div>
       </div>
-      <div id="dcpFilterSummary" class="kdm-filter-summary">显示全部影片包</div>
+      <div id="dcpFilterSummary" class="kdm-filter-summary">Show all film packages</div>
 
       <div id="dcpAssetPanel" role="tabpanel" aria-labelledby="dcpAssetTab">
         <div class="overflow-x-auto mt-4">
           <table class="table">
             <thead>
               <tr>
-                <th>影片包</th>
-                <th>版本</th>
-                <th>信息</th>
-                <th>大小</th>
-                <th>状态</th>
-                <th>操作</th>
+                <th>Film package</th>
+                <th>Version</th>
+                <th>Info</th>
+                <th>Size</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="dcpCplTableBody">
-              <tr><td colspan="6" class="text-center text-base-content/60">正在加载影片包...</td></tr>
+              <tr><td colspan="6" class="text-center text-base-content/60">Loading film packages...</td></tr>
             </tbody>
           </table>
         </div>
@@ -227,17 +227,17 @@
           <table class="table">
             <thead>
               <tr>
-                <th>内容</th>
-                <th>影厅</th>
-                <th>状态</th>
-                <th>进度</th>
-                <th>任务号</th>
-                <th>更新时间</th>
-                <th>操作</th>
+                <th>Content</th>
+                <th>Hall</th>
+                <th>Status</th>
+                <th>Progress</th>
+                <th>Task ID</th>
+                <th>Updated at</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="dcpTaskTableBody">
-              <tr><td colspan="7" class="text-center text-base-content/60">暂无影片版本导入任务。</td></tr>
+              <tr><td colspan="7" class="text-center text-base-content/60">No film version import tasks.</td></tr>
             </tbody>
           </table>
         </div>

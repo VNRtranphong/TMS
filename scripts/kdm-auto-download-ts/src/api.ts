@@ -69,7 +69,7 @@ export class KdmSession {
   headers: Record<string, string>;
 
   constructor(cookies: SavedCookie[]) {
-    if (!cookies.length) throw new KdmApiError(`未找到可用Cookie，请先登录: ${COOKIE_FILE}`);
+    if (!cookies.length) throw new KdmApiError(`No valid cookies found, please log in first: ${COOKIE_FILE}`);
     this.cookies = cookies;
     this.headers = browserHeaders();
   }
@@ -116,7 +116,7 @@ export class KdmSession {
       return response;
     } catch (error) {
       if (error instanceof KdmApiError) throw error;
-      throw new KdmApiError(`请求中影华夏接口失败：${url}；${describeFetchFailure(error)}`);
+      throw new KdmApiError(`China Film Huaxia API request failed: ${url}; ${describeFetchFailure(error)}`);
     } finally {
       clearTimeout(timer);
     }
@@ -125,7 +125,7 @@ export class KdmSession {
 
 function describeFetchFailure(error: unknown): string {
   if (error instanceof Error && error.name === "AbortError") {
-    return "请求超时";
+    return "Request timed out";
   }
   const cause = error instanceof Error ? (error as Error & { cause?: unknown }).cause : undefined;
   if (cause && typeof cause === "object") {
@@ -148,13 +148,13 @@ export function createSession(cookieFile = COOKIE_FILE): KdmSession {
 }
 
 export function parseApiResult(data: JsonValue): any {
-  if (data.status !== 200) throw new KdmApiError(`接口返回异常: ${JSON.stringify(data)}`);
+  if (data.status !== 200) throw new KdmApiError(`API returned an error: ${JSON.stringify(data)}`);
   return data.result;
 }
 
 export async function getApiBase(session: KdmSession): Promise<string> {
   const siteinfo = await session.getJson(`${WEB_ORIGIN}/siteinfo`);
-  if (!siteinfo.api) throw new KdmApiError(`siteinfo缺少api字段: ${JSON.stringify(siteinfo)}`);
+  if (!siteinfo.api) throw new KdmApiError(`siteinfo Missing api field: ${JSON.stringify(siteinfo)}`);
   return `https://${siteinfo.api}`;
 }
 
@@ -164,7 +164,7 @@ export async function doBrowserLogin(
   quiet = false,
   useSavedCookies = false
 ): Promise<boolean> {
-  if (!username || !password) throw new KdmApiError("登录需要传入 --username 和 --password");
+  if (!username || !password) throw new KdmApiError("Login requires --username and --password");
   const browser = await login({ username, password, useSavedCookies, quiet });
   if (!browser) return false;
   const closed = await Promise.race([
@@ -172,7 +172,7 @@ export async function doBrowserLogin(
     sleep(8000).then(() => false)
   ]);
   if (closed === false) {
-    console.error("浏览器登录已成功，但关闭浏览器超时，继续返回登录成功。");
+    console.error("Browser login succeeded but closing the browser timed out; reporting login success anyway.");
   }
   return true;
 }
@@ -186,7 +186,7 @@ export async function getSession(options: {
   const quiet = Boolean(options.quiet);
   if (!fs.existsSync(COOKIE_FILE)) {
     if (!options.autoLogin || !(await doBrowserLogin(options.username, options.password, quiet))) {
-      throw new KdmApiError("无Cookie且自动登录失败");
+      throw new KdmApiError("No cookies and auto-login failed");
     }
   }
 
@@ -319,7 +319,7 @@ export async function getPasscode(
     return getPasscode(session, apiBase, { passcode: result.passcode, useCache: false });
   }
 
-  throw new KdmApiError(`风控未通过或需要人工处理: ${JSON.stringify(result)}`);
+  throw new KdmApiError(`Risk check failed or manual handling required: ${JSON.stringify(result)}`);
 }
 
 export async function getDownloadLink(
@@ -374,12 +374,12 @@ export async function downloadKdm(
     if (!contentType.includes("application/json")) break;
 
     const data = await response.json();
-    if (explicitPasscode || attempt === 1) throw new KdmApiError(`下载接口返回JSON异常: ${JSON.stringify(data)}`);
+    if (explicitPasscode || attempt === 1) throw new KdmApiError(`Download API returned an unexpected JSON: ${JSON.stringify(data)}`);
     clearCachedPasscode();
     passcode = undefined;
   }
 
-  if (!response || !response.body) throw new KdmApiError("下载响应为空");
+  if (!response || !response.body) throw new KdmApiError("Empty download response");
   const saveDir =
     options.saveDir || path.join(DEFAULT_DOWNLOAD_DIR, new Date().toISOString().slice(0, 10));
   fs.mkdirSync(saveDir, { recursive: true });
@@ -428,8 +428,8 @@ export async function downloadMany(
 }
 
 export function downloadedLabel(value: any): string {
-  if (value === 0) return "未下载";
-  if (Number.isInteger(value) && value > 0) return "已下载";
+  if (value === 0) return "Not downloaded";
+  if (Number.isInteger(value) && value > 0) return "Downloaded";
   return String(value);
 }
 

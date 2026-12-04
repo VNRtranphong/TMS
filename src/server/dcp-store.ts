@@ -144,10 +144,10 @@ export async function writeDcpUploadFile(
   const uploadPath = await resolveUploadPath(uploadId);
   const safeRelativePath = normalizePackageRelativePath(relativeFilePath);
   if (!safeRelativePath) {
-    throw new Error("DCP 文件路径无效。");
+    throw new Error("DCP Invalid file path.");
   }
   if (safeRelativePath === ".session.json") {
-    throw new Error("DCP 文件路径被保留。");
+    throw new Error("DCP File path is reserved.");
   }
 
   const targetPath = resolve(uploadPath, ...safeRelativePath.split("/"));
@@ -166,7 +166,7 @@ export async function finishDcpUpload(uploadId: string): Promise<DcpPackageRecor
 
   const draft = await readDcpPackage(uploadPath, `${dcpDirectoryName}/${session.packageName}`);
   if (draft.status === "error") {
-    throw new Error(draft.validationMessages.join("；") || "影片包校验未通过。");
+    throw new Error(draft.validationMessages.join(";") || "Film package failed validation.");
   }
 
   await rename(uploadPath, targetPath);
@@ -192,14 +192,14 @@ async function readDcpPackage(absolutePath: string, relativePath: string): Promi
   let assetMapAssets: AssetMapAsset[] = [];
 
   if (!assetMapPath) {
-    validationMessages.push("缺少 ASSETMAP 文件。");
+    validationMessages.push("Missing ASSETMAP file.");
     status = "error";
   } else {
     const assetMapXml = await readFile(join(absolutePath, assetMapPath), "utf8");
     assetMapAssets = parseAssetMap(assetMapXml);
   }
   if (!volumeIndexPath) {
-    validationMessages.push("缺少 VOLINDEX 文件。");
+    validationMessages.push("Missing VOLINDEX file.");
     if (status !== "error") status = "warning";
   }
 
@@ -254,15 +254,15 @@ async function readDcpPackage(absolutePath: string, relativePath: string): Promi
     });
 
   if (validPkls.length === 0) {
-    validationMessages.push("未找到有效的 PKL 文件。");
+    validationMessages.push("No valid PKL file found.");
     status = "error";
   }
   if (cpls.length === 0) {
-    validationMessages.push("未找到有效的影片版本文件。");
+    validationMessages.push("No valid film version file found.");
     status = "error";
   }
   if (cpls.some((cpl) => !cpl.pklUuid)) {
-    validationMessages.push("部分影片版本未能关联到 PKL，无法导入到设备。");
+    validationMessages.push("Some film versions could not be linked to a PKL and cannot be imported to the device.");
     if (status !== "error") status = "warning";
   }
 
@@ -420,14 +420,14 @@ async function ensureUploadDirectory(): Promise<string> {
 
 async function resolveUploadPath(uploadId: string): Promise<string> {
   if (!/^dcp-upload-\d+-[0-9a-f-]+$/i.test(uploadId)) {
-    throw new Error("上传会话无效。");
+    throw new Error("Invalid upload session.");
   }
   const uploadDirectory = await ensureUploadDirectory();
   const uploadPath = resolve(uploadDirectory, uploadId);
   assertInsideDirectory(uploadPath, uploadDirectory);
   const uploadStat = await stat(uploadPath).catch(() => null);
   if (!uploadStat?.isDirectory()) {
-    throw new Error("上传会话不存在或已结束。");
+    throw new Error("Upload session does not exist or has ended.");
   }
   return uploadPath;
 }
@@ -462,7 +462,7 @@ function sanitizePackageName(value: string): string {
   const lastSegment = trimmed.replaceAll("\\", "/").split("/").filter(Boolean).pop() || "uploaded.dcp";
   const replaced = lastSegment.replace(/[<>:"/\\|?*\x00-\x1F]/g, "_");
   if (!packageNamePattern.test(replaced)) {
-    throw new Error("影片包名称无效。");
+    throw new Error("Invalid film package name.");
   }
   return replaced || "uploaded.dcp";
 }
@@ -482,7 +482,7 @@ function normalizePackageRelativePath(value: string): string {
 function assertInsideDirectory(pathname: string, directory: string): void {
   const relativePath = relative(resolve(directory), resolve(pathname));
   if (relativePath.startsWith("..") || relativePath === ".." || relativePath.split(sep).includes("..")) {
-    throw new Error("路径越界。");
+    throw new Error("Path is out of bounds.");
   }
 }
 
@@ -499,7 +499,7 @@ function readBlocks(xml: string, tagName: string): string[] {
 function readRequiredTag(xml: string, tagName: string): string {
   const value = readOptionalTag(xml, tagName);
   if (!value) {
-    throw new Error(`XML 缺少必填字段 ${tagName}。`);
+    throw new Error(`XML Missing required field ${tagName}.`);
   }
   return value;
 }

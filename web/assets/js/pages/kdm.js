@@ -563,15 +563,15 @@ function bindKdmEvents() {
 async function refreshKdmAssets() {
   kdmState.loading = true;
   renderKdmTable();
-  setUploadStatus("info", "正在加载 KDM 列表...");
+  setUploadStatus("info", "Loading KDM list...");
 
   try {
     const payload = await apiGet("/api/kdm/assets");
     kdmState.assets = Array.isArray(payload.assets) ? payload.assets : [];
     kdmState.tasks = Array.isArray(payload.tasks) ? payload.tasks : kdmState.tasks;
-    setUploadStatus("success", `已加载 ${kdmState.assets.length} 个 KDM。`);
+    setUploadStatus("success", `Loaded ${kdmState.assets.length} KDMs.`);
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "加载 KDM 列表失败。");
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to load KDM list.");
   } finally {
     kdmState.loading = false;
     renderKdmSummary();
@@ -593,7 +593,7 @@ function addFilesToUploadQueue(fileList) {
   for (const file of incomingFiles) {
     const validationError = validateKdmUploadFile(file);
     if (validationError) {
-      rejectedItems.push(`${file.name}（${validationError}）`);
+      rejectedItems.push(`${file.name} (${validationError})`);
       continue;
     }
 
@@ -614,8 +614,8 @@ function addFilesToUploadQueue(fileList) {
     setUploadStatus(
       "warning",
       rejectedItems.length > 0
-        ? `没有可加入队列的文件。${rejectedItems.join("；")}`
-        : "这些文件已在上传队列中。",
+        ? `No files can be added to the queue. ${rejectedItems.join(";")}`
+        : "These files are already in the upload queue.",
       { toast: true },
     );
     renderUploadQueue();
@@ -626,8 +626,8 @@ function addFilesToUploadQueue(fileList) {
   setUploadStatus(
     rejectedItems.length > 0 ? "warning" : "info",
     rejectedItems.length > 0
-      ? `已加入 ${newItems.length} 个文件，${rejectedItems.length} 个被拦截：${rejectedItems.join("；")}`
-      : `已加入 ${newItems.length} 个文件到上传队列。`,
+      ? `Added ${newItems.length} files, ${rejectedItems.length} blocked: ${rejectedItems.join(";")}`
+      : `Added ${newItems.length} files to the upload queue.`,
     { toast: true },
   );
   renderUploadQueue();
@@ -641,7 +641,7 @@ async function uploadQueuedKdms() {
 
   const uploadItems = kdmState.uploadQueue.filter((item) => item.status !== "success");
   if (uploadItems.length === 0) {
-    setUploadStatus("warning", "上传队列为空，请先添加 KDM 文件。", { toast: true });
+    setUploadStatus("warning", "Upload queue is empty; add KDM files first.", { toast: true });
     renderUploadQueue();
     return;
   }
@@ -652,7 +652,7 @@ async function uploadQueuedKdms() {
     item.error = "";
   }
   renderUploadQueue();
-  setUploadStatus("info", `正在逐个上传 ${uploadItems.length} 个 KDM 文件...`);
+  setUploadStatus("info", `Uploading one by one ${uploadItems.length} KDM files...`);
 
   let successCount = 0;
   let failedCount = 0;
@@ -660,7 +660,7 @@ async function uploadQueuedKdms() {
     for (const item of uploadItems) {
       item.status = "uploading";
       renderUploadQueue();
-      setUploadStatus("info", `正在上传 ${item.file.name}...`);
+      setUploadStatus("info", `Uploading ${item.file.name}...`);
 
       try {
         const extension = getFileExtension(item.file.name);
@@ -683,14 +683,14 @@ async function uploadQueuedKdms() {
         const rejected = Array.isArray(payload.rejected) ? payload.rejected : [];
         const rejection = rejected.find((entry) => entry.name === item.file.name) || rejected[0];
         if (rejection) {
-          throw new Error(rejection.error || "KDM 校验失败。");
+          throw new Error(rejection.error || "KDM Validation failed.");
         }
 
         item.status = "success";
         successCount += Array.isArray(payload.uploaded) && payload.uploaded.length > 0 ? payload.uploaded.length : 1;
       } catch (error) {
         item.status = "error";
-        item.error = error instanceof Error ? error.message : "上传 KDM 失败。";
+        item.error = error instanceof Error ? error.message : "Failed to upload KDM.";
         failedCount += 1;
       }
 
@@ -712,16 +712,16 @@ async function uploadQueuedKdms() {
   }
 
   if (failedCount > 0) {
-    setUploadStatus("warning", `上传完成：成功处理 ${successCount} 个 KDM，失败 ${failedCount} 个上传项。失败项已保留在队列中。`, {
+    setUploadStatus("warning", `Upload complete: processed ${successCount} KDMs, failed ${failedCount} upload items. Failed items were kept in the queue.`, {
       toast: true,
-      toastTitle: "上传部分失败",
+      toastTitle: "Upload partly failed",
     });
     openUploadQueueModal();
     return;
   }
 
   closeUploadQueueModal();
-  setUploadStatus("success", `已成功处理 ${successCount} 个 KDM 文件。`, { toast: true });
+  setUploadStatus("success", `Successfully processed ${successCount} KDM files.`, { toast: true });
 }
 
 async function openZyhxKdmModal() {
@@ -755,7 +755,7 @@ async function loadZyhxKdmList(options = {}) {
   kdmState.zyhx.downloaded = downloaded;
   kdmState.zyhx.selectedIds.clear();
   renderZyhxKdmTable();
-  setZyhxStatus("info", keyword ? "正在搜索中影华夏密钥..." : "正在拉取中影华夏密钥列表...");
+  setZyhxStatus("info", keyword ? "Searching China Film Huaxia keys..." : "Fetching China Film Huaxia key list...");
 
   try {
     const params = new URLSearchParams();
@@ -768,19 +768,19 @@ async function loadZyhxKdmList(options = {}) {
       payload = await zyhxApiGet(`/api/kdm/zyhx/list?${params.toString()}`);
     } catch (error) {
       if (!isZyhxLoginRequired(error)) throw error;
-      setZyhxStatus("info", "登录状态已失效，正在登录中...");
+      setZyhxStatus("info", "Login session expired, logging in...");
       await zyhxApiPost("/api/kdm/zyhx/login", {});
-      setZyhxStatus("info", "登录成功，正在重新拉取密钥列表...");
+      setZyhxStatus("info", "Logged in, fetching the key list again...");
       payload = await zyhxApiGet(`/api/kdm/zyhx/list?${params.toString()}`);
     }
     kdmState.zyhx.items = normalizeZyhxItems(payload.result);
     updateZyhxPagination(payload.result);
-    setZyhxStatus("success", `已获取第 ${kdmState.zyhx.page} 页 ${kdmState.zyhx.items.length} 条中影华夏密钥。`);
+    setZyhxStatus("success", `Fetched page ${kdmState.zyhx.page}  ${kdmState.zyhx.items.length} China Film Huaxia keys.`);
   } catch (error) {
     kdmState.zyhx.items = [];
     kdmState.zyhx.total = 0;
     kdmState.zyhx.totalPages = 1;
-    setZyhxStatus("error", error instanceof Error ? error.message : "拉取中影华夏密钥失败。");
+    setZyhxStatus("error", error instanceof Error ? error.message : "Failed to fetch China Film Huaxia keys.");
   } finally {
     kdmState.zyhx.loading = false;
     renderZyhxKdmTable();
@@ -802,7 +802,7 @@ async function downloadZyhxKdms(ids, button) {
     button.innerHTML = '<span class="loading loading-spinner loading-sm"></span>';
   }
   renderZyhxKdmTable();
-  setZyhxStatus("info", `正在下载 ${packIds.length} 个中影华夏密钥包...`);
+  setZyhxStatus("info", `Downloading ${packIds.length} China Film Huaxia key packages...`);
 
   try {
     let payload;
@@ -810,9 +810,9 @@ async function downloadZyhxKdms(ids, button) {
       payload = await zyhxApiPost("/api/kdm/zyhx/download", { ids: packIds });
     } catch (error) {
       if (!isZyhxLoginRequired(error)) throw error;
-      setZyhxStatus("info", "登录状态已失效，正在登录中...");
+      setZyhxStatus("info", "Login session expired, logging in...");
       await zyhxApiPost("/api/kdm/zyhx/login", {});
-      setZyhxStatus("info", "登录成功，正在继续下载密钥包...");
+      setZyhxStatus("info", "Logged in, continuing to download key packages...");
       payload = await zyhxApiPost("/api/kdm/zyhx/download", { ids: packIds });
     }
     kdmState.assets = Array.isArray(payload.assets) ? payload.assets : kdmState.assets;
@@ -840,13 +840,13 @@ async function downloadZyhxKdms(ids, button) {
     const uploadedCount = downloaded.reduce((sum, item) => sum + (Array.isArray(item.uploaded) ? item.uploaded.length : 0), 0);
     const rejectedCount = downloaded.reduce((sum, item) => sum + (Array.isArray(item.rejected) ? item.rejected.length : 0), 0);
     const failedText = failed.length > 0
-      ? `。失败原因：${failed.slice(0, 2).map((item) => `${item.id || "-"} ${item.error || "下载失败"}`).join("；")}`
+      ? `. Reason: ${failed.slice(0, 2).map((item) => `${item.id || "-"} ${item.error || "Download failed"}`).join(";")}`
       : "";
-    const message = `下载完成：成功 ${downloaded.length} 个密钥包，入库 ${uploadedCount} 个 KDM，失败 ${failed.length} 个${rejectedCount ? `，拆包拒绝 ${rejectedCount} 个` : ""}${failedText}。`;
+    const message = `Download complete: succeeded ${downloaded.length} key packages, stored ${uploadedCount} KDMs, failed ${failed.length} ${rejectedCount ? `, rejected during unpacking ${rejectedCount} ` : ""}${failedText}.`;
     setZyhxStatus(failed.length > 0 ? "warning" : "success", message);
     toast[failed.length > 0 ? "warning" : "success"](message);
   } catch (error) {
-    setZyhxStatus("error", error instanceof Error ? error.message : "下载中影华夏密钥失败。");
+    setZyhxStatus("error", error instanceof Error ? error.message : "Failed to download China Film Huaxia keys.");
   } finally {
     kdmState.zyhx.downloading = false;
     if (button) {
@@ -910,16 +910,16 @@ function renderZyhxKdmTable() {
 
   if (summary) {
     summary.textContent = kdmState.zyhx.loading
-      ? "正在加载"
-      : `共 ${kdmState.zyhx.total || kdmState.zyhx.items.length} 条，已选 ${kdmState.zyhx.selectedIds.size} 条`;
+      ? "Loading"
+      : `Total ${kdmState.zyhx.total || kdmState.zyhx.items.length} , selected ${kdmState.zyhx.selectedIds.size} `;
   }
   if (mobileSummary) {
     mobileSummary.textContent = kdmState.zyhx.loading
-      ? "正在加载密钥列表"
-      : `共 ${kdmState.zyhx.total || kdmState.zyhx.items.length} 条`;
+      ? "Loading key list"
+      : `Total ${kdmState.zyhx.total || kdmState.zyhx.items.length} `;
   }
   if (pageInfo) {
-    pageInfo.textContent = `第 ${kdmState.zyhx.page} / ${kdmState.zyhx.totalPages} 页`;
+    pageInfo.textContent = `Page ${kdmState.zyhx.page} / ${kdmState.zyhx.totalPages} `;
   }
   if (pageSize) {
     pageSize.value = String(kdmState.zyhx.pageSize);
@@ -946,7 +946,7 @@ function renderZyhxKdmTable() {
   }
 
   if (kdmState.zyhx.items.length === 0) {
-    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60 py-6">暂无可下载密钥</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60 py-6">No keys to download</td></tr>';
     return;
   }
 
@@ -954,10 +954,10 @@ function renderZyhxKdmTable() {
     const complete = item.localStatus.complete === true;
     const missingAll = !complete && item.localStatus.presentCount === 0;
     const statusText = complete
-      ? "已下载"
+      ? "Downloaded"
       : missingAll
-        ? "未下载"
-        : `缺少 ${item.localStatus.missingCount} 个`;
+        ? "Not downloaded"
+        : `Missing ${item.localStatus.missingCount} `;
     const badgeClass = complete ? "badge-success" : missingAll ? "badge-ghost" : "badge-warning";
     const detailId = escapeHtml(item.id);
     const keyCount = escapeHtml(String(item.localStatus.requiredCount || item.kdmCount || item.worksheet.length));
@@ -968,7 +968,7 @@ function renderZyhxKdmTable() {
       <tr>
         <td class="kdm-zyhx-mobile-card-cell" colspan="6">
           <div class="collapse collapse-arrow bg-base-100 border border-base-300">
-            <input type="checkbox" aria-label="展开密钥详情">
+            <input type="checkbox" aria-label="Expand key details">
             <div class="collapse-title kdm-zyhx-mobile-card-title">
               <div class="min-w-0">
                 <div class="kdm-zyhx-mobile-card-name">${movieName}</div>
@@ -979,26 +979,26 @@ function renderZyhxKdmTable() {
             <div class="collapse-content kdm-zyhx-mobile-card-content">
               <dl>
                 <div>
-                  <dt>有效期</dt>
+                  <dt>Validity</dt>
                   <dd>${periodText}</dd>
                 </div>
                 <div>
-                  <dt>密钥数</dt>
+                  <dt>Keys</dt>
                   <dd>${keyCount}</dd>
                 </div>
                 <div>
-                  <dt>本地库</dt>
-                  <dd>${escapeHtml(`${item.localStatus.presentCount}/${item.localStatus.requiredCount} 已在本地`)}</dd>
+                  <dt>Local library</dt>
+                  <dd>${escapeHtml(`${item.localStatus.presentCount}/${item.localStatus.requiredCount} Local`)}</dd>
                 </div>
               </dl>
               <div class="kdm-zyhx-mobile-card-actions">
                 <button type="button" class="btn btn-ghost btn-sm gap-1" data-zyhx-detail="${detailId}">
                   <i class="fas fa-circle-info"></i>
-                  详情
+                  Details
                 </button>
                 <button type="button" class="btn btn-primary btn-sm gap-1" data-zyhx-download="${detailId}" ${kdmState.zyhx.downloading || complete ? "disabled" : ""}>
                   <i class="fas fa-download"></i>
-                  下载
+                  Download
                 </button>
               </div>
             </div>
@@ -1012,7 +1012,7 @@ function renderZyhxKdmTable() {
         <td data-zyhx-column="detail">
           <button type="button" class="btn btn-ghost btn-xs gap-1" data-zyhx-detail="${detailId}">
             <i class="fas fa-circle-info"></i>
-            查看
+            View
           </button>
         </td>
         <td data-zyhx-column="count">
@@ -1022,7 +1022,7 @@ function renderZyhxKdmTable() {
         <td data-zyhx-column="action" class="text-right">
           <button type="button" class="btn btn-primary btn-xs gap-1" data-zyhx-download="${detailId}" ${kdmState.zyhx.downloading || complete ? "disabled" : ""}>
             <i class="fas fa-download"></i>
-            下载
+            Download
           </button>
         </td>
       </tr>
@@ -1040,43 +1040,43 @@ function showZyhxKdmDetail(packId) {
   const body = document.getElementById("kdmZyhxDetailBody");
   if (!(modal instanceof HTMLDialogElement) || !body) return;
 
-  if (title) title.textContent = `${item.movieName} 密钥详情`;
+  if (title) title.textContent = `${item.movieName} Key details`;
   if (summary) {
-    summary.textContent = `${formatZyhxPeriod(item)} · ${item.localStatus.presentCount}/${item.localStatus.requiredCount} 已在本地库`;
+    summary.textContent = `${formatZyhxPeriod(item)} · ${item.localStatus.presentCount}/${item.localStatus.requiredCount} In local library`;
   }
 
   if (!item.worksheet.length) {
-    body.innerHTML = '<div class="text-sm text-base-content/60 py-6 text-center">该密钥包没有返回影厅明细。</div>';
+    body.innerHTML = '<div class="text-sm text-base-content/60 py-6 text-center">This key package returned no hall details.</div>';
   } else {
     body.innerHTML = `
       <div class="overflow-x-auto rounded-box border border-base-300">
         <table class="table table-sm">
           <thead>
             <tr>
-              <th>适用影厅</th>
-              <th>设备码</th>
+              <th>Applicable halls</th>
+              <th>Device code</th>
               <th>CPL</th>
-              <th>有效期</th>
-              <th>本地状态</th>
-              <th>影厅内状态</th>
+              <th>Validity</th>
+              <th>Local status</th>
+              <th>Hall status</th>
             </tr>
           </thead>
           <tbody>
             ${item.worksheet.map((entry) => {
               const present = entry?.localPresent === true;
-              const hallName = entry?.hallName || "未匹配影厅";
+              const hallName = entry?.hallName || "No matching hall";
               const localHint = present
-                ? `已存在${entry.localFileName ? `：${entry.localFileName}` : ""}`
-                : "缺少";
+                ? `Already exists ${entry.localFileName ? `: ${entry.localFileName}` : ""}`
+                : "Missing";
               const deviceStatus = describeZyhxDeviceKdmStatus(entry?.deviceKdmStatus, entry?.deviceKdmMessage);
               return `
                 <tr>
-                  <td data-label="适用影厅">${escapeHtml(hallName)}</td>
-                  <td data-label="设备码">${escapeHtml(entry?.sn || "-")}</td>
+                  <td data-label="Applicable halls">${escapeHtml(hallName)}</td>
+                  <td data-label="Device code">${escapeHtml(entry?.sn || "-")}</td>
                   <td data-label="CPL" class="max-w-md whitespace-normal break-words">${escapeHtml(entry?.cpl || "-")}</td>
-                  <td data-label="有效期">${escapeHtml(`${entry?.nvb || "-"} 至 ${entry?.nva || "-"}`)}</td>
-                  <td data-label="本地状态"><span class="badge badge-sm ${present ? "badge-success" : "badge-warning"}">${escapeHtml(localHint)}</span></td>
-                  <td data-label="影厅内状态"><span class="badge badge-sm ${escapeHtml(deviceStatus.className)}">${escapeHtml(deviceStatus.label)}</span></td>
+                  <td data-label="Validity">${escapeHtml(`${entry?.nvb || "-"} to ${entry?.nva || "-"}`)}</td>
+                  <td data-label="Local status"><span class="badge badge-sm ${present ? "badge-success" : "badge-warning"}">${escapeHtml(localHint)}</span></td>
+                  <td data-label="Hall status"><span class="badge badge-sm ${escapeHtml(deviceStatus.className)}">${escapeHtml(deviceStatus.label)}</span></td>
                 </tr>
               `;
             }).join("")}
@@ -1091,13 +1091,13 @@ function showZyhxKdmDetail(packId) {
 
 function describeZyhxDeviceKdmStatus(status, message) {
   const map = {
-    present: { label: "影厅内已存在", className: "badge-success" },
-    absent: { label: "影厅内缺少", className: "badge-warning" },
-    offline: { label: "影厅离线", className: "badge-ghost" },
-    unknown: { label: message || "无法确认", className: "badge-ghost" },
-    "local-missing": { label: "本地缺少，无法确认", className: "badge-ghost" },
+    present: { label: "Already in hall", className: "badge-success" },
+    absent: { label: "Missing in hall", className: "badge-warning" },
+    offline: { label: "Hall offline", className: "badge-ghost" },
+    unknown: { label: message || "Unconfirmed", className: "badge-ghost" },
+    "local-missing": { label: "Missing locally, cannot confirm", className: "badge-ghost" },
   };
-  return map[status] || { label: message || "无法确认", className: "badge-ghost" };
+  return map[status] || { label: message || "Unconfirmed", className: "badge-ghost" };
 }
 
 function setZyhxStatus(type, message) {
@@ -1110,11 +1110,11 @@ function setZyhxStatus(type, message) {
 }
 
 function formatZyhxPeriod(item) {
-  return `${item.notValidBefore || "-"} 至 ${item.notValidAfter || "-"}`;
+  return `${item.notValidBefore || "-"} to ${item.notValidAfter || "-"}`;
 }
 
 function describeZyhxDownloaded(value) {
-  return Number(value) === 0 ? "未下载" : "已下载";
+  return Number(value) === 0 ? "Not downloaded" : "Downloaded";
 }
 
 async function zyhxApiGet(path) {
@@ -1134,7 +1134,7 @@ async function zyhxApiPost(path, body) {
 async function readZyhxApiResponse(response) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok === false) {
-    const error = new Error(payload.error || `请求失败：HTTP ${response.status}`);
+    const error = new Error(payload.error || `Request failed: HTTP ${response.status}`);
     error.code = payload.code || "";
     error.payload = payload;
     throw error;
@@ -1192,17 +1192,17 @@ function renderUploadQueue() {
 
   if (summary) {
     if (queue.length === 0) {
-      summary.textContent = "暂无待上传文件";
+      summary.textContent = "No files waiting to upload";
     } else if (kdmState.uploadingQueue) {
-      summary.textContent = `正在上传，剩余 ${pendingCount + uploadingCount} 个，已完成 ${successCount} 个`;
+      summary.textContent = `Uploading, remaining ${pendingCount + uploadingCount} , completed ${successCount} `;
     } else {
-      summary.textContent = `队列中 ${queue.length} 个文件${errorCount > 0 ? `，${errorCount} 个失败可重试` : ""}`;
+      summary.textContent = `Queued ${queue.length} files ${errorCount > 0 ? `, ${errorCount} failed, retry possible` : ""}`;
     }
   }
 
   if (list) {
     list.innerHTML = queue.length === 0
-      ? '<div class="kdm-upload-queue-empty">拖拽 KDM 文件到页面，或点击“继续添加”选择文件。</div>'
+      ? '<div class="kdm-upload-queue-empty">Drag KDM files onto the page, or click “Add more” to choose files.</div>'
       : queue.map((item) => renderUploadQueueItem(item)).join("");
   }
 
@@ -1221,8 +1221,8 @@ function renderUploadQueue() {
   if (confirmButton instanceof HTMLButtonElement) {
     confirmButton.disabled = kdmState.uploadingQueue || pendingCount === 0;
     confirmButton.innerHTML = kdmState.uploadingQueue
-      ? '<span class="loading loading-spinner loading-sm"></span> 上传中'
-      : '<i class="fas fa-cloud-arrow-up"></i> 确定上传';
+      ? '<span class="loading loading-spinner loading-sm"></span> Uploading'
+      : '<i class="fas fa-cloud-arrow-up"></i> Confirm upload';
   }
 }
 
@@ -1249,8 +1249,8 @@ function renderUploadQueueItem(item) {
           type="button"
           class="btn btn-xs btn-circle btn-ghost"
           data-kdm-upload-remove="${escapeHtml(item.id)}"
-          title="移出队列"
-          aria-label="移出队列"
+          title="Remove from queue"
+          aria-label="Remove from queue"
           ${removeDisabled}
         >
           <i class="fas fa-xmark"></i>
@@ -1262,15 +1262,15 @@ function renderUploadQueueItem(item) {
 
 function getUploadQueueStatus(status) {
   if (status === "uploading") {
-    return { label: "上传中", className: "badge-info", icon: "fa-cloud-arrow-up" };
+    return { label: "Uploading", className: "badge-info", icon: "fa-cloud-arrow-up" };
   }
   if (status === "success") {
-    return { label: "已完成", className: "badge-success", icon: "fa-circle-check" };
+    return { label: "Completed", className: "badge-success", icon: "fa-circle-check" };
   }
   if (status === "error") {
-    return { label: "失败", className: "badge-error", icon: "fa-triangle-exclamation" };
+    return { label: "Failed", className: "badge-error", icon: "fa-triangle-exclamation" };
   }
-  return { label: "待上传", className: "badge-ghost", icon: "fa-clock" };
+  return { label: "To upload", className: "badge-ghost", icon: "fa-clock" };
 }
 
 function getUploadQueueFileKey(file) {
@@ -1280,16 +1280,16 @@ function getUploadQueueFileKey(file) {
 function validateKdmUploadFile(file) {
   const extension = getFileExtension(file.name);
   if (!KDM_UPLOAD_ALLOWED_EXTENSIONS.has(extension)) {
-    return "只允许上传 XML 文件或 ZIP 密钥包";
+    return "Only XML files or ZIP key packages can be uploaded";
   }
   if (file.size <= 0) {
-    return "文件为空";
+    return "File is empty";
   }
   if (extension === ".zip" && file.size >= KDM_UPLOAD_ZIP_MAX_BYTES) {
-    return "ZIP 密钥包大小必须小于 5MB";
+    return "ZIP Key package must be smaller than 5MB";
   }
   if (extension === ".xml" && file.size >= KDM_UPLOAD_MAX_BYTES) {
-    return "文件大小必须小于 1MB";
+    return "File size must be less than 1MB";
   }
   return "";
 }
@@ -1297,21 +1297,21 @@ function validateKdmUploadFile(file) {
 function validateKdmUploadContent(content, fileName) {
   const normalized = String(content || "").replace(/^\uFEFF/, "").trim();
   if (!normalized) {
-    throw new Error(`文件 ${fileName} 内容为空。`);
+    throw new Error(`File ${fileName} content is empty.`);
   }
   if (!normalized.startsWith("<?xml") && !normalized.includes("<DCinemaSecurityMessage")) {
-    throw new Error(`文件 ${fileName} 不是有效的 XML。`);
+    throw new Error(`File ${fileName} is not valid XML.`);
   }
   if (!normalized.includes("<DCinemaSecurityMessage")) {
-    throw new Error(`文件 ${fileName} 缺少 DCinemaSecurityMessage 根节点。`);
+    throw new Error(`File ${fileName} Missing DCinemaSecurityMessage root node.`);
   }
   if (!normalized.includes("<AuthenticatedPublic")) {
-    throw new Error(`文件 ${fileName} 缺少 AuthenticatedPublic 段。`);
+    throw new Error(`File ${fileName} Missing AuthenticatedPublic section.`);
   }
 
   const messageType = readKdmXmlTag(normalized, "MessageType");
   if (!messageType || !messageType.toLowerCase().includes("kdm")) {
-    throw new Error(`文件 ${fileName} 不是有效的 KDM 密钥。`);
+    throw new Error(`File ${fileName} is not a valid KDM key.`);
   }
 
   for (const tagName of [
@@ -1322,13 +1322,13 @@ function validateKdmUploadContent(content, fileName) {
     "ContentKeysNotValidAfter",
   ]) {
     if (!readKdmXmlTag(normalized, tagName)) {
-      throw new Error(`文件 ${fileName} 缺少必填字段 ${tagName}。`);
+      throw new Error(`File ${fileName} Missing required field ${tagName}.`);
     }
   }
 
   const recipientSubject = readKdmXmlTagInSection(normalized, "Recipient", "X509SubjectName");
   if (!extractKdmDeviceCode(recipientSubject)) {
-    throw new Error(`文件 ${fileName} 无法识别目标设备码。`);
+    throw new Error(`File ${fileName} Unable to identify the target device code.`);
   }
 }
 
@@ -1384,19 +1384,19 @@ async function importKdmToGdc(assetId, button) {
 
   const originalLabel = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 导入中';
+  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Importing';
   let accepted = false;
 
   try {
     const payload = await apiPost(`/api/kdm/assets/${encodeURIComponent(assetId)}/import`, {});
     accepted = true;
-    const hallName = payload.hall?.hallName || payload.hall?.deviceCode || "目标设备";
+    const hallName = payload.hall?.hallName || payload.hall?.deviceCode || "Target device";
     const task = payload.task || buildFallbackTask(assetId, payload);
     upsertTask(task);
-    const prefix = payload.reused ? "已有未完成的 KDM 摄取任务" : "已创建 KDM 摄取任务";
-    setUploadStatus("success", `${hallName} ${prefix}。`, {
+    const prefix = payload.reused ? "There is already an unfinished KDM ingest task" : "KDM ingest task created";
+    setUploadStatus("success", `${hallName} ${prefix}.`, {
       toast: true,
-      toastTitle: "导入任务已创建",
+      toastTitle: "Import task created",
     });
     kdmState.taskPage = 1;
     setKdmActiveTab("tasks");
@@ -1405,7 +1405,7 @@ async function importKdmToGdc(assetId, button) {
     syncTaskPolling();
     await refreshKdmAssets();
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "导入 GDC 失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to import to GDC.", { toast: true });
   } finally {
     if (!accepted) {
       button.disabled = false;
@@ -1418,18 +1418,18 @@ async function handleBatchImport(button) {
   const selectedIds = getSelectedKdmIds();
   const ids = getSelectedImportableIds();
   if (selectedIds.length === 0) {
-    setUploadStatus("warning", "请先勾选状态为“可导入”的 KDM。", { toast: true });
+    setUploadStatus("warning", "First check KDMs whose status is “Importable”.", { toast: true });
     return;
   }
   if (ids.length !== selectedIds.length) {
-    setUploadStatus("warning", "部分密钥不可导入", { toast: true });
+    setUploadStatus("warning", "Some keys cannot be imported", { toast: true });
     return;
   }
 
   const originalLabel = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 创建任务中';
-  setUploadStatus("info", `正在为 ${ids.length} 个 KDM 创建导入任务...`);
+  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Creating tasks';
+  setUploadStatus("info", `Creating for ${ids.length} KDMs...`);
 
   try {
     const payload = await apiPost("/api/kdm/batch-import", { ids });
@@ -1442,21 +1442,21 @@ async function handleBatchImport(button) {
     if (failed.length > 0) {
       setUploadStatus(
         imported.length > 0 ? "warning" : "error",
-        `批量导入任务创建完成：成功 ${imported.length} 个，失败 ${failed.length} 个。${failed.map((item) => `${item.id}（${item.error}）`).join("；")}`,
+        `Bulk import tasks created: succeeded ${imported.length} , failed ${failed.length} . ${failed.map((item) => `${item.id} (${item.error})`).join(";")}`,
         {
           toast: true,
-          toastMessage: imported.length > 0 ? "批量导入部分失败，请查看页面提示。" : "批量导入失败，请查看页面提示。",
+          toastMessage: imported.length > 0 ? "Bulk import partly failed; see the messages on the page." : "Bulk import failed; see the messages on the page.",
         },
       );
     } else {
-      setUploadStatus("success", `已按 KDM 对应影厅创建 ${imported.length} 个导入任务。`, { toast: true });
+      setUploadStatus("success", `Created per the KDM’s matching halls: ${imported.length} import tasks.`, { toast: true });
     }
     if (imported.length > 0) {
       kdmState.taskPage = 1;
       setKdmActiveTab("tasks");
     }
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "批量导入失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Bulk import failed.", { toast: true });
   } finally {
     button.disabled = false;
     button.innerHTML = originalLabel;
@@ -1470,19 +1470,19 @@ async function handleBatchImport(button) {
 async function handleBatchDelete(button) {
   const ids = getSelectedKdmIds();
   if (ids.length === 0) {
-    setUploadStatus("warning", "请先勾选需要删除的 KDM。", { toast: true });
+    setUploadStatus("warning", "First check the KDMs to delete.", { toast: true });
     return;
   }
 
   const confirmed = await showConfirmDialog(
-    "确认批量删除 KDM",
-    `确定要删除已选中的 ${ids.length} 个 KDM 文件吗？\n\n此操作不可撤销。`,
+    "Confirm bulk delete KDM",
+    `Delete the selected ${ids.length} KDM files?\n\n This cannot be undone.`,
   );
   if (!confirmed) return;
 
   const originalLabel = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 删除中';
+  button.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Deleting';
 
   try {
     const payload = await apiPost("/api/kdm/batch-delete", { ids });
@@ -1494,11 +1494,11 @@ async function handleBatchDelete(button) {
     const failed = Array.isArray(payload.failed) ? payload.failed : [];
     setUploadStatus(
       failed.length > 0 ? "warning" : "success",
-      `批量删除完成：成功 ${deleted.length} 个，失败 ${failed.length} 个。`,
+      `Bulk delete complete: succeeded ${deleted.length} , failed ${failed.length} .`,
       { toast: true },
     );
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "批量删除 KDM 失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Bulk KDM delete failed.", { toast: true });
   } finally {
     button.disabled = false;
     button.innerHTML = originalLabel;
@@ -1515,8 +1515,8 @@ async function handleDeleteKdm(assetId) {
   const title = asset?.contentTitleText || asset?.annotationText || asset?.fileName || assetId;
 
   const confirmed = await showConfirmDialog(
-    "确认删除 KDM",
-    `确定要删除以下 KDM 文件吗？\n\n${title}\n\n此操作不可撤销。`,
+    "Confirm delete KDM",
+    `Delete the following KDM files?\n\n${title}\n\n This cannot be undone.`,
   );
   if (!confirmed) return;
 
@@ -1524,20 +1524,20 @@ async function handleDeleteKdm(assetId) {
     const payload = await apiDelete(`/api/kdm/assets/${encodeURIComponent(assetId)}`);
     kdmState.assets = Array.isArray(payload.assets) ? payload.assets : [];
     kdmState.tasks = Array.isArray(payload.tasks) ? payload.tasks : kdmState.tasks;
-    setUploadStatus("success", `已删除 KDM: ${title}`, { toast: true });
+    setUploadStatus("success", `Deleted KDM: ${title}`, { toast: true });
 
     const deleted = payload.deleted;
     if (deleted?.targetHall?.existingKdmStatus === "present" && deleted.targetHall.online) {
       const deleteFromDevice = await showConfirmDialog(
-        "设备内存在此 KDM",
-        `该 KDM 已存在于设备「${deleted.targetHall.hallName}」中。\n是否同时从设备中删除该 KDM？`,
+        "Device has this KDM",
+        `This KDM already exists on device “${deleted.targetHall.hallName}“.\n Also delete this KDM from the device?`,
       );
       if (deleteFromDevice) {
         await deleteKdmFromDevice(deleted);
       }
     }
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "删除 KDM 失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to delete KDM.", { toast: true });
   } finally {
     renderKdmSummary();
     renderKdmTable();
@@ -1556,57 +1556,57 @@ async function deleteKdmFromDevice(asset) {
       uuid,
       title: asset.contentTitleText || asset.annotationText || asset.fileName,
     });
-    setUploadStatus("success", `已从设备「${asset.targetHall.hallName}」中删除 KDM。`, { toast: true });
+    setUploadStatus("success", `Deleted from device “${asset.targetHall.hallName}“.`, { toast: true });
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "从设备删除 KDM 失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to delete KDM from device.", { toast: true });
   }
 }
 
 function showKdmDetail(assetId) {
   const asset = kdmState.assets.find((item) => item.id === assetId || item.messageId === assetId);
   if (!asset) {
-    setUploadStatus("warning", "未找到 KDM 详情。", { toast: true });
+    setUploadStatus("warning", "KDM details not found.", { toast: true });
     return;
   }
 
   document.getElementById("kdmDetailModal")?.remove();
 
-  const title = asset.contentTitleText || asset.annotationText || asset.fileName || "KDM 详情";
+  const title = asset.contentTitleText || asset.annotationText || asset.fileName || "KDM Details";
   const status = getAssetStatus(asset);
-  const targetHall = asset.targetHall?.hallName || "未匹配影厅";
+  const targetHall = asset.targetHall?.hallName || "No matching hall";
   const detailSections = [
     {
-      title: "业务信息",
+      title: "Business info",
       items: [
-        ["影片", title],
-        ["目标影厅", targetHall],
-        ["状态", status.label],
-        ["有效期", `${formatDateTime(asset.validBefore)} 至 ${formatDateTime(asset.validAfter)}`],
+        ["Film", title],
+        ["Target hall", targetHall],
+        ["Status", status.label],
+        ["Validity", `${formatDateTime(asset.validBefore)} to ${formatDateTime(asset.validAfter)}`],
       ],
     },
     {
-      title: "密钥信息",
+      title: "Key info",
       items: [
-        ["文件名", asset.fileName],
+        ["File name", asset.fileName],
         ["Message ID", asset.messageId],
         ["CPL ID", asset.compositionPlaylistId],
-        ["目标设备码", asset.targetHall?.deviceCode || asset.targetDeviceCode],
-        ["签发时间", formatDateTime(asset.issueDate)],
+        ["Target device code", asset.targetHall?.deviceCode || asset.targetDeviceCode],
+        ["Issued at", formatDateTime(asset.issueDate)],
       ],
     },
     {
-      title: "存储信息",
+      title: "Storage info",
       items: [
-        ["存储位置", asset.relativePath],
-        ["文件大小", formatBytes(asset.size)],
-        ["识别时间", formatDateTime(asset.createdAt)],
-        ["原始文件名", asset.originalFileName],
+        ["Storage location", asset.relativePath],
+        ["File size", formatBytes(asset.size)],
+        ["Recognized at", formatDateTime(asset.createdAt)],
+        ["Original file name", asset.originalFileName],
       ],
     },
     {
-      title: "接收方证书",
+      title: "Recipient certificate",
       items: [
-        ["证书序列号", asset.recipientCertificateSerialNumber],
+        ["Certificate serial number", asset.recipientCertificateSerialNumber],
         ["Subject", asset.recipientSubjectName],
         ["Issuer", asset.recipientIssuerName],
       ],
@@ -1620,10 +1620,10 @@ function showKdmDetail(assetId) {
     <div class="modal-box kdm-detail-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">KDM 详情</h3>
+          <h3 class="text-lg font-bold">KDM Details</h3>
           <p class="mt-1 text-sm text-base-content/60">${escapeHtml(title)}</p>
         </div>
-        <button type="button" class="btn btn-sm btn-circle btn-ghost" data-kdm-detail-close aria-label="关闭详情">
+        <button type="button" class="btn btn-sm btn-circle btn-ghost" data-kdm-detail-close aria-label="Close details">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
@@ -1631,7 +1631,7 @@ function showKdmDetail(assetId) {
         ${detailSections.map(renderKdmDetailSection).join("")}
       </div>
       <div class="modal-action">
-        <button type="button" class="btn btn-sm btn-ghost" data-kdm-detail-close>关闭</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-kdm-detail-close>Close</button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop"><button data-kdm-detail-close>close</button></form>
@@ -1679,8 +1679,8 @@ function showConfirmDialog(title, message) {
         <h3 class="text-lg font-bold">${escapeHtml(title)}</h3>
         <p class="py-4 whitespace-pre-line">${escapeHtml(message)}</p>
         <div class="modal-action">
-          <button class="btn btn-ghost" data-action="cancel">取消</button>
-          <button class="btn btn-error" data-action="confirm">确认删除</button>
+          <button class="btn btn-ghost" data-action="cancel">Cancel</button>
+          <button class="btn btn-error" data-action="confirm">Confirm delete</button>
         </div>
       </div>
       <form method="dialog" class="modal-backdrop"><button>close</button></form>
@@ -1736,7 +1736,7 @@ function renderKdmTable() {
   const visibleAssets = getVisibleKdmAssets();
 
   if (kdmState.loading) {
-    tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">正在加载 KDM 列表...</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">Loading KDM list...</td></tr>';
     renderKdmBatchToolbar();
     renderKdmPagination("assets", visibleAssets.length);
     renderKdmTabs();
@@ -1744,7 +1744,7 @@ function renderKdmTable() {
   }
 
   if (visibleAssets.length === 0) {
-    const message = kdmState.assets.length === 0 ? "当前还没有已识别的 KDM 文件。" : "没有符合筛选条件的 KDM。";
+    const message = kdmState.assets.length === 0 ? "No recognized KDM files yet." : "No KDMs match the filter.";
     tableBody.innerHTML = `<tr><td colspan="6" class="text-center text-base-content/60">${message}</td></tr>`;
     renderKdmBatchToolbar();
     renderKdmPagination("assets", 0);
@@ -1759,12 +1759,12 @@ function renderKdmTable() {
   tableBody.innerHTML = pageAssets.map((asset) => {
     const targetText = asset.targetHall
       ? escapeHtml(asset.targetHall.hallName)
-      : "未匹配影厅";
-    const periodText = `${formatDateTime(asset.validBefore)} 至 ${formatDateTime(asset.validAfter)}`;
+      : "No matching hall";
+    const periodText = `${formatDateTime(asset.validBefore)} to ${formatDateTime(asset.validAfter)}`;
     const status = getAssetStatus(asset);
     const importDisabled = status.importDisabled;
     const checked = kdmState.selectedIds.has(asset.id);
-    const mobileMetaText = `${asset.targetHall ? asset.targetHall.hallName : "未匹配影厅"} · ${periodText}`;
+    const mobileMetaText = `${asset.targetHall ? asset.targetHall.hallName : "No matching hall"} · ${periodText}`;
     const titleText = asset.contentTitleText || asset.annotationText || asset.fileName;
 
     return `
@@ -1778,8 +1778,8 @@ function renderKdmTable() {
                   class="checkbox checkbox-sm"
                   data-kdm-select="${escapeHtml(asset.id)}"
                   ${checked ? "checked" : ""}
-                  title="选择此 KDM"
-                  aria-label="选择 KDM"
+                  title="Select this KDM"
+                  aria-label="Select KDM"
                   onclick="event.stopPropagation()"
                 >
                 <div class="min-w-0">
@@ -1794,60 +1794,60 @@ function renderKdmTable() {
             <div class="collapse-content kdm-mobile-card-content">
               <dl>
                 <div>
-                  <dt>目标影厅</dt>
+                  <dt>Target hall</dt>
                   <dd>${targetText}</dd>
                 </div>
                 <div>
-                  <dt>有效期</dt>
+                  <dt>Validity</dt>
                   <dd>${escapeHtml(periodText)}</dd>
                 </div>
               </dl>
               <div class="kdm-mobile-card-actions">
-                <button class="btn btn-sm btn-ghost" data-kdm-detail="${escapeHtml(asset.id)}" title="查看详情">
+                <button class="btn btn-sm btn-ghost" data-kdm-detail="${escapeHtml(asset.id)}" title="View details">
                   <i class="fa-solid fa-circle-info"></i>
-                  详情
+                  Details
                 </button>
                 <button class="btn btn-sm btn-primary" data-kdm-import="${escapeHtml(asset.id)}" ${importDisabled ? "disabled" : ""}>
                   <i class="fa-solid fa-download"></i>
                   ${escapeHtml(status.actionLabel)}
                 </button>
-                <button class="btn btn-sm btn-error btn-outline" data-kdm-delete="${escapeHtml(asset.id)}" title="删除此 KDM">
+                <button class="btn btn-sm btn-error btn-outline" data-kdm-delete="${escapeHtml(asset.id)}" title="Delete this KDM">
                   <i class="fa-solid fa-trash-can"></i>
-                  删除
+                  Delete
                 </button>
               </div>
             </div>
           </details>
         </td>
-        <td data-label="选择">
+        <td data-label="Select">
           <input
             type="checkbox"
             class="checkbox checkbox-sm"
             data-kdm-select="${escapeHtml(asset.id)}"
             ${checked ? "checked" : ""}
-            title="选择此 KDM"
-            aria-label="选择 KDM"
+            title="Select this KDM"
+            aria-label="Select KDM"
           >
         </td>
-        <td data-label="影片">
+        <td data-label="Film">
           <div class="font-medium">${escapeHtml(titleText)}</div>
         </td>
-        <td data-label="目标影厅">
+        <td data-label="Target hall">
           <div>${targetText}</div>
         </td>
-        <td data-label="有效期">${escapeHtml(periodText)}</td>
-        <td data-label="状态"><span class="badge ${status.className}">${status.label}</span></td>
-        <td data-label="操作">
+        <td data-label="Validity">${escapeHtml(periodText)}</td>
+        <td data-label="Status"><span class="badge ${status.className}">${status.label}</span></td>
+        <td data-label="Actions">
           <div class="flex gap-1">
-            <button class="btn btn-sm btn-ghost" data-kdm-detail="${escapeHtml(asset.id)}" title="查看详情">
+            <button class="btn btn-sm btn-ghost" data-kdm-detail="${escapeHtml(asset.id)}" title="View details">
               <i class="fa-solid fa-circle-info"></i>
-              详情
+              Details
             </button>
             <button class="btn btn-sm btn-primary" data-kdm-import="${escapeHtml(asset.id)}" ${importDisabled ? "disabled" : ""}>
               <i class="fa-solid fa-download"></i>
               ${escapeHtml(status.actionLabel)}
             </button>
-            <button class="btn btn-sm btn-error btn-outline" data-kdm-delete="${escapeHtml(asset.id)}" title="删除此 KDM">
+            <button class="btn btn-sm btn-error btn-outline" data-kdm-delete="${escapeHtml(asset.id)}" title="Delete this KDM">
               <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
@@ -1867,7 +1867,7 @@ function renderKdmTasks() {
   }
 
   if (kdmState.tasks.length === 0) {
-    tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">暂无 KDM 导入任务。</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-base-content/60">No KDM import tasks.</td></tr>';
     renderKdmPagination("tasks", 0);
     renderKdmTabs();
     return;
@@ -1883,22 +1883,22 @@ function renderKdmTasks() {
     const canCancel = isCancellableTaskStatus(task.status);
     return `
       <tr>
-        <td data-label="影片">
+        <td data-label="Film">
           <div class="font-medium">${escapeHtml(task.assetTitle || task.metadata?.fileName || task.assetId)}</div>
         </td>
-        <td data-label="影厅">${escapeHtml(task.hallName || task.hallId || "-")}</td>
-        <td data-label="状态">
+        <td data-label="Hall">${escapeHtml(task.hallName || task.hallId || "-")}</td>
+        <td data-label="Status">
           <span class="badge ${status.className}">${escapeHtml(status.label)}</span>
           ${task.description ? `<div class="text-xs text-base-content/60 mt-1">${escapeHtml(task.description)}</div>` : ""}
           ${formatTaskError(task)}
         </td>
-        <td data-label="进度">${progress}</td>
-        <td data-label="更新时间">${escapeHtml(formatDateTime(task.updatedAt))}</td>
-        <td data-label="操作">
+        <td data-label="Progress">${progress}</td>
+        <td data-label="Updated at">${escapeHtml(formatDateTime(task.updatedAt))}</td>
+        <td data-label="Actions">
           ${canCancel
             ? `<button type="button" class="btn btn-sm btn-ghost gap-1" data-kdm-task-cancel="${escapeHtml(task.id || "")}">
                 <i class="fas fa-ban"></i>
-                取消
+                Cancel
               </button>`
             : '<span class="text-sm text-base-content/45">-</span>'}
         </td>
@@ -1935,12 +1935,12 @@ function renderKdmBatchToolbar() {
   }
   if (count) {
     count.textContent = hasNonImportableSelection
-      ? `已选 ${selectedCount} 项，部分密钥不可导入`
-      : `已选 ${selectedCount} 项`;
+      ? `Selected ${selectedCount} items; some keys cannot be imported`
+      : `Selected ${selectedCount} items`;
   }
   if (batchImport) {
     batchImport.disabled = selectedCount === 0 || hasNonImportableSelection;
-    batchImport.title = hasNonImportableSelection ? "部分密钥不可导入" : "";
+    batchImport.title = hasNonImportableSelection ? "Some keys cannot be imported" : "";
   }
   if (batchDelete) {
     batchDelete.disabled = selectedCount === 0;
@@ -2068,7 +2068,7 @@ function renderKdmFilterControls() {
   if (hall) {
     const currentValue = kdmState.filters.hall;
     hall.innerHTML = [
-      '<option value="all">全部影厅</option>',
+      '<option value="all">All halls</option>',
       ...getKdmHallFilterOptions().map((item) =>
         `<option value="${escapeHtml(item.value)}">${escapeHtml(item.label)}</option>`
       ),
@@ -2089,14 +2089,14 @@ function renderKdmFilterControls() {
     sortDirection.dataset.sortDir = isAsc ? "asc" : "desc";
     sortDirection.innerHTML = `
       <i class="fas ${isAsc ? "fa-arrow-up-wide-short" : "fa-arrow-down-wide-short"}"></i>
-      ${isAsc ? "升序" : "降序"}
+      ${isAsc ? "Ascending" : "Descending"}
     `;
   }
   if (summary) {
     const visibleCount = getVisibleKdmAssets().length;
     const summaryText = visibleCount === kdmState.assets.length
-      ? `显示全部 ${kdmState.assets.length} 个 KDM`
-      : `已筛选出 ${visibleCount} / ${kdmState.assets.length} 个 KDM`;
+      ? `Show all ${kdmState.assets.length}  KDM`
+      : `Filtered ${visibleCount} / ${kdmState.assets.length}  KDM`;
     summary.textContent = summaryText;
     setText("kdmMobileFilterSummary", summaryText);
   }
@@ -2111,13 +2111,13 @@ function getKdmHallFilterOptions() {
       continue;
     }
     if (asset.targetDeviceCode) {
-      options.set("unmatched", "未匹配影厅");
+      options.set("unmatched", "No matching hall");
     }
   }
 
   return [...options.entries()]
     .map(([value, label]) => ({ value, label }))
-    .sort((left, right) => left.label.localeCompare(right.label, "zh-CN"));
+    .sort((left, right) => left.label.localeCompare(right.label, "en"));
 }
 
 function getVisibleKdmAssets() {
@@ -2210,7 +2210,7 @@ function getKdmTitle(asset) {
 }
 
 function compareText(left, right) {
-  return String(left || "").localeCompare(String(right || ""), "zh-CN", { numeric: true, sensitivity: "base" });
+  return String(left || "").localeCompare(String(right || ""), "en", { numeric: true, sensitivity: "base" });
 }
 
 function compareDate(left, right) {
@@ -2264,7 +2264,7 @@ function getCurrentPageSelectableAssets() {
 
 function isAssetBatchSelectable(asset) {
   const status = getAssetStatus(asset);
-  return status.label === "可导入" && status.importDisabled === false;
+  return status.label === "Importable" && status.importDisabled === false;
 }
 
 function getSelectedImportableIds() {
@@ -2314,13 +2314,13 @@ async function cancelKdmTask(taskId, button) {
   try {
     const payload = await apiPost(`/api/kdm/ingest-tasks/${encodeURIComponent(taskId)}/cancel`, {});
     kdmState.tasks = Array.isArray(payload.tasks) ? payload.tasks : kdmState.tasks;
-    setUploadStatus("success", "已取消 KDM 导入任务。", { toast: true });
+    setUploadStatus("success", "KDM import task cancelled.", { toast: true });
     renderKdmSummary();
     renderKdmTable();
     renderKdmTasks();
     syncTaskPolling();
   } catch (error) {
-    setUploadStatus("error", error instanceof Error ? error.message : "取消 KDM 导入任务失败。", { toast: true });
+    setUploadStatus("error", error instanceof Error ? error.message : "Failed to cancel KDM import task.", { toast: true });
   } finally {
     if (button instanceof HTMLButtonElement) {
       button.disabled = false;
@@ -2331,30 +2331,30 @@ async function cancelKdmTask(taskId, button) {
 function getTaskStatus(task) {
   const status = String(task.status || "").toLowerCase();
   if (status === "complete") {
-    return { label: "已完成", className: "badge-success", actionLabel: "已完成" };
+    return { label: "Completed", className: "badge-success", actionLabel: "Completed" };
   }
   if (status === "failed") {
-    return { label: "失败", className: "badge-error", actionLabel: "重新导入" };
+    return { label: "Failed", className: "badge-error", actionLabel: "Re-import" };
   }
   if (status === "cancelled" || status === "canceled") {
-    return { label: "已取消", className: "badge-neutral", actionLabel: "重新导入" };
+    return { label: "Cancelled", className: "badge-neutral", actionLabel: "Re-import" };
   }
   if (status === "removed") {
-    return { label: "已移除", className: "badge-neutral", actionLabel: "重新导入" };
+    return { label: "Removed", className: "badge-neutral", actionLabel: "Re-import" };
   }
   if (status === "paused") {
-    return { label: "已暂停", className: "badge-warning", actionLabel: "已暂停" };
+    return { label: "Paused", className: "badge-warning", actionLabel: "Paused" };
   }
   if (status === "unreachable") {
-    return { label: "设备离线", className: "badge-warning", actionLabel: "设备离线" };
+    return { label: "Device offline", className: "badge-warning", actionLabel: "Device offline" };
   }
   if (status === "running") {
-    return { label: "摄取中", className: "badge-warning", actionLabel: "摄取中" };
+    return { label: "Ingesting", className: "badge-warning", actionLabel: "Ingesting" };
   }
   if (status === "queued" || status === "accepted") {
-    return { label: "排队中", className: "badge-info", actionLabel: "排队中" };
+    return { label: "Queued", className: "badge-info", actionLabel: "Queued" };
   }
-  return { label: "等待确认", className: "badge-ghost", actionLabel: "等待确认" };
+  return { label: "Awaiting confirmation", className: "badge-ghost", actionLabel: "Awaiting confirmation" };
 }
 
 function formatTaskProgress(task) {
@@ -2370,7 +2370,7 @@ function formatTaskProgress(task) {
     `;
   }
 
-  return '<span class="text-sm text-base-content/60">等待 GDC 更新</span>';
+  return '<span class="text-sm text-base-content/60">Waiting for GDC update</span>';
 }
 
 function formatTaskError(task) {
@@ -2379,7 +2379,7 @@ function formatTaskError(task) {
     return "";
   }
 
-  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join("；");
+  const text = errors.map((item) => item.description || item.code || item.assetUri).filter(Boolean).join(";");
   return text ? `<div class="text-xs text-error mt-1">${escapeHtml(text)}</div>` : "";
 }
 
@@ -2395,21 +2395,21 @@ function getAssetStatus(asset) {
     };
   }
   if (!asset.targetHall) {
-    return { label: "未匹配", className: "badge-error", importDisabled: true, actionLabel: "不可导入" };
+    return { label: "Unmatched", className: "badge-error", importDisabled: true, actionLabel: "Not importable" };
   }
   if (!asset.targetHall.online) {
-    return { label: "影厅离线", className: "badge-warning", importDisabled: true, actionLabel: "不可导入" };
+    return { label: "Hall offline", className: "badge-warning", importDisabled: true, actionLabel: "Not importable" };
   }
   if (asset.targetHall.existingKdmStatus === "present") {
-    return { label: "已在影厅内", className: "badge-info", importDisabled: true, actionLabel: "已存在" };
+    return { label: "In hall", className: "badge-info", importDisabled: true, actionLabel: "Already exists" };
   }
   if (asset.targetHall.existingKdmStatus === "unknown") {
-    return { label: "无法确认", className: "badge-warning", importDisabled: true, actionLabel: "刷新后重试" };
+    return { label: "Unconfirmed", className: "badge-warning", importDisabled: true, actionLabel: "Refresh and try again" };
   }
   if (isExpired(asset.validAfter)) {
-    return { label: "已过期", className: "badge-error", importDisabled: true, actionLabel: "不可导入" };
+    return { label: "Expired", className: "badge-error", importDisabled: true, actionLabel: "Not importable" };
   }
-  return { label: "可导入", className: "badge-success", importDisabled: false, actionLabel: "导入到 GDC" };
+  return { label: "Importable", className: "badge-success", importDisabled: false, actionLabel: "Import to GDC" };
 }
 
 function getAssetStatusKey(asset) {
@@ -2532,7 +2532,7 @@ function formatDateTime(value) {
   if (Number.isNaN(date.getTime())) {
     return "-";
   }
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

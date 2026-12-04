@@ -1,30 +1,30 @@
 <div class="kdm-shell hall-kdm-shell" data-bound="false">
   <section class="kdm-page-head">
     <div>
-      <h2 class="kdm-page-title text-3xl font-bold">影厅 KDM 管理</h2>
+      <h2 class="kdm-page-title text-3xl font-bold">Hall KDM Management</h2>
       <p class="mt-1 text-sm text-base-content/60">
-        <span data-hall-kdm-field="hall-name">当前影厅</span>
+        <span data-hall-kdm-field="hall-name">Current hall</span>
         <span class="mx-1">/</span>
-        管理GDC设备内的密钥
+        Manage keys on the GDC device
       </p>
     </div>
 
     <div class="kdm-page-actions flex flex-wrap items-center gap-3">
       <button id="hallKdmRefresh" type="button" class="btn btn-ghost btn-sm gap-2">
         <i class="fas fa-rotate"></i>
-        刷新
+        Refresh
       </button>
       <button id="hallKdmRepositoryImport" type="button" class="btn btn-primary btn-sm gap-2">
         <i class="fas fa-box-open"></i>
-        从存储库导入
+        Import from repository
       </button>
       <button id="hallKdmUploadTrigger" type="button" class="btn btn-secondary btn-sm gap-2">
         <i class="fas fa-upload"></i>
-        本地上传
+        Local upload
       </button>
       <button id="hallKdmTaskTrigger" type="button" class="btn btn-ghost btn-sm gap-2">
         <i class="fas fa-list-check"></i>
-        导入任务
+        Import tasks
       </button>
     </div>
   </section>
@@ -35,30 +35,30 @@
     <div class="modal-box kdm-upload-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">本地上传并导入</h3>
-          <p id="hallKdmUploadSummary" class="mt-1 text-sm text-base-content/60">暂无待上传文件</p>
+          <h3 class="text-lg font-bold">Upload locally and import</h3>
+          <p id="hallKdmUploadSummary" class="mt-1 text-sm text-base-content/60">No files waiting to upload</p>
         </div>
-        <button id="hallKdmUploadClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭">
+        <button id="hallKdmUploadClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
       <div id="hallKdmUploadList" class="kdm-upload-queue-list">
-        <div class="kdm-upload-queue-empty">请选择 XML KDM 文件或 ZIP 密钥包。</div>
+        <div class="kdm-upload-queue-empty">Select XML KDM files or ZIP key packages.</div>
       </div>
       <div class="modal-action kdm-upload-modal-actions">
         <button id="hallKdmUploadAdd" type="button" class="btn btn-sm btn-ghost gap-2">
           <i class="fas fa-plus"></i>
-          继续添加
+          Add more
         </button>
         <button id="hallKdmUploadClear" type="button" class="btn btn-sm btn-ghost gap-2">
           <i class="fas fa-trash-can"></i>
-          清空
+          Clear
         </button>
         <div class="flex-1"></div>
-        <button id="hallKdmUploadCancel" type="button" class="btn btn-sm btn-ghost">取消</button>
+        <button id="hallKdmUploadCancel" type="button" class="btn btn-sm btn-ghost">Cancel</button>
         <button id="hallKdmUploadConfirm" type="button" class="btn btn-sm btn-primary gap-2">
           <i class="fas fa-cloud-arrow-up"></i>
-          上传并导入
+          Upload and import
         </button>
       </div>
     </div>
@@ -69,10 +69,10 @@
     <div class="modal-box kdm-upload-modal hall-kdm-wide-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">从存储库导入</h3>
-          <p id="hallKdmRepositorySummary" class="mt-1 text-sm text-base-content/60">选择要导入当前影厅的 KDM</p>
+          <h3 class="text-lg font-bold">Import from repository</h3>
+          <p id="hallKdmRepositorySummary" class="mt-1 text-sm text-base-content/60">Select items to import into this hall KDM</p>
         </div>
-        <button id="hallKdmRepositoryClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭">
+        <button id="hallKdmRepositoryClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
@@ -82,25 +82,25 @@
           <thead>
             <tr>
               <th class="w-10"><input id="hallKdmSelectAll" type="checkbox" class="checkbox checkbox-sm"></th>
-              <th>影片</th>
-              <th>有效期</th>
-              <th>状态</th>
-              <th>操作</th>
+              <th>Film</th>
+              <th>Validity</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="hallKdmRepositoryTable">
-            <tr><td colspan="5" class="text-center text-base-content/60">正在加载存储库 KDM...</td></tr>
+            <tr><td colspan="5" class="text-center text-base-content/60">Loading repository KDM...</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="modal-action kdm-upload-modal-actions">
-        <span id="hallKdmRepositorySelection" class="text-sm text-base-content/60">已选 0 项</span>
+        <span id="hallKdmRepositorySelection" class="text-sm text-base-content/60">0 selected</span>
         <div class="flex-1"></div>
-        <button id="hallKdmRepositoryCancel" type="button" class="btn btn-sm btn-ghost">关闭</button>
+        <button id="hallKdmRepositoryCancel" type="button" class="btn btn-sm btn-ghost">Close</button>
         <button id="hallKdmBatchImport" type="button" class="btn btn-sm btn-primary gap-2">
           <i class="fas fa-download"></i>
-          导入已选
+          Import selected
         </button>
       </div>
     </div>
@@ -111,10 +111,10 @@
     <div class="modal-box kdm-upload-modal hall-kdm-wide-modal">
       <div class="kdm-upload-modal-head">
         <div>
-          <h3 class="text-lg font-bold">导入任务</h3>
-          <p id="hallKdmTaskSummary" class="mt-1 text-sm text-base-content/60">当前影厅 KDM 摄取记录</p>
+          <h3 class="text-lg font-bold">Import tasks</h3>
+          <p id="hallKdmTaskSummary" class="mt-1 text-sm text-base-content/60">KDM ingest history for this hall</p>
         </div>
-        <button id="hallKdmTaskClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="关闭">
+        <button id="hallKdmTaskClose" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">
           <i class="fas fa-xmark"></i>
         </button>
       </div>
@@ -123,21 +123,21 @@
         <table class="table">
           <thead>
             <tr>
-              <th>影片</th>
-              <th>状态</th>
-              <th>进度</th>
-              <th>更新时间</th>
-              <th>操作</th>
+              <th>Film</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Updated at</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="hallKdmTaskTable">
-            <tr><td colspan="5" class="text-center text-base-content/60">暂无 KDM 导入任务。</td></tr>
+            <tr><td colspan="5" class="text-center text-base-content/60">No KDM import tasks.</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="modal-action">
-        <button id="hallKdmTaskCancel" type="button" class="btn btn-sm btn-ghost">关闭</button>
+        <button id="hallKdmTaskCancel" type="button" class="btn btn-sm btn-ghost">Close</button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop"><button>close</button></form>
@@ -145,7 +145,7 @@
 
   <section id="hallKdmStatus" class="alert alert-info">
     <i class="fas fa-circle-info"></i>
-    <span>正在加载影厅 KDM 信息...</span>
+    <span>Loading hall KDM info...</span>
   </section>
 
   <section class="kdm-stats-grid">
@@ -154,9 +154,9 @@
         <div class="stat-figure text-primary">
           <i class="fas fa-key text-2xl"></i>
         </div>
-        <div class="stat-title">设备内 KDM</div>
+        <div class="stat-title">On device KDM</div>
         <div id="hallKdmDeviceCount" class="stat-value text-primary">-</div>
-        <div class="stat-desc">当前影厅已存在密钥</div>
+        <div class="stat-desc">Keys already in this hall</div>
       </div>
     </div>
 
@@ -165,9 +165,9 @@
         <div class="stat-figure text-success">
           <i class="fas fa-box-open text-2xl"></i>
         </div>
-        <div class="stat-title">存储库可导入</div>
+        <div class="stat-title">Importable from repository</div>
         <div id="hallKdmImportableCount" class="stat-value text-success">-</div>
-        <div class="stat-desc">目标设备匹配当前影厅</div>
+        <div class="stat-desc">Target device matches this hall</div>
       </div>
     </div>
 
@@ -176,9 +176,9 @@
         <div class="stat-figure text-warning">
           <i class="fas fa-clock-rotate-left text-2xl"></i>
         </div>
-        <div class="stat-title">导入任务</div>
+        <div class="stat-title">Import tasks</div>
         <div id="hallKdmTaskCount" class="stat-value text-warning">-</div>
-        <div class="stat-desc">当前影厅 KDM 摄取记录</div>
+        <div class="stat-desc">KDM ingest history for this hall</div>
       </div>
     </div>
   </section>
@@ -189,23 +189,23 @@
         <div>
           <h3 class="card-title text-xl">
             <i class="fas fa-server"></i>
-            设备内 KDM
+            On device KDM
           </h3>
         </div>
-        <span id="hallKdmOnlineBadge" class="badge badge-ghost">未知</span>
+        <span id="hallKdmOnlineBadge" class="badge badge-ghost">Unknown</span>
       </div>
       <div class="overflow-x-auto">
         <table class="table">
           <thead>
             <tr>
-              <th>影片</th>
-              <th>有效期</th>
-              <th>状态</th>
-              <th>操作</th>
+              <th>Film</th>
+              <th>Validity</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="hallKdmDeviceTable">
-            <tr><td colspan="4" class="text-center text-base-content/60">正在加载设备内 KDM...</td></tr>
+            <tr><td colspan="4" class="text-center text-base-content/60">Loading on-device KDM...</td></tr>
           </tbody>
         </table>
       </div>

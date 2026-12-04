@@ -19,10 +19,10 @@ import { COOKIE_FILE } from "./config.js";
 
 function addCommonFilters(command: Command): Command {
   return command
-    .option("--pid <pid>", "项目ID，如 HX202606043")
-    .option("--downloaded <downloaded>", "0=未下载，1/2=已下载", parseNumber)
-    .option("--category <category>", "1=中影影片，2=华夏影片", parseNumber)
-    .option("--term <term>", "1=公映，2=活动，3=延期", parseNumber);
+    .option("--pid <pid>", "Project ID, e.g. HX202606043")
+    .option("--downloaded <downloaded>", "0=not downloaded, 1/2=Downloaded", parseNumber)
+    .option("--category <category>", "1=China Film titles, 2=Huaxia titles", parseNumber)
+    .option("--term <term>", "1=general release, 2=events, 3=Extended", parseNumber);
 }
 
 function parseNumber(value: string): number {
@@ -71,26 +71,26 @@ function printTable(commandName: string, result: any): void {
   if (commandName === "user") {
     console.log(`${result.account} / ${result.name}`);
   } else if (commandName === "films") {
-    console.log(`影片数: ${result.total}`);
+    console.log(`Films: ${result.total}`);
     for (const item of result.data.slice(0, 100)) {
       console.log(`${item.value}\t${item.label}\t${item.last_publish_time || ""}`);
     }
   } else if (commandName === "list" || commandName === "search") {
     const rows = result.data || [];
     const pageinfo = result.pageinfo || {};
-    if (Object.keys(pageinfo).length) console.log(`第 ${pageinfo.page || 1} 页 / 共 ${pageinfo.total || rows.length} 条`);
-    else console.log(`共 ${result.total ?? rows.length} 条`);
+    if (Object.keys(pageinfo).length) console.log(`Page ${pageinfo.page || 1} / ${pageinfo.total || rows.length} `);
+    else console.log(`Total ${result.total ?? rows.length} `);
     for (const item of rows) {
       const mainPid = item.main_pid || {};
       const movieName = item.movie_name || mainPid.movie_name || mainPid.name;
-      const status = item.downloaded_label || (item.downloaded === 0 ? "未下载" : "已下载");
+      const status = item.downloaded_label || (item.downloaded === 0 ? "Not downloaded" : "Downloaded");
       console.log(
         `${item.id}\t${status}\t${movieName}\t${item.not_valid_before} ~ ${item.not_valid_after}\t${item.batch_name}`
       );
     }
   } else if (commandName === "download") {
     if (result.files) {
-      console.log(`下载完成: ${result.total} 个文件`);
+      console.log(`Download complete: ${result.total} files`);
       for (const item of result.files) console.log(item.path);
     } else {
       console.log(result.path);
@@ -106,19 +106,19 @@ function printTable(commandName: string, result: any): void {
 const program = new Command();
 program
   .name("kdm")
-  .description("KDM密钥管理 TypeScript 工具")
-  .option("--json", "以JSON输出，方便外部程序解析")
-  .option("--auto-login", "Cookie缺失或失效时用传入账号密码自动登录")
-  .option("--username <username>", "登录账号。login 或 --auto-login 时必填")
-  .option("--password <password>", "登录密码。login 或 --auto-login 时必填");
+  .description("KDM key management TypeScript tool")
+  .option("--json", "Output as JSON for external programs to parse")
+  .option("--auto-login", "Cookie are missing or invalid, log in automatically with the given account and password")
+  .option("--username <username>", "Login account. Required for login or --auto-login")
+  .option("--password <password>", "Login password. Required for login or --auto-login");
 
 const loginCommand = program
   .command("login")
-  .description("执行登录并刷新cookies.json")
-  .argument("[username]", "登录账号")
-  .argument("[password]", "登录密码")
-  .option("--username <username>", "登录账号")
-  .option("--password <password>", "登录密码");
+  .description("Log in and refresh cookies.json")
+  .argument("[username]", "Login account")
+  .argument("[password]", "Login password")
+  .option("--username <username>", "Login account")
+  .option("--password <password>", "Login password");
 loginCommand.action(async () => {
     const options = loginCommand.opts();
     const globals = program.opts();
@@ -126,14 +126,14 @@ loginCommand.action(async () => {
     const username = options.username || globals.username || argvValue("username") || loginPositionalValue(0);
     const password = options.password || globals.password || argvValue("password") || loginPositionalValue(1);
     const ok = await doBrowserLogin(username, password, globals.json, false);
-    if (!ok) throw new Error("浏览器登录失败");
+    if (!ok) throw new Error("Browser login failed");
     success(loginCommand, { cookie_file: COOKIE_FILE });
     process.exit(0);
   });
 
 const logoutCommand = program
   .command("logout")
-  .description("清除本地cookies.json");
+  .description("Clear local cookies.json");
 logoutCommand.action(() => {
     success(logoutCommand, {
       removed: clearCookies(),
@@ -144,7 +144,7 @@ logoutCommand.action(() => {
 
 const userCommand = program
   .command("user")
-  .description("获取当前登录账号");
+  .description("Get the current logged-in account");
 userCommand.action(async () => {
     const { session, apiBase } = await withSession(userCommand);
     success(userCommand, await getCurrentUser(session, apiBase));
@@ -152,8 +152,8 @@ userCommand.action(async () => {
 
 const filmsCommand = program
   .command("films")
-  .description("获取可筛选影片列表")
-  .option("--keyword <keyword>", "按影片名或PID过滤");
+  .description("Get the filterable film list")
+  .option("--keyword <keyword>", "Filter by film name or PID");
 filmsCommand.action(async () => {
     const options = filmsCommand.opts();
     const { session, apiBase } = await withSession(filmsCommand);
@@ -173,10 +173,10 @@ filmsCommand.action(async () => {
 const listCommand = addCommonFilters(
   program
     .command("list")
-    .description("获取密钥列表")
-    .option("--page <page>", "页码", parseNumber, 1)
-    .option("--pagesize <pagesize>", "每页数量", parseNumber, 20)
-    .option("--compact", "输出精简字段")
+    .description("Get key list")
+    .option("--page <page>", "Page number", parseNumber, 1)
+    .option("--pagesize <pagesize>", "Page size", parseNumber, 20)
+    .option("--compact", "Output compact fields")
 );
 listCommand.action(async () => {
   const options = listCommand.opts();
@@ -197,10 +197,10 @@ listCommand.action(async () => {
 const searchCommand = addCommonFilters(
   program
     .command("search")
-    .description("查询密钥")
-    .argument("[keyword]", "关键词，匹配影片名、批次名、PID或ID")
-    .option("--limit <limit>", "最多返回多少条", parseNumber)
-    .option("--raw", "输出平台原始条目")
+    .description("Query keys")
+    .argument("[keyword]", "Keyword; matches film name, batch name, PID or ID")
+    .option("--limit <limit>", "Max items to return", parseNumber)
+    .option("--raw", "Output raw platform entries")
 );
 searchCommand.action(async (keyword) => {
   const options = searchCommand.opts();
@@ -213,12 +213,12 @@ searchCommand.action(async (keyword) => {
 const downloadCommand = addCommonFilters(
   program
     .command("download")
-    .description("下载密钥")
-    .argument("[pack_id]", "密钥ID；不传且加 --all 时批量下载")
-    .option("--all", "批量下载匹配项，默认匹配未下载")
-    .option("--dir <dir>", "保存目录")
-    .option("--keyword <keyword>", "批量下载时按关键词过滤")
-    .option("--limit <limit>", "批量下载最多下载多少个", parseNumber)
+    .description("Download key")
+    .argument("[pack_id]", "Key ID; omit it and pass --all to download in bulk")
+    .option("--all", "Download matches in bulk; matches not-yet-downloaded by default")
+    .option("--dir <dir>", "Save directory")
+    .option("--keyword <keyword>", "Filter by keyword when downloading in bulk")
+    .option("--limit <limit>", "Max items to download in bulk", parseNumber)
 );
 downloadCommand.action(async (packId) => {
   const options = downloadCommand.opts();
@@ -236,15 +236,15 @@ downloadCommand.action(async (packId) => {
     success(downloadCommand, { total: files.length, files });
     return;
   }
-  if (!packId) throw new Error("download 需要指定 pack_id，或使用 --all");
+  if (!packId) throw new Error("download Specify pack_id, or use --all");
   success(downloadCommand, { id: packId, path: await downloadKdm(session, packId, apiBase, { saveDir: options.dir }) });
 });
 
 const linkCommand = program
   .command("link")
-  .description("获取密钥下载链接")
-  .argument("<pack_id>", "密钥ID")
-  .option("--no-auth", "只输出URL和passcode，不输出Cookie/Header");
+  .description("Get key download link")
+  .argument("<pack_id>", "Keys ID")
+  .option("--no-auth", "Only output the URL and passcode, not Cookie/Header");
 linkCommand.action(async (packId) => {
     const options = linkCommand.opts();
     const { session, apiBase } = await withSession(linkCommand);

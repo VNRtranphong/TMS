@@ -9,6 +9,7 @@ import {
   openRealtimeSocket,
 } from "../api.js";
 import { appState } from "../state.js";
+import { disposeReadinessPanel, initReadinessPanel } from "./readiness-panel.js";
 
 const INTERPOLATION_INTERVAL_MS = 250;
 const REALTIME_RECONNECT_MS = 5_000;
@@ -68,6 +69,7 @@ export async function initHomePage() {
   connectRealtimeSocket();
   startInterpolationTicker();
   renderHomeOverview();
+  void initReadinessPanel();
 }
 
 export function disposeHomePage() {
@@ -79,6 +81,7 @@ export function disposeHomePage() {
   clearRealtimeReconnectTimer();
   stopInterpolationTicker();
   homeState.playbackSamples.clear();
+  disposeReadinessPanel();
 }
 
 function cacheHomeDom() {
@@ -204,7 +207,7 @@ async function refreshHomeOverview(force = false) {
     }
     syncPlaybackSamples();
   } catch (error) {
-    homeState.error = error instanceof Error ? error.message : "加载影厅状态失败。";
+    homeState.error = error instanceof Error ? error.message : "Failed to load hall status.";
   } finally {
     homeState.loading = false;
   }
@@ -248,7 +251,7 @@ function connectRuntimeStream() {
 
   homeState.stream.onerror = () => {
     if (!homeState.halls.length) {
-      homeState.error = "实时连接中断，正在等待重新建立连接。";
+      homeState.error = "Live connection lost; waiting to reconnect.";
       renderHomeOverview();
     }
   };
@@ -323,12 +326,12 @@ async function withRefreshButton(action) {
 
   const original = homeDom.refreshButton.innerHTML;
   homeDom.refreshButton.disabled = true;
-  homeDom.refreshButton.innerHTML = '<span class="loading loading-spinner loading-sm"></span>刷新中';
+  homeDom.refreshButton.innerHTML = '<span class="loading loading-spinner loading-sm"></span>Refreshing';
 
   try {
     await action();
   } catch (error) {
-    homeState.error = error instanceof Error ? error.message : "刷新影厅状态失败。";
+    homeState.error = error instanceof Error ? error.message : "Failed to refresh hall status.";
     renderHomeOverview();
   } finally {
     homeDom.refreshButton.disabled = false;
@@ -362,8 +365,8 @@ function renderConfigReminders() {
   homeDom.configReminders.innerHTML = `
     <div class="home-config-reminders-head">
       <div>
-        <h3><i class="fas fa-screwdriver-wrench"></i> 配置提醒</h3>
-        <p>这些配置可以稍后完成，但会影响对应功能。</p>
+        <h3><i class="fas fa-screwdriver-wrench"></i> Setup reminders</h3>
+        <p>These can be configured later, but the related features will be affected.</p>
       </div>
       <span class="badge badge-warning">${reminders.length}</span>
     </div>
@@ -377,7 +380,7 @@ function renderConfigReminders() {
           </a>
           ${item.dismissible ? `
             <button class="btn btn-ghost btn-xs" type="button" data-dismiss-config-reminder="${escapeHtml(item.id)}">
-              不再提醒
+              Don’t remind again
             </button>
           ` : '<i class="fas fa-arrow-right"></i>'}
         </article>
@@ -395,8 +398,8 @@ function buildConfigReminders() {
 
   if (!ticketing?.finixx?.baseUrl) {
     reminders.push({
-      title: "售票系统尚未配置",
-      description: "售票排期同步、影片列表和从售票系统选择影厅需要先连接凤凰佳影。",
+      title: "Ticketing system not configured",
+      description: "Ticketing schedule sync, the film list and choosing halls from the ticketing system require a Finixx connection first.",
       href: "#/settings-ticketing",
       icon: "fa-ticket",
       tone: "is-warning",
@@ -405,8 +408,8 @@ function buildConfigReminders() {
 
   if (homeState.halls.length === 0) {
     reminders.push({
-      title: "影厅与 GDC 尚未接入",
-      description: "影厅控制、播放表、DCP/KDM 导入和自动放映需要配置影厅连接。",
+      title: "Halls and GDC not connected yet",
+      description: "Hall control, playlists, DCP/KDM import and automated shows require hall connections to be configured.",
       href: "#/settings-halls",
       icon: "fa-video",
       tone: "is-error",
@@ -415,7 +418,7 @@ function buildConfigReminders() {
 
   if (settings?.repositoryCapacity?.error) {
     reminders.push({
-      title: "存储库不可访问",
+      title: "Repository not accessible",
       description: settings.repositoryCapacity.error,
       href: "#/settings-storage",
       icon: "fa-folder-tree",
@@ -423,7 +426,7 @@ function buildConfigReminders() {
     });
   } else if (settings?.ftp?.message) {
     reminders.push({
-      title: "FTP 访问地址需要确认",
+      title: "FTP Access address needs confirmation",
       description: settings.ftp.message,
       href: "#/settings-storage",
       icon: "fa-network-wired",
@@ -437,8 +440,8 @@ function buildConfigReminders() {
   if (notifications && enabledChannels.length === 0 && !dismissed.has("external-notifications")) {
     reminders.push({
       id: "external-notifications",
-      title: "外部通知渠道未配置",
-      description: "设备离线、导入失败和排期异常等事件将只保留在系统内。",
+      title: "External notification channel not configured",
+      description: "Events such as devices going offline, failed imports and schedule errors will only be kept inside the system.",
       href: "#/settings-notifications",
       icon: "fa-bell",
       tone: "is-info",
@@ -517,19 +520,19 @@ function renderMeta() {
 
   if (homeDom.summary) {
     homeDom.summary.textContent = metrics.total
-      ? `在线 ${metrics.online} 个，放映中 ${metrics.playing} 个，暂停 ${metrics.paused} 个，离线 ${metrics.offline} 个，未知 ${metrics.unknown} 个`
-      : "暂无运行态数据";
+      ? `Online ${metrics.online} , playing ${metrics.playing} , paused ${metrics.paused} , offline ${metrics.offline} , unknown ${metrics.unknown} `
+      : "No runtime data";
   }
 
   if (homeDom.lastUpdated) {
     if (homeState.loading) {
-      homeDom.lastUpdated.textContent = "正在刷新数据...";
+      homeDom.lastUpdated.textContent = "Refreshing data...";
       return;
     }
 
     homeDom.lastUpdated.textContent = homeState.lastUpdatedAt
-      ? `最后更新：${formatDateTime(homeState.lastUpdatedAt)}`
-      : "等待数据...";
+      ? `Last updated: ${formatDateTime(homeState.lastUpdatedAt)}`
+      : "Waiting for data...";
   }
 }
 
@@ -567,7 +570,7 @@ function renderHomeNotifications() {
     homeDom.notificationList.innerHTML = `
       <div class="alert alert-success">
         <i class="fas fa-circle-check"></i>
-        <span class="text-sm">暂无待关注通知</span>
+        <span class="text-sm">No notifications need attention</span>
       </div>
     `;
     return;
@@ -598,7 +601,7 @@ function renderHomeActivities() {
   if (!homeState.activities.length) {
     homeDom.activityTableBody.innerHTML = `
       <tr>
-        <td colspan="4" class="text-sm text-base-content/60">暂无最近活动</td>
+        <td colspan="4" class="text-sm text-base-content/60">No recent activity</td>
       </tr>
     `;
     return;
@@ -608,17 +611,17 @@ function renderHomeActivities() {
     .slice(0, 10)
     .map((activity) => `
       <tr>
-        <td data-label="时间" class="text-sm text-base-content/70">${formatDateTime(activity.occurredAt)}</td>
-        <td data-label="操作">
+        <td data-label="Time" class="text-sm text-base-content/70">${formatDateTime(activity.occurredAt)}</td>
+        <td data-label="Actions">
           <span class="badge badge-ghost">${escapeHtml(formatActivityAction(activity.action))}</span>
         </td>
-        <td data-label="对象">
+        <td data-label="Target">
           <div class="font-medium">${escapeHtml(resolveActivityObject(activity))}</div>
           <div class="text-xs text-base-content/55">${escapeHtml(activity.actorName || activity.actorType || "-")}</div>
         </td>
-        <td data-label="状态">
+        <td data-label="Status">
           <span class="badge ${activity.status === "success" ? "badge-success" : "badge-error"}">
-            ${activity.status === "success" ? "成功" : "失败"}
+            ${activity.status === "success" ? "Success" : "Failed"}
           </span>
           ${activity.resultMessage ? `<div class="mt-1 max-w-md text-xs text-error">${escapeHtml(activity.resultMessage)}</div>` : ""}
         </td>
@@ -634,16 +637,16 @@ function renderRepositoryStorage() {
   const desc = document.getElementById("homeRepositoryStorageDesc");
   const capacity = homeState.repositoryCapacity;
 
-  if (label) label.textContent = "存储库容量";
+  if (label) label.textContent = "Repository capacity";
   if (!capacity) {
-    if (value) value.textContent = "正在读取";
+    if (value) value.textContent = "Reading";
     if (progress instanceof HTMLProgressElement) progress.value = 0;
-    if (desc) desc.textContent = "等待存储库容量数据。";
+    if (desc) desc.textContent = "Waiting for repository capacity data.";
     return;
   }
 
   if (capacity.error) {
-    if (value) value.textContent = "读取失败";
+    if (value) value.textContent = "Read failed";
     if (progress instanceof HTMLProgressElement) progress.value = 0;
     if (desc) desc.textContent = capacity.error;
     return;
@@ -653,7 +656,7 @@ function renderRepositoryStorage() {
   if (value) value.textContent = `${formatStorage(capacity.usedSpace)} / ${formatStorage(capacity.totalSpace)}`;
   if (progress instanceof HTMLProgressElement) progress.value = percent;
   if (desc) {
-    desc.textContent = `已用 / 总容量 · 可用 ${formatStorage(capacity.availableSpace)} · ${percent}% 已用`;
+    desc.textContent = `Used / total capacity · Available ${formatStorage(capacity.availableSpace)} · ${percent}% Used`;
   }
 }
 
@@ -675,7 +678,7 @@ function buildHallCard(hall) {
       data-hall-link="${escapeHtml(href)}"
       tabindex="0"
       role="link"
-      aria-label="进入 ${escapeHtml(hallName)}"
+      aria-label="Enter ${escapeHtml(hallName)}"
     >
       <div class="card-body gap-4">
         <div class="home-hall-top">
@@ -689,7 +692,7 @@ function buildHallCard(hall) {
         <div class="home-hall-panels">
           <div class="home-soft-panel home-progress-panel">
             <div class="home-progress-head">
-              <span>播放进度</span>
+              <span>Playback progress</span>
               <span class="home-progress-time" data-playback-label="${escapeHtml(hallId)}">${progress.label}</span>
             </div>
             <progress
@@ -706,17 +709,17 @@ function buildHallCard(hall) {
             <div class="home-device-badges">
               <div class="badge ${getConnectivityBadgeClass(hall)} badge-outline">${getConnectivityLabel(hall)}</div>
               <div class="badge ${projectorStatus === "Connected" ? "badge-success" : "badge-ghost"} badge-outline">
-                放映机 ${escapeHtml(projectorStatus)}
+                Projector ${escapeHtml(projectorStatus)}
               </div>
             </div>
-            <div class="home-device-storage">存储 ${formatStorage(storage.totalSpace - storage.freeSpace)} / ${formatStorage(storage.totalSpace)}</div>
+            <div class="home-device-storage">Storage ${formatStorage(storage.totalSpace - storage.freeSpace)} / ${formatStorage(storage.totalSpace)}</div>
           </div>
         </div>
 
         <div class="home-footer card-actions justify-between items-center border-t border-base-300 pt-3 text-sm text-base-content/60">
           <span>${escapeHtml(resolveServerLabel(hall))}</span>
           <span class="home-footer-link inline-flex items-center gap-2 text-primary">
-            进入影厅页
+            Go to hall page
             <i class="fas fa-arrow-right"></i>
           </span>
         </div>
@@ -790,18 +793,18 @@ function getHallStatus(hall) {
   if (!isOnline) {
     if (!connectivityState || connectivityState === "unknown") {
       return {
-        label: "检测中",
-        detail: "等待 GDC 心跳结果",
+        label: "Checking",
+        detail: "Waiting for GDC heartbeat",
         badgeClass: "badge-warning",
         progressClass: "progress-warning",
       };
     }
 
     return {
-      label: "离线",
+      label: "Offline",
       detail: hall.snapshot.connectivity?.probePhase === "slowRetry"
-        ? "GDC 心跳中断"
-        : "后台正在自动探测",
+        ? "GDC Heartbeat lost"
+        : "Auto-detecting in the background",
       badgeClass: "badge-error",
       progressClass: "progress-error",
     };
@@ -809,8 +812,8 @@ function getHallStatus(hall) {
 
   if (!projectorConnected) {
     return {
-      label: "待检查",
-      detail: "放映机未连接",
+      label: "To check",
+      detail: "Projector not connected",
       badgeClass: "badge-warning",
       progressClass: "progress-warning",
     };
@@ -818,8 +821,8 @@ function getHallStatus(hall) {
 
   if (playbackState === "PLAYING") {
     return {
-      label: "播放中",
-      detail: "正在播放当前内容",
+      label: "Playing",
+      detail: "Playing current content",
       badgeClass: "badge-success",
       progressClass: "progress-success",
     };
@@ -827,8 +830,8 @@ function getHallStatus(hall) {
 
   if (playbackState === "PAUSED") {
     return {
-      label: "已暂停",
-      detail: "播放已暂停",
+      label: "Paused",
+      detail: "Playback paused",
       badgeClass: "badge-warning",
       progressClass: "progress-warning",
     };
@@ -836,16 +839,16 @@ function getHallStatus(hall) {
 
   if (playback.showUuid || playback.showName) {
     return {
-      label: "停止",
-      detail: "放映表已载入，待执行播放",
+      label: "Stop",
+      detail: "Show playlist loaded, ready to play",
       badgeClass: "badge-error",
       progressClass: "progress-primary",
     };
   }
 
   return {
-    label: "停止",
-    detail: "当前没有活动播放",
+    label: "Stop",
+    detail: "Nothing is playing",
     badgeClass: "badge-error",
     progressClass: "progress-primary",
   };
@@ -859,7 +862,7 @@ function getPlaybackProgress(playback) {
   if (!total) {
     return {
       value: 0,
-      label: "暂无进度",
+      label: "No progress",
     };
   }
 
@@ -882,7 +885,7 @@ function getHomeInterpolatedPlayback(hallId, playback) {
   if (!total) {
     return {
       value: 0,
-      label: "暂无进度",
+      label: "No progress",
     };
   }
 
@@ -898,11 +901,11 @@ function resolveCurrentTitle(hall) {
 
   return playback.showName
     || playback.cplName
-    || "当前暂无内容";
+    || "No content";
 }
 
 function resolveCplTitle(playback) {
-  return playback.cplName || "未获取";
+  return playback.cplName || "Not fetched";
 }
 
 function resolveCplLabel(playback, showMeta) {
@@ -910,7 +913,7 @@ function resolveCplLabel(playback, showMeta) {
   const total = Number.isFinite(showMeta?.cplCount) ? showMeta.cplCount : null;
   const range = index && total ? `(${index}/${total})` : index ? `(${index}/-)` : "";
   const title = resolveCplTitle(playback);
-  return `当前CPL${range}：${title}`;
+  return `Current CPL${range}: ${title}`;
 }
 
 function resolveServerLabel(hall) {
@@ -921,12 +924,12 @@ function resolveServerLabel(hall) {
 function getConnectivityLabel(hall) {
   const state = hall.snapshot.connectivity?.state;
   if (state === "online") {
-    return "GDC 在线";
+    return "GDC Online";
   }
   if (!state || state === "unknown") {
-    return "GDC 未知";
+    return "GDC Unknown";
   }
-  return "GDC 离线";
+  return "GDC Offline";
 }
 
 function getConnectivityBadgeClass(hall) {
@@ -1001,7 +1004,7 @@ function formatDateTime(value) {
     return String(value || "-");
   }
 
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-GB", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -1031,30 +1034,30 @@ function getNotificationSeverityIcon(severity) {
 
 function formatActivityAction(action) {
   const labels = {
-    "auth.login": "登录",
-    "auth.logout": "退出",
-    "system.settings.update": "更新系统设置",
-    "system.ticketing.update": "更新售票配置",
-    "system.halls.replace": "更新影厅列表",
-    "system.hall.save": "保存影厅",
-    "system.hall.delete": "删除影厅",
-    "notification.read": "通知已读",
-    "notification.dismiss": "忽略通知",
-    "notification.resolve": "解决通知",
-    "notification.read-all": "全部已读",
-    "runtime.control.load-show": "载入放映表",
-    "runtime.control.play": "播放",
-    "runtime.control.pause": "暂停",
-    "runtime.control.resume": "恢复",
-    "runtime.control.stop": "停止",
-    "runtime.control.next-cpl": "下一 CPL",
-    "runtime.control.previous-cpl": "上一 CPL",
-    "runtime.control.move-playback": "跳转播放",
-    "runtime.control.trigger-automation": "触发自动化",
-    "kdm.ingest.create": "创建 KDM 导入",
-    "kdm.ingest.reuse": "复用 KDM 导入",
-    "kdm.ingest.complete": "KDM 导入完成",
-    "kdm.ingest.fail": "KDM 导入失败",
+    "auth.login": "Log in",
+    "auth.logout": "Exit",
+    "system.settings.update": "Update system settings",
+    "system.ticketing.update": "Update ticketing settings",
+    "system.halls.replace": "Update hall list",
+    "system.hall.save": "Save halls",
+    "system.hall.delete": "Delete hall",
+    "notification.read": "Notification read",
+    "notification.dismiss": "Dismiss notification",
+    "notification.resolve": "Resolve notification",
+    "notification.read-all": "Mark all read",
+    "runtime.control.load-show": "Load show playlist",
+    "runtime.control.play": "Play",
+    "runtime.control.pause": "Pause",
+    "runtime.control.resume": "Resume",
+    "runtime.control.stop": "Stop",
+    "runtime.control.next-cpl": "Next CPL",
+    "runtime.control.previous-cpl": "Previous CPL",
+    "runtime.control.move-playback": "Seek",
+    "runtime.control.trigger-automation": "Trigger automation",
+    "kdm.ingest.create": "Create KDM import",
+    "kdm.ingest.reuse": "Reuse KDM import",
+    "kdm.ingest.complete": "KDM Import complete",
+    "kdm.ingest.fail": "KDM Import failed",
   };
   return labels[action] || action || "-";
 }

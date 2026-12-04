@@ -1,29 +1,29 @@
 <div id="homeOverviewPage" class="home-overview-shell" data-bound="false">
   <section class="home-page-head">
     <div>
-      <h2 class="home-page-title text-3xl font-bold">欢迎回来</h2>
+      <h2 class="home-page-title text-3xl font-bold">Welcome back</h2>
       <p class="mt-1 text-sm text-base-content/60">
-        CineTMS影院放映管理系统 - 实时监控与管理
+        CineTMS Cinema Theatre Management System - live monitoring and control
       </p>
     </div>
 
     <div class="home-page-actions flex flex-wrap items-center gap-3">
-      <div id="homeOverviewLastUpdated" class="text-sm text-base-content/60">等待数据...</div>
+      <div id="homeOverviewLastUpdated" class="text-sm text-base-content/60">Waiting for data...</div>
       <button
         id="homeOverviewRefresh"
         type="button"
         class="btn btn-primary btn-sm gap-2"
-        aria-label="刷新影厅状态"
+        aria-label="Refresh hall status"
       >
         <i class="fas fa-rotate"></i>
-        刷新状态
+        Refresh status
       </button>
     </div>
   </section>
 
   <section id="homeOverviewError" class="hidden"></section>
 
-  <section id="homeConfigReminders" class="home-config-reminders hidden" aria-label="配置提醒"></section>
+  <section id="homeConfigReminders" class="home-config-reminders hidden" aria-label="Setup reminders"></section>
 
   <section id="homeOverviewStats" class="home-overview-stats-grid">
     <div class="stats bg-base-100 shadow hover:shadow-lg transition-shadow">
@@ -31,9 +31,9 @@
         <div class="stat-figure text-info">
           <i class="fas fa-plug-circle-check text-2xl"></i>
         </div>
-        <div class="stat-title">在线影厅</div>
+        <div class="stat-title">Online halls</div>
         <div class="stat-value text-info">-</div>
-        <div class="stat-desc">GDC 连接正常</div>
+        <div class="stat-desc">GDC Connected</div>
       </div>
     </div>
 
@@ -42,9 +42,9 @@
         <div class="stat-figure text-success">
           <i class="fas fa-circle-play text-2xl"></i>
         </div>
-        <div class="stat-title">正在放映</div>
+        <div class="stat-title">Now playing</div>
         <div class="stat-value text-success">-</div>
-        <div class="stat-desc">当前活跃播放中的影厅</div>
+        <div class="stat-desc">Halls currently playing</div>
       </div>
     </div>
 
@@ -53,9 +53,9 @@
         <div class="stat-figure text-primary">
           <i class="fas fa-key text-2xl"></i>
         </div>
-        <div class="stat-title">KDM数量</div>
+        <div class="stat-title">KDM Count</div>
         <div class="stat-value text-primary">-</div>
-        <div class="stat-desc">存储库密钥文件</div>
+        <div class="stat-desc">Repository key files</div>
       </div>
     </div>
 
@@ -64,10 +64,45 @@
         <div class="stat-figure text-warning">
           <i class="fas fa-box-archive text-2xl"></i>
         </div>
-        <div class="stat-title">DCP数量</div>
+        <div class="stat-title">DCP Count</div>
         <div class="stat-value text-warning">-</div>
-        <div class="stat-desc">存储库影片包</div>
+        <div class="stat-desc">Repository film packages</div>
       </div>
+    </div>
+  </section>
+
+  <section id="homeReadinessPanel" class="card bg-base-100 shadow-xl mb-6" aria-label="Show readiness">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="card-title text-xl">
+            <i class="fas fa-list-check"></i>
+            Show readiness
+          </h3>
+          <p id="readinessMeta" class="text-sm text-base-content/60"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="readinessSummary" class="flex flex-wrap gap-2"></div>
+          <div class="join">
+            <button type="button" class="btn btn-xs join-item btn-active" data-readiness-filter="problems">Problems</button>
+            <button type="button" class="btn btn-xs join-item" data-readiness-filter="all">All shows</button>
+          </div>
+          <select id="readinessWindow" class="select select-bordered select-xs" aria-label="Check period">
+            <option value="6">Next 6 h</option>
+            <option value="24" selected>Next 24 h</option>
+            <option value="48">Next 48 h</option>
+            <option value="72">Next 3 days</option>
+          </select>
+          <button id="readinessRunBtn" type="button" class="btn btn-primary btn-sm gap-2">
+            <i class="fas fa-list-check"></i> Check now
+          </button>
+        </div>
+      </div>
+      <p class="text-xs text-base-content/50">
+        Checks every scheduled show: projection server online, playlist and CPLs on the server, and a KDM valid for the whole show.
+        Runs automatically every 30 minutes; problems are also sent as notifications.
+      </p>
+      <div id="readinessList" class="grid gap-2 md:grid-cols-2"></div>
     </div>
   </section>
 
@@ -78,7 +113,7 @@
           <div>
             <h3 class="card-title text-xl">
               <i class="fas fa-chart-line"></i>
-              影厅实时状态
+              Live hall status
             </h3>
 <!--            <p class="mt-1 text-sm text-base-content/65"></p>-->
           </div>
@@ -87,7 +122,7 @@
 
         <div id="homeOverviewEmpty" class="alert alert-info hidden mt-4">
           <i class="fas fa-circle-info"></i>
-          <span>暂无已配置影厅，请先在设置向导中完成影厅接入。</span>
+          <span>No halls configured yet; connect halls in the setup wizard first.</span>
         </div>
 
         <div class="home-runtime-panel-body">
@@ -102,7 +137,7 @@
           <div class="home-panel-head">
             <h3 class="card-title">
               <i class="fas fa-bell"></i>
-              系统通知
+              System notifications
             </h3>
             <span id="homeNotificationBadge" class="badge badge-ghost">0</span>
           </div>
@@ -115,25 +150,25 @@
         <div class="card-body">
           <h3 class="card-title">
             <i class="fas fa-bolt"></i>
-            快速操作
+            Quick actions
           </h3>
 
           <div class="space-y-2 mt-4">
             <button class="btn btn-outline btn-sm w-full justify-start gap-2" type="button" disabled>
               <i class="fas fa-plus"></i>
-              添加新影厅
+              Add new hall
             </button>
             <button class="btn btn-outline btn-sm w-full justify-start gap-2" type="button" disabled>
               <i class="fas fa-upload"></i>
-              导入DCP
+              Import DCP
             </button>
             <button class="btn btn-outline btn-sm w-full justify-start gap-2" type="button" disabled>
               <i class="fas fa-key"></i>
-              导入KDM
+              Import KDM
             </button>
             <button class="btn btn-outline btn-sm w-full justify-start gap-2" type="button" disabled>
               <i class="fas fa-file-lines"></i>
-              生成报表
+              Generate report
             </button>
           </div>
         </div>
@@ -143,16 +178,16 @@
         <div class="card-body">
           <h3 class="card-title">
             <i class="fas fa-database"></i>
-            存储情况
+            Storage
           </h3>
 
           <div class="mt-4 space-y-3">
             <div class="flex justify-between text-sm">
-              <span id="homeRepositoryStorageLabel">存储库容量</span>
-              <span id="homeRepositoryStorageValue" class="font-semibold text-base-content/70">正在读取</span>
+              <span id="homeRepositoryStorageLabel">Repository capacity</span>
+              <span id="homeRepositoryStorageValue" class="font-semibold text-base-content/70">Reading</span>
             </div>
             <progress id="homeRepositoryStorageProgress" class="progress progress-primary" value="0" max="100"></progress>
-            <p id="homeRepositoryStorageDesc" class="text-xs text-base-content/60">等待存储库容量数据。</p>
+            <p id="homeRepositoryStorageDesc" class="text-xs text-base-content/60">Waiting for repository capacity data.</p>
           </div>
         </div>
       </div>
@@ -163,17 +198,17 @@
     <div class="card-body">
       <h3 class="card-title">
         <i class="fas fa-clock"></i>
-        最近活动
+        Recent activity
       </h3>
 
       <div class="home-activity-scroll overflow-x-auto mt-4">
         <table class="table home-activity-table">
           <thead>
             <tr>
-              <th>时间</th>
-              <th>操作</th>
-              <th>对象</th>
-              <th>状态</th>
+              <th>Time</th>
+              <th>Actions</th>
+              <th>Target</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody id="homeActivityTableBody"></tbody>

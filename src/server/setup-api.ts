@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { FinixxApiError, FinixxClient } from "../modules/finixx";
-import { GdcConnection, GdcSdk } from "../modules/gdc";
+import { createHallDeviceClient, normalizeServerType, type HallServerType } from "../runtime";
 import {
   adoptExistingTmsDatabase,
   hasSystemAccount,
@@ -9,6 +9,7 @@ import {
   readSetupCompleted,
   readSetupDraft,
   readFinixxConfig,
+  readConfiguredHalls,
   saveSetupConfig,
   saveSetupDraft,
   saveSystemAccount,
@@ -55,7 +56,7 @@ export async function handleSetupApi(
         }
       } catch (error) {
         console.error("Failed to read setup status:", error);
-        throw new ApiError(503, "系统初始化状态读取失败，请稍后重试。");
+        throw new ApiError(503, "Failed to read setup status, please try again later.");
       }
     }
 
@@ -107,7 +108,7 @@ export async function handleSetupApi(
     await assertSetupAccess(request, "account");
     const database = await readLocalDatabaseConfig();
     if (!database) {
-      throw new Error("请先完成数据库连接测试。");
+      throw new Error("Test the database connection first.");
     }
 
     const body = await readJsonBody(request);
@@ -142,7 +143,7 @@ export async function handleSetupApi(
       });
     } catch (error) {
       if (error instanceof FinixxApiError && error.result === 1000) {
-        throw new ApiError(400, "售票系统服务用户名或密码错误。");
+        throw new ApiError(400, "Wrong ticketing system service username or password.");
       }
       throw error;
     }
@@ -169,7 +170,7 @@ export async function handleSetupApi(
       ok: true,
       halls,
       hallsWarning: halls.length === 0
-        ? "未从凤凰佳影售票系统获取到影厅列表，请检查售票系统配置中是否已维护影厅。"
+        ? "No hall list was returned by the Finixx ticketing system; check that halls are configured there."
         : undefined,
       cinemaInfo: normalizeFinixxCinemaInfo(settings),
     });
@@ -180,12 +181,32 @@ export async function handleSetupApi(
     await assertSetupAccess(request, "authenticated");
     const body = await readJsonBody(request);
     const host = readRequiredString(body, "host");
-    const port = Number(body.port ?? 5000);
-    const connection = new GdcConnection({ host, port, connectTimeoutMs: 5_000, requestTimeoutMs: 5_000 });
-    const sdk = new GdcSdk(connection);
+    const serverType = normalizeServerType(body.serverType);
+    const port = Number(body.port ?? DEFAULT_HALL_PORTS[serverType]);
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    let password = typeof body.password === "string" ? body.password : "";
+    // Editing an existing hall: the browser never receives the stored password.
+    if (!password && typeof body.finixxHallId === "string" && body.finixxHallId) {
+      const stored = (await readConfiguredHalls().catch(() => [])).find((hall) => hall.finixxHallId === body.finixxHallId);
+      password = stored?.password ?? "";
+    }
+    if (serverType !== "gdc" && !username) {
+      throw new Error("Enter the management username of the projection server.");
+    }
+
+    const client = createHallDeviceClient({
+      deviceId: `connection-test-${Date.now()}`,
+      host,
+      port,
+      serverType,
+      username,
+      password,
+      connectTimeoutMs: 5_000,
+      requestTimeoutMs: 8_000,
+    });
     try {
-      await sdk.heartbeat();
-      const serverInfo = await sdk.getServerInfo();
+      await client.heartbeat();
+      const serverInfo = await client.getServerInfo();
       sendJson(response, 200, {
         ok: true,
         deviceInfo: {
@@ -197,7 +218,7 @@ export async function handleSetupApi(
         },
       });
     } finally {
-      await connection.disconnect().catch(() => undefined);
+      await client.disconnect().catch(() => undefined);
     }
     return true;
   }
@@ -206,7 +227,7 @@ export async function handleSetupApi(
     await assertSetupAccess(request, "authenticated");
     const database = await readLocalDatabaseConfig();
     if (!database) {
-      throw new Error("请先完成数据库连接测试。");
+      throw new Error("Test the database connection first.");
     }
 
     const body = await readJsonBody(request);
@@ -224,7 +245,7 @@ export async function handleSetupApi(
     await assertSetupAccess(request, "authenticated");
     const database = await readLocalDatabaseConfig();
     if (!database) {
-      throw new Error("请先完成数据库连接测试。");
+      throw new Error("Test the database connection first.");
     }
 
     await saveSetupConfig(database, {
@@ -264,7 +285,7 @@ async function assertSetupAccess(
   }
 
   if (!database || !accountExists) {
-    throw new ApiError(403, "请先完成数据库连接并创建系统账号。");
+    throw new ApiError(403, "Connect the database and create a system account first.");
   }
   await requireSession(request);
 }
@@ -322,6 +343,13 @@ function normalizeRecordArray(value: unknown): Record<string, unknown>[] {
   });
 }
 
+/** Default management ports shown in the hall form. */
+export const DEFAULT_HALL_PORTS: Record<HallServerType, number> = {
+  gdc: 5000,
+  dolby: 10000,
+  barco: 43758,
+};
+
 export function normalizeHallConfigList(value: unknown): HallConfig[] {
   if (!Array.isArray(value)) {
     throw new Error("Expected hall list");
@@ -332,12 +360,15 @@ export function normalizeHallConfigList(value: unknown): HallConfig[] {
     const gdcDeviceInfo = asRecordOrNull(record.gdcDeviceInfo);
     return {
       id: readOptionalString(record, "id") ?? `hall-${index + 1}`,
-      name: readOptionalString(record, "name") ?? `影厅 ${index + 1}`,
+      name: readOptionalString(record, "name") ?? `Hall ${index + 1}`,
       finixxHallId: readOptionalString(record, "finixxHallId")
         ?? readOptionalString(record, "id")
         ?? `hall-${index + 1}`,
       host: readOptionalString(record, "host"),
-      port: readOptionalString(record, "port") ?? 5000,
+      port: readOptionalString(record, "port") ?? DEFAULT_HALL_PORTS[normalizeServerType(record.serverType)],
+      serverType: normalizeServerType(record.serverType),
+      username: readOptionalString(record, "username"),
+      password: typeof record.password === "string" && record.password ? record.password : undefined,
       tested: Boolean(record.tested),
       gdcDeviceInfo: gdcDeviceInfo ? {
         model: readOptionalString(gdcDeviceInfo, "model"),

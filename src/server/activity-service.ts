@@ -51,7 +51,7 @@ export class ActivityService {
       await this.create({
         ...input,
         status: "error",
-        resultMessage: error instanceof Error ? error.message : "操作失败。",
+        resultMessage: error instanceof Error ? error.message : "Operation failed.",
         occurredAt: new Date(startedAt).toISOString(),
         durationMs: Date.now() - startedAt,
       }).catch(() => undefined);

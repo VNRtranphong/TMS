@@ -37,16 +37,16 @@ const maxRemoteFiles = 5000;
 
 export function normalizeExternalFtpSource(value: unknown): ExternalFtpSource {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("FTP 来源无效。");
+    throw new Error("FTP Invalid source.");
   }
   const record = value as Record<string, unknown>;
   const host = String(record.host || "").trim();
   const port = Number(record.port || 21);
   if (!host || /[\s/\\]/.test(host)) {
-    throw new Error("FTP 主机地址无效。");
+    throw new Error("FTP Invalid host address.");
   }
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error("FTP 端口无效。");
+    throw new Error("FTP Invalid port.");
   }
 
   return {
@@ -102,7 +102,7 @@ export async function listExternalFtpDirectory(
         }))
         .sort((left, right) => {
           if (left.type !== right.type) return left.type === "directory" ? -1 : 1;
-          return left.name.localeCompare(right.name, "zh-CN", { numeric: true, sensitivity: "base" });
+          return left.name.localeCompare(right.name, "en", { numeric: true, sensitivity: "base" });
         }),
     };
   });
@@ -114,7 +114,7 @@ export async function inspectExternalDcpPackage(
 ): Promise<DcpPackageRecord> {
   const normalizedPackagePath = normalizeRemotePath(packagePath);
   if (!normalizedPackagePath && source.rootPath === undefined) {
-    throw new Error("请选择一个 DCP 包目录。");
+    throw new Error("Select a DCP package directory.");
   }
 
   return withExternalFtpClient(source, async (client) => {
@@ -129,13 +129,13 @@ export async function inspectExternalDcpPackage(
     let assetMapAssets: AssetMapAsset[] = [];
 
     if (!assetMapPath) {
-      validationMessages.push("缺少 ASSETMAP 文件。");
+      validationMessages.push("Missing ASSETMAP file.");
       status = "error";
     } else {
       assetMapAssets = parseAssetMap(await readRemoteText(client, joinRemotePath(remoteRoot, assetMapPath)));
     }
     if (!volumeIndexPath) {
-      validationMessages.push("缺少 VOLINDEX 文件。");
+      validationMessages.push("Missing VOLINDEX file.");
       if (status !== "error") status = "warning";
     }
 
@@ -191,15 +191,15 @@ export async function inspectExternalDcpPackage(
       });
 
     if (validPkls.length === 0) {
-      validationMessages.push("未找到有效的 PKL 文件。");
+      validationMessages.push("No valid PKL file found.");
       status = "error";
     }
     if (cpls.length === 0) {
-      validationMessages.push("未找到有效的影片版本文件。");
+      validationMessages.push("No valid film version file found.");
       status = "error";
     }
     if (cpls.some((cpl) => !cpl.pklUuid)) {
-      validationMessages.push("部分影片版本未能关联到 PKL，无法导入到设备。");
+      validationMessages.push("Some film versions could not be linked to a PKL and cannot be imported to the device.");
       if (status !== "error") status = "warning";
     }
 
@@ -274,7 +274,7 @@ async function walkRemoteFiles(
     if (entry.isFile) {
       seen.count += 1;
       if (seen.count > maxRemoteFiles) {
-        throw new Error("远端目录文件过多，请选择更具体的 DCP 包目录。");
+        throw new Error("Too many files in the remote directory; select a more specific DCP package directory.");
       }
       files.push({ path: relativePath, size: entry.size, modifiedAt: entry.modifiedAt });
     }
@@ -443,7 +443,7 @@ function readBlocks(xml: string, tagName: string): string[] {
 function readRequiredTag(xml: string, tagName: string): string {
   const value = readOptionalTag(xml, tagName);
   if (!value) {
-    throw new Error(`XML 缺少必填字段 ${tagName}。`);
+    throw new Error(`XML Missing required field ${tagName}.`);
   }
   return value;
 }
