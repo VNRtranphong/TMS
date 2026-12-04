@@ -72,7 +72,7 @@ export class BarcoSmsTransport {
         const response = await this.post("Login", {
           userName: this.options.username,
           password: this.options.password,
-          sessionInfo: "CineTMS",
+          sessionInfo: "P.TMS",
         });
         const code = resultCode(response, "Login");
         if (code !== 0) throw new BarcoSmsError("Login", code, "check the management username/password");

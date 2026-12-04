@@ -27,13 +27,18 @@
         </div>
         <div>
           <h3 class="text-lg font-bold">Add hall</h3>
-          <p class="text-sm text-base-content/60">Choose halls to add from the ticketing system</p>
+          <p class="text-sm text-base-content/60">Type the hall name, or pick a hall from the ticketing system</p>
         </div>
       </div>
 
+      <label class="form-control w-full mb-4">
+        <span class="label-text text-sm mb-1">Hall name</span>
+        <input id="addHallManualName" class="input input-bordered w-full" maxlength="60" autocomplete="off" placeholder="e.g. Hall 1">
+      </label>
+
       <div id="addHallListStatus" class="alert alert-info mb-4">
         <i class="fas fa-circle-info"></i>
-        <span>Fetching hall list from the ticketing system...</span>
+        <span>Checking the ticketing system...</span>
       </div>
 
       <div id="addHallList" class="space-y-2 max-h-72 overflow-y-auto"></div>
@@ -66,7 +71,7 @@
         </label>
         <label class="setup-field">
           <span>Management port</span>
-          <input id="addHallPort" class="input input-bordered w-full" value="5000" placeholder="5000">
+          <input id="addHallPort" class="input input-bordered w-full" value="49153" placeholder="49153">
         </label>
       </div>
 

@@ -449,7 +449,7 @@ export class DolbyImsClient extends EventEmitter {
       },
       taskProperties: {
         namespace: NS_INGEST,
-        fields: { description: `CineTMS ingest ${contentType}`, creator: "CineTMS" },
+        fields: { description: `P.TMS ingest ${contentType}`, creator: "P.TMS" },
       },
     });
     const ingestUuid = findFirst(response, "taskId")?.text.trim();

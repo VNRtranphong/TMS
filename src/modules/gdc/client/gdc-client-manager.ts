@@ -1,4 +1,5 @@
 import { GdcClient, type GdcClientConfig } from "./gdc-client";
+import { DEFAULT_GDC_PORT } from "../protocol/constants";
 
 export class GdcClientManager {
   private readonly clients = new Map<string, GdcClient>();
@@ -19,7 +20,7 @@ export class GdcClientManager {
     const client = new GdcClient(config);
     client.on("error", (error) => {
       console.warn(
-        `[GDC] client ${config.deviceId} (${config.host}:${config.port ?? 43728}) error:`,
+        `[GDC] client ${config.deviceId} (${config.host}:${config.port ?? DEFAULT_GDC_PORT}) error:`,
         error,
       );
     });
@@ -32,7 +33,7 @@ export class GdcClientManager {
       current.deviceId === next.deviceId
       && current.auditoriumId === next.auditoriumId
       && current.host === next.host
-      && (current.port ?? 43728) === (next.port ?? 43728)
+      && (current.port ?? DEFAULT_GDC_PORT) === (next.port ?? DEFAULT_GDC_PORT)
       && (current.connectTimeoutMs ?? 10_000) === (next.connectTimeoutMs ?? 10_000)
       && (current.requestTimeoutMs ?? 10_000) === (next.requestTimeoutMs ?? 10_000)
     );

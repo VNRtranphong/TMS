@@ -296,7 +296,7 @@ export class ReadinessService {
         issues.push({
           level: "warning",
           code: "kdm-in-repository",
-          message: `KDM for "${title}" is in the CineTMS repository but not yet imported to the server.`,
+          message: `KDM for "${title}" is in the P.TMS repository but not yet imported to the server.`,
           cplUuid: cplId,
         });
         cpls.push({ cplUuid: cplId, title: cpl.title, present: true, kdm: "repository", kdmValidAfter: repositoryKdm.validAfter, kdmValidBefore: repositoryKdm.validBefore });

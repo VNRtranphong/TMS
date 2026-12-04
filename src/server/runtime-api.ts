@@ -217,6 +217,18 @@ export async function handleRuntimeApi(
       return true;
     }
 
+    const schedulerMatch = /^\/api\/runtime\/halls\/([^/]+)\/scheduler$/.exec(pathname);
+    if (schedulerMatch) {
+      const hallId = decodeURIComponent(schedulerMatch[1]);
+      const runtime = runtimeService.getRuntimeRecord(hallId);
+      if (!runtime) {
+        sendJson(response, 404, { ok: false, error: "Runtime hall not found" });
+        return true;
+      }
+      sendJson(response, 200, { ok: true, scheduler: await runtimeService.getSchedulerState(hallId) });
+      return true;
+    }
+
     const controlMatch = /^\/api\/runtime\/halls\/([^/]+)\/control\/([^/]+)$/.exec(pathname);
     if (controlMatch) {
       const hallId = decodeURIComponent(controlMatch[1]);
@@ -289,6 +301,8 @@ export async function handleRuntimeApi(
             hallId,
             absolute ? { absolute } : { offset },
           );
+        } else if (action === "scheduler-on" || action === "scheduler-off") {
+          await runtimeService.setSchedulerEnabled(hallId, action === "scheduler-on");
         } else if (action === "trigger-automation") {
           const eventLabel = typeof body.eventLabel === "string" ? body.eventLabel.trim() : "";
           if (!eventLabel) {

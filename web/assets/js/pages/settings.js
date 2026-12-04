@@ -1716,7 +1716,7 @@ const addHallState = {
   manualName: "",
   serverType: "gdc",
   host: "",
-  port: "5000",
+  port: "49153",
   username: "",
   password: "",
   tested: false,
@@ -1725,7 +1725,7 @@ const addHallState = {
 
 /** Projection server families and their default management ports. */
 const SERVER_TYPES = [
-  { value: "gdc", label: "GDC", port: "5000" },
+  { value: "gdc", label: "GDC", port: "49153" },
   { value: "dolby", label: "Dolby IMS (IMS1000 / IMS2000 / IMS3000)", port: "10000" },
   { value: "barco", label: "Barco ICMP / ICMP-X", port: "43758" },
 ];
@@ -1739,7 +1739,7 @@ function serverTypeLabel(value) {
 }
 
 function defaultServerPort(value) {
-  return SERVER_TYPES.find((item) => item.value === normalizeServerTypeValue(value))?.port || "5000";
+  return SERVER_TYPES.find((item) => item.value === normalizeServerTypeValue(value))?.port || "49153";
 }
 
 function renderServerTypeOptions(selected) {
@@ -2230,7 +2230,7 @@ function resetAddHallState() {
   addHallState.manualName = "";
   addHallState.serverType = "gdc";
   addHallState.host = "";
-  addHallState.port = "5000";
+  addHallState.port = "49153";
   addHallState.username = "";
   addHallState.password = "";
   addHallState.tested = false;

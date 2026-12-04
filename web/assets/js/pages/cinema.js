@@ -1013,7 +1013,7 @@ async function confirmSeek(button) {
   const parsedTarget = parseClockTime(cinemaDom.seekInput?.value || "");
   if (parsedTarget === null) {
     cinemaDom.seekInput?.classList.add("input-error");
-    renderCinemaError("\u8bf7\u8f93\u5165 hh:mm:ss \u683c\u5f0f\u7684\u65f6\u95f4\u3002");
+    renderCinemaError("Enter a time as hh:mm:ss.");
     return;
   }
 
@@ -1884,8 +1884,8 @@ function renderPlaybackInfo() {
   }
 
   renderPlaybackState(playbackState);
-  setText('loaded-show-title', preserveVisibleSpaces(loadedShowTitle || '\u5f53\u524d\u672a\u8f7d\u5165\u653e\u6620\u8868'));
-  setText('current-cpl-badge', `\u5f53\u524d CPL ${currentCplIndex >= 0 ? currentCplIndex + 1 : '-'} / ${cplCountDisplay}`);
+  setText('loaded-show-title', preserveVisibleSpaces(loadedShowTitle || 'No show playlist loaded'));
+  setText('current-cpl-badge', `Current CPL ${currentCplIndex >= 0 ? currentCplIndex + 1 : '-'} / ${cplCountDisplay}`);
   setText('control-unavailable-reason', reason);
   setFieldHidden('control-unavailable-reason', !reason);
 
@@ -1966,7 +1966,7 @@ function syncControlButtons(playbackState, loadedShowUuid) {
   }
 
   if (playLabel) {
-    playLabel.textContent = isPlaying ? "\u6682\u505c\u64ad\u653e" : "\u5f00\u59cb\u64ad\u653e";
+    playLabel.textContent = isPlaying ? "Pause" : "Play";
   }
 
   if (playIcon) {
@@ -2024,7 +2024,7 @@ function renderLoadedCplList() {
   cinemaDom.loadedCplList.replaceChildren();
 
   if (!cinemaState.loadedShowInspection?.cpls?.length) {
-    cinemaDom.loadedCplList.appendChild(createEmptyBlock('\u5f53\u524d\u672a\u8f7d\u5165\u653e\u6620\u8868\uff0c\u6682\u65e0 CPL \u5217\u8868\u3002', 'cinema-cpl-empty'));
+    cinemaDom.loadedCplList.appendChild(createEmptyBlock('No show playlist loaded, so there is no CPL list.', 'cinema-cpl-empty'));
     return;
   }
 
@@ -2051,12 +2051,12 @@ function renderShowList() {
   cinemaDom.showList.replaceChildren();
 
   if (!cinemaState.selectedHall) {
-    cinemaDom.showList.appendChild(createEmptyBlock('\u8bf7\u5148\u4ece\u5de6\u4fa7\u5bfc\u822a\u9009\u62e9\u5f71\u5385\u3002', 'cinema-picker-empty'));
+    cinemaDom.showList.appendChild(createEmptyBlock('Select a hall in the left menu first.', 'cinema-picker-empty'));
     return;
   }
 
   if (cinemaState.shows.length === 0) {
-    cinemaDom.showList.appendChild(createEmptyBlock('\u5f53\u524d\u6ca1\u6709\u53ef\u7528\u653e\u6620\u8868\u3002', 'cinema-picker-empty'));
+    cinemaDom.showList.appendChild(createEmptyBlock('No show playlists available.', 'cinema-picker-empty'));
     return;
   }
 
@@ -2069,7 +2069,7 @@ function renderShowList() {
     button.dataset.showItem = show.showUuid;
     button.disabled = cinemaState.controlPanelBusy || !canControl();
     button.classList.toggle('is-current', show.showUuid === loadedShowUuid);
-    button.querySelector('[data-role="title"]').textContent = preserveVisibleSpaces(show.title || '\u672a\u547d\u540d\u653e\u6620\u8868');
+    button.querySelector('[data-role="title"]').textContent = preserveVisibleSpaces(show.title || 'Untitled show playlist');
     fragment.appendChild(node);
   }
 
@@ -2247,7 +2247,7 @@ function updateSeekPreview(value, visible) {
   const percent = total > 0 ? (clamped / total) * 100 : 0;
   const safePercent = clampSeconds(percent, 3, 97);
 
-  cinemaDom.seekPreview.textContent = `\u76ee\u6807 ${formatSeconds(clamped)}`;
+  cinemaDom.seekPreview.textContent = `Target ${formatSeconds(clamped)}`;
   cinemaDom.seekPreview.style.left = `${safePercent}%`;
   cinemaDom.seekPreview.classList.remove('hidden');
 }
@@ -2260,9 +2260,9 @@ function renderPlaybackState(state) {
 
   const normalized = normalizePlaybackState(state);
   const config = {
-    PLAYING: { icon: 'fa-circle-play', label: '\u64ad\u653e\u4e2d', className: 'is-playing' },
-    PAUSED: { icon: 'fa-circle-pause', label: '\u5df2\u6682\u505c', className: 'is-paused' },
-    STOP: { icon: 'fa-stop-circle', label: '\u505c\u6b62', className: 'is-stopped' },
+    PLAYING: { icon: 'fa-circle-play', label: 'Playing', className: 'is-playing' },
+    PAUSED: { icon: 'fa-circle-pause', label: 'Paused', className: 'is-paused' },
+    STOP: { icon: 'fa-stop-circle', label: 'Stopped', className: 'is-stopped' },
   }[normalized];
 
   node.classList.remove('is-playing', 'is-paused', 'is-stopped');

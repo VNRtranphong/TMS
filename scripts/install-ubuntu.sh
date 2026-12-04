@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# CineTMS installer for Ubuntu 22.04 / 24.04 / 26.04 (also Debian 12+).
+# P.TMS installer for Ubuntu 22.04 / 24.04 / 26.04 (also Debian 12+).
 #
-# Run from the root of the CineTMS source folder:
+# Run from the root of the P.TMS source folder:
 #   sudo bash scripts/install-ubuntu.sh
 #
 # Re-running the script upgrades the app and keeps data, settings and the database.
@@ -9,7 +9,7 @@
 # Options:
 #   --app-dir DIR          Where the app is installed. Default: /opt/cinetms.
 #                          If this is the source folder itself, the app is built in place.
-#   --data-dir DIR         Where CineTMS keeps its data (database config, repository).
+#   --data-dir DIR         Where P.TMS keeps its data (database config, repository).
 #                          Use a big disk here, e.g. /data/cinetms. Default: /var/lib/cinetms
 #   --port PORT            Web UI port. Default: 80, so the UI opens with just http://<IP>.
 #                          An upgrade keeps the port of the existing installation.
@@ -91,7 +91,7 @@ fi
 
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [[ -f "$SOURCE_DIR/package.json" && -d "$SOURCE_DIR/src/server" && -d "$SOURCE_DIR/web" ]] \
-  || fail "Run the script from inside the CineTMS source folder (scripts/install-ubuntu.sh)."
+  || fail "Run the script from inside the P.TMS source folder (scripts/install-ubuntu.sh)."
 
 . /etc/os-release
 case "${ID:-}" in
@@ -149,7 +149,7 @@ if [[ -z "$PASV_HOST" ]]; then
 fi
 [[ "$PASV_HOST" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || fail "Invalid IP address: ${PASV_HOST}"
 
-info "Installing CineTMS on ${PRETTY_NAME}"
+info "Installing P.TMS on ${PRETTY_NAME}"
 info "Source: ${SOURCE_DIR} -> ${APP_DIR}, data: ${DATA_DIR}"
 info "IP for projection servers: ${PASV_HOST}"
 
@@ -206,7 +206,7 @@ SQL
 
   umask 077
   cat > "$DB_CREDENTIALS_FILE" <<EOF
-CineTMS database (enter these in the setup wizard)
+P.TMS database (enter these in the setup wizard)
 host: 127.0.0.1
 port: 3306
 database: ${DB_NAME}
@@ -230,7 +230,7 @@ mkdir -p "$APP_DIR" "$DATA_DIR/repository/DCP" "$DATA_DIR/repository/KDM"
 
 # Stop the running service during an upgrade.
 if systemctl is-active --quiet "$APP_NAME" 2>/dev/null; then
-  info "Stopping running CineTMS for upgrade"
+  info "Stopping running P.TMS for upgrade"
   systemctl stop "$APP_NAME"
 fi
 
@@ -256,7 +256,24 @@ if [[ -e "$APP_DIR/.tms" && ! -L "$APP_DIR/.tms" ]]; then
 fi
 ln -sfn "$DATA_DIR" "$APP_DIR/.tms"
 
+# Connect the app to the database created above, so the setup wizard starts at the admin account.
+# An existing database.json (chosen in the wizard) is never overwritten.
+DB_CONFIG_FILE="$DATA_DIR/database.json"
+if [[ $INSTALL_MYSQL -eq 1 && -n "$DB_PASSWORD" && ! -f "$DB_CONFIG_FILE" ]]; then
+  cat > "$DB_CONFIG_FILE" <<EOF
+{
+  "host": "127.0.0.1",
+  "port": 3306,
+  "database": "${DB_NAME}",
+  "user": "${DB_USER}",
+  "password": "${DB_PASSWORD}"
+}
+EOF
+  ok "App connected to database '${DB_NAME}'"
+fi
+
 chown -R "$APP_USER:$APP_USER" "$APP_DIR" "$DATA_DIR"
+[[ ! -f "$DB_CONFIG_FILE" ]] || chmod 600 "$DB_CONFIG_FILE"
 ok "Files in ${APP_DIR}, data in ${DATA_DIR}"
 
 # ---------------------------------------------------------------- build
@@ -313,7 +330,7 @@ fi
 info "Creating systemd service ${APP_NAME}"
 {
   echo "[Unit]"
-  echo "Description=CineTMS cinema theatre management system"
+  echo "Description=P.TMS cinema theatre management system"
   echo "After=network-online.target mysql.service"
   echo "Wants=network-online.target"
   echo
@@ -380,7 +397,7 @@ if ! curl -fsS -o /dev/null "http://127.0.0.1:${WEB_PORT}/"; then
 fi
 
 echo
-ok "CineTMS is running"
+ok "P.TMS is running"
 if (( WEB_PORT == 80 )); then
   WEB_URL="http://${PASV_HOST}"
 else
@@ -392,7 +409,11 @@ if (( INSTALL_MYSQL )); then
   echo "   Database:      see ${DB_CREDENTIALS_FILE} (sudo cat ${DB_CREDENTIALS_FILE})"
 fi
 echo
-echo "   First run: the setup wizard asks for the database, then creates the admin account."
+if [[ -f "$DB_CONFIG_FILE" ]]; then
+  echo "   First run: open the web UI and create the admin account (the database is already connected)."
+else
+  echo "   First run: the setup wizard asks for the database, then creates the admin account."
+fi
 echo "   In System Settings -> Repository & FTP, set the content repository to ${DATA_DIR}/repository"
 echo "   (or another big disk). Projection servers reach this machine at ${PASV_HOST}; if that changes,"
 echo "   set the projector access address there or run this script again."

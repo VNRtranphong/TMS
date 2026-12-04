@@ -229,7 +229,7 @@ function formatVersionLabel(version) {
 
 function formatVersionTitle(version) {
   const parts = [
-    typeof version.name === "string" ? version.name : "CineTMS",
+    typeof version.name === "string" ? version.name : "P.TMS",
     formatVersionLabel(version),
     version.commit ? `commit ${version.commit}` : "",
     version.buildTime ? `build ${version.buildTime}` : "",

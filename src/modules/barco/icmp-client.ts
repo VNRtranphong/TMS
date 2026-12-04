@@ -646,10 +646,10 @@ export class BarcoIcmpClient extends EventEmitter {
         contentTitleText: input.title,
         annotationText: "",
         clipItems,
-        creator: input.creator ?? "CineTMS",
+        creator: input.creator ?? "P.TMS",
         id: input.showUuid ? normalizeUuid(input.showUuid) ?? input.showUuid : "",
         issueDate: new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00"),
-        issuer: input.issuer ?? "CineTMS",
+        issuer: input.issuer ?? "P.TMS",
         rowAddedAtIndex: 0,
       },
     });

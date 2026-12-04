@@ -721,6 +721,29 @@ export class TmsRuntimeService {
     await this.refreshPlayback(hallId);
   }
 
+  /** The projection server's own scheduler (GDC scheduler / IMS scheduler / Barco scheduler mode). */
+  async getSchedulerState(hallId: string): Promise<{
+    readonly enabled: boolean;
+    readonly nextSchedule?: { readonly isoDateTime?: string; readonly scheduleUuid: string };
+  }> {
+    const client = this.resolveClient(hallId);
+    const status = await client.getSchedulerStatus();
+    const next = await client.getNextSchedule().catch(() => undefined);
+    return {
+      enabled: Boolean(status.enabled),
+      nextSchedule: next ? { isoDateTime: next.isoDateTime, scheduleUuid: next.scheduleUuid } : undefined,
+    };
+  }
+
+  async setSchedulerEnabled(hallId: string, enabled: boolean): Promise<void> {
+    const client = this.resolveClient(hallId);
+    if (enabled) {
+      await client.enableScheduler();
+    } else {
+      await client.disableScheduler();
+    }
+  }
+
   async stopPlayback(hallId: string): Promise<void> {
     await this.commandService.stopPlayback(hallId);
     await this.refreshPlayback(hallId);

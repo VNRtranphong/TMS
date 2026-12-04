@@ -29,7 +29,7 @@ function setText(id, value) {
 
 function formatName(value) {
   const name = typeof value === "string" ? value.trim() : "";
-  return name && name.toLowerCase() !== "tms" ? name : "CineTMS";
+  return name && name.toLowerCase() !== "tms" ? name : "P.TMS";
 }
 
 function formatVersion(value) {

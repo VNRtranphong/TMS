@@ -47,9 +47,9 @@ export class ExternalNotificationService {
 
   async testChannel(channel: ExternalNotificationChannel): Promise<void> {
     await this.sendServerChan(channel, {
-      title: "CineTMS External notification test",
+      title: "P.TMS external notification test",
       markdown: [
-        "This is a test notification from CineTMS.",
+        "This is a test notification from P.TMS.",
         "",
         `Sent at: ${new Date().toLocaleString("en-GB", { hour12: false })}`,
       ].join("\n"),

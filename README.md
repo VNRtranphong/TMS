@@ -1,6 +1,6 @@
-# CineTMS
+# P.TMS
 
-CineTMS is an automated projection control system for cinema operations. It brings ticketing schedules, hall equipment, playback status, film packages, CPLs, KDMs and run logs into a single web console, so on-duty staff switch between systems less, and it automatically handles show preparation and status checks at key moments.
+P.TMS is an automated projection control system for cinema operations. It brings ticketing schedules, hall equipment, playback status, film packages, CPLs, KDMs and run logs into a single web console, so on-duty staff switch between systems less, and it automatically handles show preparation and status checks at key moments.
 
 The project is currently in **Beta stage**. Due to limited personal time and test conditions, only the following combination is currently supported:
 
@@ -17,11 +17,11 @@ Other ticketing systems and projection equipment are not supported yet. You are 
 
 ### Home - cinema operations overview
 
-![CineTMS Cinema operations overview](./docs/images/dashboard.png)
+![P.TMS Cinema operations overview](./docs/images/dashboard.png)
 
 ### Film Schedule
 
-![CineTMS Film schedule page](./docs/images/film-schedule.png)
+![P.TMS Film schedule page](./docs/images/film-schedule.png)
 
 ## Key Features
 
@@ -90,8 +90,8 @@ The web UI listens on port 80, so it opens with just `http://<server IP>`; use `
 ### Run with Node.js
 
 ```bash
-git clone https://github.com/1105821037/CineTMS.git
-cd CineTMS
+git clone https://github.com/1105821037/P.TMS.git
+cd P.TMS
 npm ci
 npm run build
 npm run start:web
